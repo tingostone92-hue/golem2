@@ -35,7 +35,7 @@ flowchart LR
 | `src/main/computer`, `helper/` | Computer sessions; the C# helper |
 | `src/main/voice` | Speech to text (Windows or the AI provider) |
 | `src/main/knowledge`, `research` | Library, search, web reading, research |
-| `src/main/integrations` | Google, mail, calendar, Canvas |
+| `src/main/integrations` | Google, mail, AgentMail, calendar, Canvas |
 | `src/main/plugins` | Plugins. `package.cjs` reads and writes Claude's format, `packs.cjs` keeps the installed ones, `plugins.cjs` is the MCP client: sign-in and turning a service's tools into Golem actions |
 | `src/main/automation`, `proactive` | Workflows; background checks |
 | `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
@@ -78,6 +78,8 @@ sequenceDiagram
 **Gmail and Calendar: Google's official APIs with the owner's own OAuth app.** Sign-in is in the normal browser with PKCE and a one-time local address. Golem asks only for the permissions that were ticked. It checks for changes on a schedule, because push would need a server. *Not chosen:* IMAP with an app password, which gives full access.
 
 **Calendars without a sign-in: an API key or the secret iCal link.** Asked for by the owner. A key only opens public calendars, so private ones use Google's own secret address. Read only. `ical.js` reads the files. A calendar that a connected account shows too is taken from the account.
+
+**AgentMail: its REST API with the owner's key.** The key is in the vault and only `agentmail.cjs` uses it. What the key may do decides which buttons show. `mail.cjs` treats both kinds of account the same, so the approval for sending is one path. A send carries an idempotency key, so a lost answer never sends twice. Golem's AI cannot delete email or manage inboxes. *Not chosen:* webhooks, which need a server.
 
 **Canvas: calendar link and emails first, token where allowed.** All read only.
 

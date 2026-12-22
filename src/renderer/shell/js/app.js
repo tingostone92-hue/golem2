@@ -9,7 +9,7 @@ import { setupView } from './setup.js';
 import { installFeatures } from './features.js';
 import { openSearch, searchView, tabsFrom } from './finder.js';
 import { compose as message, newProject } from './team.js';
-import { compose as email, FOLDERS } from './mail.js';
+import { compose as email, FOLDERS, HELD } from './mail.js';
 import { startSky } from './sky.js';
 
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
@@ -78,10 +78,10 @@ const LISTS = {
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
   modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : id === 'projects' ? state.team.projects.filter(p => p.active).length : 0, on: route.split('/')[0] === id || (id === 'automations' && route === 'background') }))]; },
   email() {
-    const [, box = 'all', folder = 'inbox'] = route.split('/'), at = ['open', 'drafts'].includes(box) ? '' : box, boxes = state.mail.accounts;
+    const [, box = 'all', folder = 'inbox'] = route.split('/'), at = ['open', 'drafts', 'agentmail'].includes(box) ? '' : box, boxes = state.mail.accounts, agents = boxes.filter(a => a.kind === 'agentmail'), folders = [...FOLDERS, ...(agents.length && (!at || at === 'all' || agents.some(a => a.id === at)) ? HELD : [])], safe = f => FOLDERS.some(x => x[0] === f) ? f : 'inbox';
     return [h('div.makers', h('button.maker', { onclick: () => email() }, icon('edit', 20), 'Compose')),
-      h('div.links', FOLDERS.map(([id, label, ic]) => link(`email/${at || 'all'}/${id}`, label, ic, { on: !!at && folder === id, n: id === 'inbox' ? at && at !== 'all' ? state.mail.unread[at] : sum(state.mail.unread) : 0 })), link('email/drafts', 'Drafts', 'file', { n: state.mail.drafts })),
-      heading('Accounts', iconBtn('plus', 'Connect an account', () => nav.go('settings/accounts'))), boxes.length > 1 && link(`email/all/${folder}`, 'All accounts', 'mail', { on: at === 'all' }), boxes.map(a => link(`email/${a.id}/${at ? folder : 'inbox'}`, a.email, 'user', { on: at === a.id || (boxes.length === 1 && at === 'all'), n: state.mail.unread[a.id] })), !boxes.length && h('button.nav.quiet', { onclick: () => nav.go('settings/accounts') }, 'Connect an email account')];
+      h('div.links', folders.map(([id, label, ic]) => link(`email/${at || 'all'}/${id}`, label, ic, { on: !!at && folder === id, n: id === 'inbox' ? at && at !== 'all' ? state.mail.unread[at] : sum(state.mail.unread) : 0 })), link('email/drafts', 'Drafts', 'file', { n: state.mail.drafts })),
+      heading('Accounts', iconBtn('plus', 'Connect an account', () => nav.go('settings/accounts'))), boxes.length > 1 && link(`email/all/${folder}`, 'All accounts', 'mail', { on: at === 'all' }), boxes.map(a => link(`email/${a.id}/${at ? a.kind === 'agentmail' ? folder : safe(folder) : 'inbox'}`, a.email, 'user', { on: at === a.id || (boxes.length === 1 && at === 'all'), n: state.mail.unread[a.id] })), !boxes.length && h('button.nav.quiet', { onclick: () => nav.go('settings/accounts') }, 'Connect an email account'), agents.length > 0 && link('email/agentmail', 'Manage AgentMail', 'settings', {})];
   }
 };
 let shown = '';

@@ -2,6 +2,7 @@
 // The only bridge between the window and the main process: a fixed list of channels, nothing else.
 const { contextBridge, ipcRenderer } = require('electron');
 const CHANNELS = new Set([
+  'agentmail:create', 'agentmail:draft-delete', 'agentmail:draft-open', 'agentmail:drafts', 'agentmail:edit', 'agentmail:key', 'agentmail:list-add', 'agentmail:list-remove', 'agentmail:lists', 'agentmail:pause', 'agentmail:refresh', 'agentmail:remove',
   'ai:ask', 'ai:ask-stop', 'ai:describe', 'ai:key', 'ai:models', 'ai:save', 'ai:test',
   'app:folder', 'app:open', 'app:setup-done', 'app:state',
   'approvals:answer',
@@ -24,7 +25,7 @@ const CHANNELS = new Set([
   'google:cancel', 'google:check', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:switches',
   'hub:graph', 'hub:info', 'hub:related', 'hub:search', 'hub:settings',
   'library:add', 'library:add-file', 'library:add-page', 'library:check-page', 'library:edit', 'library:get', 'library:link', 'library:list', 'library:save-as', 'library:status',
-  'mail:check', 'mail:draft', 'mail:draft-delete', 'mail:draft-to-gmail', 'mail:list', 'mail:mark', 'mail:open', 'mail:search', 'mail:send-draft', 'mail:stamp',
+  'mail:check', 'mail:draft', 'mail:draft-delete', 'mail:draft-to-gmail', 'mail:file', 'mail:label', 'mail:list', 'mail:mark', 'mail:open', 'mail:search', 'mail:send-draft', 'mail:stamp',
   'memory:act', 'memory:add', 'memory:edit', 'memory:export', 'memory:list', 'memory:revert',
   'notices:act', 'notices:clear', 'notices:read',
   'permissions:level', 'permissions:pause',

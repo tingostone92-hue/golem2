@@ -21,6 +21,7 @@
 | "Hey Golem" | Experimental, off | Not tested with a real voice. |
 | Recruiting Center | Works | Live college sites and the live Scorecard answer in the online check, but no full research on real colleges has been reviewed by a person. |
 | Reminders, briefings, checks | Works | Runs while Golem is open or by the clock. Not when the PC is off. |
+| AgentMail | Needs you | Your AgentMail key. Reading, searching, labels, spam, trash, drafts, sending, sending later, files and managing inboxes were tested against a pretend AgentMail. Not yet tried with a real key. |
 | Gmail and Google Calendar | Needs you | Your Google project and sign-in. Tested against a pretend Google. |
 | Search bar | Works | Finds settings, tools, plugins, tabs, chats and Windows Settings pages. It matches words, not meaning. A school can block some Windows pages. |
 | Plugins | Needs you | Your sign-in at each service. Installing, making, saving, libraries and signing in were tested end to end with pretend plugins, libraries and services. A live check used the real services without an account. Not tried: what each service does after you sign in, Golem with Claude's real libraries, a file saved by Golem in Claude itself, and the Zapier route. |

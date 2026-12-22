@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-4.0.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.1.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -96,6 +96,21 @@ Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, o
 
 - **Your own private calendars: the secret link.** On a computer, open [Google Calendar's settings](https://calendar.google.com/calendar/u/0/r/settings), choose the calendar on the left, scroll to **Integrate calendar** and copy **Secret address in iCal format**. Paste it in Golem. Do this once for each calendar. Anyone with the link can read the calendar; **Reset** next to it in Google makes the old link useless. School and work accounts may hide it.
 - **Public calendars: an API key.** Google only opens public calendars to a key. Switch on the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), make an API key under [Credentials](https://console.cloud.google.com/apis/credentials), limit it to the Google Calendar API, and paste it in Golem. Then add the calendar's ID. Do not make a private calendar public just for this: everybody could then read it.
+
+## Connect AgentMail
+
+AgentMail gives an assistant its own email address, like `golem@agentmail.to`.
+
+1. Open <https://console.agentmail.to> and sign in.
+2. Choose **API Keys** on the left, then **Create New API Key**. Call it Golem.
+3. Copy the key straight away. AgentMail shows it only once. It starts with `am_`.
+4. In Golem open **Systems**, **Accounts**, press **Connect AgentMail**, paste the key and press **Connect**.
+
+Your inboxes are now in **Email** on the left, and new email also shows in the Chats inbox. A key made for one inbox opens only that inbox. Never paste a key in a chat.
+
+- **Manage AgentMail** in the Email list: new inbox, name, signature, who can write to it, switch off, delete. Deleting an inbox also deletes its email in AgentMail, so you type its address first.
+- **Send later:** write an email from an AgentMail inbox, press **Send**, then **Send later**. AgentMail sends it, also when your PC is off. To stop it, delete it under **Drafts**.
+- Domains, forwarding rules, smart labels, webhooks and your plan stay on AgentMail's own website.
 
 ## Plugins
 

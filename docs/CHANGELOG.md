@@ -1,5 +1,16 @@
 # Change log
 
+## 4.1.0
+
+New
+- AgentMail accounts, connected with an API key: inbox, search, conversations, spam, trash, labels, drafts and sending, next to the Gmail accounts.
+- Emails that go out later, for AgentMail inboxes.
+- A page to make, rename, switch off and delete AgentMail inboxes and to choose who can write to them.
+- Reply to all and forward. Attaching files and saving received files, for Gmail and AgentMail.
+
+Fixed
+- Emails that only have an HTML version opened without their text.
+
 ## 4.0.0
 
 New
