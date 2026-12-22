@@ -37,6 +37,12 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
     if (!yes || row.handled) return { status: row.status };
     return actions.runApproved(row);
   };
+  // Buttons on a notification, pressed in the window or on a paired phone.
+  core.actOnNotice = async (id, act, by = 'owner') => {
+    if (by === 'phone') audit.add({ actor: 'phone', action: 'Notification answered', target: notices.list().find(x => x.id === id)?.title || '' }); const n = notices.list().find(x => x.id === id); if (!n) return undefined; if (act === 'later') { notices.snooze(id, 60); return undefined; }
+    if (act === 'do') { if (!n.proposal || n.taken) throw new Error('That suggestion is gone.'); const r = await actions.execute(n.proposal.action, n.proposal.input, { actor: by }); if (r.status !== 'done') throw new Error(r.message); store.update('notices', [], rows => { const x = rows.find(y => y.id === id); if (x) x.taken = true; }); notices.read(id); return { note: r.result.note, undo: r.result.undo }; }
+    if (n.ref?.task) reminders.answer(n.ref, act); notices.read(id); return undefined;
+  };
   return core;
 }
 module.exports = { createCore, MIGRATIONS };

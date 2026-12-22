@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { seal, open, passKey } = require('./crypto-box.cjs');
-const SKIP = new Set(['vault', 'google-tokens', 'sync-devices']); // secrets never leave this PC inside a backup
+const SKIP = new Set(['vault', 'google-tokens', 'sync-devices', 'phones', 'phone']); // secrets never leave this PC inside a backup
 
 class Backups {
   constructor({ store, key, dir, files = null, keep = 10 }) { this.files = files; this.store = store; this.key = key; this.dir = path.join(dir, 'backups'); this.keep = keep; fs.mkdirSync(this.dir, { recursive: true }); }

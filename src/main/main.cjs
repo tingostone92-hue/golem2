@@ -121,7 +121,7 @@ else {
   try { finishRemoval(app.getPath('userData')); } catch { /* tried again next start */ }
   app.on('second-instance', () => core && show());
   app.on('before-quit', () => { quitting = true; });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); core?.computer?.dispose?.(); core?.store.flush(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); core?.computer?.dispose?.(); core?.phone?.tidy(); core?.store.flush(); });
   app.on('window-all-closed', () => { if (!core?.prefs.get().keepInTray || quitting) app.quit(); });
   process.on('uncaughtException', e => { try { core?.audit.add({ action: 'Unexpected problem', outcome: 'failed', detail: redact(e.stack || e.message) }); } catch { /* nothing left to do */ } });
   process.on('unhandledRejection', e => { try { core?.audit.add({ action: 'Unexpected problem', outcome: 'failed', detail: redact(e?.stack || String(e)) }); } catch { /* nothing left to do */ } });

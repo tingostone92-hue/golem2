@@ -8,5 +8,6 @@ import { installRecruiting } from './recruiting.js';
 import { installAccounts, loadAccounts } from './accounts.js';
 import { installInbox } from './inbox.js';
 import { installAutomations } from './automations.js';
+import { installPhone } from './phone.js';
 import { installBackground } from './background.js';
-export function installFeatures(add) { installVoice(); installCommand(add.view); installInbox(add.view); installResearch(add.view); installRecruiting(add.view); installComputer(add.view); installAutomations(add.view); installBackground(add.view); installLibrary(); installAccounts(); loadAccounts(); }
+export function installFeatures(add) { installVoice(); installCommand(add.view); installInbox(add.view); installResearch(add.view); installRecruiting(add.view); installComputer(add.view); installAutomations(add.view); installBackground(add.view); installLibrary(); installAccounts(); installPhone(); loadAccounts(); }

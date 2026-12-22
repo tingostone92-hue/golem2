@@ -62,3 +62,15 @@ Changed on purpose
 - Athlete profile: only what the owner types or accepts. Emails use only the profile and sourced facts, addresses come only from a page or the owner, and any number or link that is in neither is pointed out. Sending goes through the same exact-message check as other mail.
 - Checks: 5 new unit tests, 1 new whole-app test, screenshots.
 - Not checked here: live college sites and the live Scorecard, because the build machine has no open internet.
+
+## Phase 6: Phone companion
+
+- A web app for the phone's Home Screen, served by the PC: chat, push to talk, today's plan, alerts, approvals, notes, recruiting. Off until the owner switches it on.
+- Pairing: a code that works for five minutes and one phone, five tries, the same six digit number on both screens, and Allow on the PC. The key is agreed between the two and never sent.
+- Every message is sealed (AES-256-GCM) and counts once. The owner picks what each phone sees. Private notes, private chats, memories, files and sign-ins are never sent.
+- Disconnecting works at once. The next time that phone calls, it is told to erase its copy.
+- Two routes: a relay in the owner's own free Cloudflare account (works anywhere, with alerts, no open port on the PC) or home Wi-Fi only.
+- Offline: the phone keeps a locked copy and a list of changes. Each change runs once. If both sides changed the same thing, the PC version stays, both are told, and the phone version can still be used.
+- An action that reaches outside Golem still needs its own yes, on the phone too.
+- Checks: 7 new unit tests, 2 new whole-app tests with a real browser in phone size, screenshots. The relay was also run in Cloudflare's own local runtime: refusal of a wrong token, 5.5 MB messages, 25 second waits, 20 at once, takeover by a newer connection, flood limit.
+- Not checked here: a real iPhone or Android phone, the live Cloudflare service, and alerts arriving through Apple or Google.

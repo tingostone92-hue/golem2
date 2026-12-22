@@ -29,7 +29,8 @@ const CHANNELS = new Set([
   'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock',
   'undo:list', 'undo:run',
   'upgrade:remove-old',
-  'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe'
+  'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe',
+  'phone:state', 'phone:set', 'phone:relay', 'phone:relay-remove', 'phone:offer', 'phone:cancel', 'phone:answer', 'phone:shares', 'phone:revoke'
 ]);
 contextBridge.exposeInMainWorld('golem', {
   call: (channel, input) => CHANNELS.has(channel) ? ipcRenderer.invoke(channel, input) : Promise.reject(new Error('Unknown channel')),

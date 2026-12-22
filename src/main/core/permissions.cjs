@@ -47,6 +47,7 @@ class Permissions {
   decide(action, ctx = {}) {
     const st = this.settings();
     if (ctx.actor === 'owner') return { verdict: 'allow', reason: 'You did this yourself' };
+    if (ctx.actor === 'phone' && action.scope === 'golem' && action.level <= 3) return { verdict: 'allow', reason: 'You did this on your phone' };
     if (st.paused) return { verdict: 'deny', reason: 'Golem is paused' };
     const cap = Math.min(st.levels[action.scope] ?? 0, ctx.levels?.[action.scope] ?? 4);
     if (action.level >= 4) return { verdict: 'ask', reason: 'This reaches outside Golem or cannot be undone' };

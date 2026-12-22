@@ -55,11 +55,7 @@ function register(ipc, core, ui) {
   on('undo:run', byId, ({ id }) => records.undo(id));
   on('notices:read', byId, ({ id }) => notices.read(id));
   on('notices:clear', none, () => notices.clear());
-  on('notices:act', s.obj({ id: id({ max: 200, pattern: /^[\w.:|-]+$/ }), act: s.str({ enum: ['done', 'snooze', 'do', 'later'] }) }), async ({ id, act }) => {
-    const n = notices.list().find(x => x.id === id); if (!n) return undefined; if (act === 'later') { notices.snooze(id, 60); return undefined; }
-    if (act === 'do') { if (!n.proposal || n.taken) throw new Error('That suggestion is gone.'); const r = await core.actions.execute(n.proposal.action, n.proposal.input, { actor: 'owner' }); if (r.status !== 'done') throw new Error(r.message); store.update('notices', [], rows => { const x = rows.find(y => y.id === id); if (x) x.taken = true; }); notices.read(id); return { note: r.result.note, undo: r.result.undo }; }
-    if (n.ref?.task) core.reminders.answer(n.ref, act); notices.read(id); return undefined;
-  });
+  on('notices:act', s.obj({ id: id({ max: 200, pattern: /^[\w.:|-]+$/ }), act: s.str({ enum: ['done', 'snooze', 'do', 'later'] }) }), ({ id, act }) => core.actOnNotice(id, act));
 
   on('memory:list', none, () => ({ items: memory.list({ status: 'any' }).filter(m => m.status !== 'rejected'), review: memory.review() }));
   on('memory:add', s.obj({ text: s.str({ min: 1, max: 500 }), kind: s.str({ enum: ['personal', 'system'], optional: true }) }), ({ text, kind }) => memory.add(text, { kind }));
