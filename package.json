@@ -1,0 +1,80 @@
+{
+  "name": "golem-desktop",
+  "version": "2.2.0",
+  "description": "Golem personal command center",
+  "main": "electron-main.cjs",
+  "author": "Golem",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "test": "node tests/run.cjs"
+  },
+  "devDependencies": {
+    "electron": "^40.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.golem.commandcenter",
+    "productName": "Golem",
+    "directories": {
+      "output": "outputs"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "planner-core.js",
+      "calendar-core.js",
+      "noir.css",
+      "noir.js",
+      "penthouse.css",
+      "penthouse.js",
+      "sentry-boot.js",
+      "electron-main.cjs",
+      "ai-providers.cjs",
+      "research-search.cjs",
+      "pdf-text.cjs",
+      "packaged-check.cjs",
+      "GOLEM-2-ARCHITECTURE.md",
+      "studio-core.js",
+      "document-tools.js",
+      "studio.js",
+      "studio.css",
+      "package.json",
+      "memory-view.js",
+      "memory-recall.js",
+      "experience.css",
+      "penthouse-tools.js",
+      "electron-preload.cjs",
+      "room-views/**",
+      "tests/**",
+      "penthouse-photo.js",
+      "penthouse-photo.css",
+      "penthouse-photos/**",
+      "gemini-config.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "allowScripts": {
+    "electron@40.10.6": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

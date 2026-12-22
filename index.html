@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golem</title>
+<meta name="claude:search" content="Golem is a personal command center for a student athlete: a dark navy, space-themed dashboard with a glowing lacrosse ball at its centre. It tracks the day's training, lacrosse tournaments with a three-week intensive ramp, school assignments, recruiting, a planner, a game project board, music vibes, recipes and cars, and has an assistant you can type to. Like a J.A.R.V.I.S.-style home screen or a personal life OS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a mate's mission control, calm navy with a cheeky British running commentary
+   IDEA: a spacecraft flight deck whose core is a lacrosse ball in orbit
+   PICTURE: the ball-orb with orbit rings, flanked by live stats
+   COLOUR and TYPE: matte navy, amber for now/act, ice blue for info, green for done; Inter + JetBrains Mono for figures
+   LAYOUT: nav rail / main deck / right rail on desktop; stacked with a scrolling top nav on phones */
+:root{color-scheme:dark;--bg:#0b1424;--panel:#121f37;--panel2:#0e1830;--line:#1f3050;--line2:#2a3f66;--ink:#e8edf7;--mute:#9aaac8;--dim:#6b7ea3;--ice:#8fc4ff;--amber:#ffb454;--green:#6fe0a8;--red:#ff7a7a;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--glow:#16284a}
+:root[data-accent=ice]{--amber:#8fc4ff;--ice:#c4b5ff}
+:root[data-accent=green]{--amber:#6fe0a8}
+:root[data-accent=red]{--amber:#ff3b3b}:root[data-accent=red] .btn.pri,:root[data-accent=red] .nbadge{color:#fff}
+:root[data-accent=sunset]{--amber:#ffc46b}
+:root[data-skin=void]{--bg:#06090f;--panel:#0e1420;--panel2:#0a0f19;--line:#1a2333;--line2:#26324a;--glow:#121a2c}
+:root[data-skin=teal]{--bg:#0a1a1f;--panel:#10262d;--panel2:#0c1f25;--line:#1b3a42;--line2:#28525c;--glow:#12343c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{min-height:100vh;background:radial-gradient(1px 1px at 12% 18%,#fff5 50%,#0000 51%),radial-gradient(1px 1px at 27% 72%,#fff4 50%,#0000 51%),radial-gradient(1.5px 1.5px at 44% 9%,#fff6 50%,#0000 51%),radial-gradient(1px 1px at 63% 88%,#fff3 50%,#0000 51%),radial-gradient(1px 1px at 78% 31%,#fff4 50%,#0000 51%),radial-gradient(1.5px 1.5px at 91% 64%,#fff5 50%,#0000 51%),radial-gradient(1px 1px at 35% 38%,#fff3 50%,#0000 51%),radial-gradient(900px 600px at 50% 30%,var(--glow) 0%,#0000 70%) fixed,var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+a{color:var(--ice)}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:2px;background:#0a122099;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 22px 8px;font-weight:700;letter-spacing:.28em}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+.nh{font-size:11px;color:var(--dim);margin:14px 0 4px 10px}
+.ni{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:8px;color:var(--mute);text-decoration:none;font-size:14px;min-height:40px}
+.ni svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+.ni:hover{color:var(--ink);background:#ffffff08}
+.ni.on{color:var(--ink);background:linear-gradient(90deg,#1c2e52,#0000);box-shadow:inset 2px 0 0 var(--amber)}
+.ni.sub{padding-left:38px;font-size:13px}
+.nfoot{margin-top:auto;font:11px/1.7 var(--mono);color:var(--dim);padding:16px 10px 0}
+main{padding:28px clamp(16px,3vw,40px) 40px;max-width:1320px;width:100%}
+.view{display:none}.view.on{display:block}
+h1{font-size:clamp(28px,3.2vw,38px);line-height:1.1;margin:0;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h1 span{color:var(--amber)}
+h2{font-size:22px;margin:0 0 4px;font-weight:600}
+h3{font-size:13px;font-weight:600;color:var(--mute);margin:0;letter-spacing:.04em}
+.sub{color:var(--mute);margin:6px 0 0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--mute)}.dim{color:var(--dim);font-size:13px}
+.panel{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:12px;padding:18px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.sh a,.link{font-size:13px;color:var(--ice);text-decoration:none;background:none;border:0;padding:0}
+.rem-tray{position:fixed;right:18px;bottom:18px;z-index:60;display:grid;gap:8px;width:min(360px,calc(100vw - 36px))}.rem-tray[hidden]{display:none}.rem-it{background:#0e1a2ecc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;display:grid;gap:8px}.rem-it b{display:block;font-weight:600}.rem-it span{color:var(--dim);font-size:13px}.rem-it .row{gap:6px}
+.pill{display:inline-block;font:500 12px var(--mono);padding:3px 9px;border-radius:5px;background:#ffb45422;color:var(--amber);border:1px solid #ffb45455;white-space:nowrap}
+.pill.ice{background:#8fc4ff1a;color:var(--ice);border-color:#8fc4ff44}.pill.green{background:#6fe0a81a;color:var(--green);border-color:#6fe0a844}.pill.red{background:#ff7a7a1a;color:var(--red);border-color:#ff7a7a44}.pill.dim{background:#ffffff08;color:var(--dim);border-color:var(--line2)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:#14223d;color:var(--ink);font-weight:500}
+.btn:hover{border-color:var(--ice)}
+.btn.pri{background:var(--amber);color:#1a1205;border-color:var(--amber);font-weight:600}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn.ghost{background:none}
+.btn.danger{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+input,select,textarea{background:#0b1426;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute)}
+label>input,label>select,label>textarea{margin-top:4px}
+form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+form.f .wide{grid-column:1/-1}
+.list{display:flex;flex-direction:column}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.it:last-child{border-bottom:0}
+.it .t{font-size:15px}.it .m{font-size:13px;color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
+.it .acts{display:flex;gap:6px;align-items:center}
+.empty{color:var(--dim);font-size:14px;padding:14px 0;border:1px dashed var(--line2);border-radius:10px;text-align:center}
+.tag-s{font:500 11px var(--mono);color:var(--amber);border:1px dashed #ffb45488;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.tabs{display:flex;gap:6px;margin:18px 0;overflow-x:auto;padding-bottom:4px}
+.tabs button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line2);background:none;color:var(--mute);white-space:nowrap;flex:none}
+.tabs button.on{background:#1c2e52;color:var(--ink);border-color:var(--ice)}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px dashed #ffb45477;border-radius:10px;padding:10px 14px;margin-bottom:18px;font-size:14px;color:var(--mute)}
+/* home */
+.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.top>div:first-child{flex:1 1 380px}.clock{text-align:right;flex:none}.clock .t{font:300 44px/1 var(--mono);letter-spacing:-.02em}.clock .t .sec{color:var(--mute);font-size:.62em}.clock .t em{font-style:normal;font-size:18px;color:var(--mute);margin-left:4px}.clock .d{color:var(--mute);font-size:13px;margin-top:6px}
+.homeg{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;margin-top:10px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr);align-items:center;min-height:330px}
+.orb{position:relative;width:300px;height:300px;display:grid;place-items:center;border:0;background:none;padding:0}
+.orb svg.rings{position:absolute;inset:0;width:100%;height:100%}
+.spin{transform-origin:150px 150px;animation:sp 40s linear infinite}.spin2{transform-origin:150px 150px;animation:sp 26s linear infinite reverse}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ball{width:136px;height:136px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,var(--b1,#f1f3f8) 25%,var(--b2,#c9d0de) 60%,var(--b3,#7f8aa3) 100%);box-shadow:0 0 60px #8fc4ff55,0 0 140px #8fc4ff22,inset -12px -16px 30px #0005;position:relative;display:grid;place-items:center;font-size:10px;letter-spacing:.25em;color:#0007;font-weight:700;animation:br 5s ease-in-out infinite}
+.ball.think{animation:br .9s ease-in-out infinite}
+@keyframes br{50%{box-shadow:0 0 80px #8fc4ff77,0 0 170px #8fc4ff33,inset -12px -16px 30px #0005}}
+.status{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font:12px var(--mono);color:var(--green);white-space:nowrap}
+.status:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:8px;box-shadow:0 0 8px currentColor;vertical-align:middle}
+.flank{display:flex;flex-direction:column;gap:24px}.flank.l{align-items:flex-end;text-align:right}
+.stat .k{font:12px var(--mono);color:var(--dim)}.stat .v{font-size:22px;font-weight:600;margin-top:3px}.stat .s{font-size:13px;color:var(--mute)}
+.dt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
+.dt button{min-height:36px;min-width:44px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--mute);font:500 12px var(--mono)}
+.dt button.on{background:#ffb45422;color:var(--amber);border-color:var(--amber)}
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:8px}
+.tl{display:grid;grid-template-columns:92px 22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}
+.tl .tm{font:12px var(--mono);color:var(--mute)}
+.tl .ck{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);background:var(--bg);padding:0}
+.tl.done .ck{background:var(--green);border-color:var(--green)}
+.tl.now .ck{border-color:var(--amber);box-shadow:0 0 10px var(--amber)}
+.tl.done .nm{color:var(--dim);text-decoration:line-through}
+.tl .tg{font-size:12px;color:var(--dim)}
+.tl.ramp .nm{color:var(--amber)}
+.cd{display:flex;align-items:baseline;gap:8px;margin-top:10px}.cd b{font:400 clamp(32px,4vw,40px)/1 var(--mono);color:var(--amber)}
+.ramp{margin-top:12px;display:flex;gap:3px}.ramp i{flex:1;height:8px;border-radius:2px;background:#1d2d4d}.ramp i.p{background:var(--ice)}.ramp i.x{background:var(--amber)}
+.rampl{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--dim);margin-top:6px}
+.cmd{margin-top:22px;display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:12px;padding:6px 6px 6px 16px;background:#0d1729}
+.cmd .p{color:var(--amber);font-family:var(--mono)}
+.cmd input{border:0;background:none;padding:8px 0;min-height:40px}
+.cmd input:focus{outline:none}.mic.on{background:var(--red);border-color:var(--red);color:#fff;animation:br 1.2s infinite}
+.cmd:focus-within{border-color:var(--ice)}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chips button{font-size:13px;color:var(--mute);border:1px solid var(--line);background:none;padding:0 12px;min-height:36px;border-radius:20px}
+.chat{margin-top:14px;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+.msg{padding:12px 14px;border-radius:12px;max-width:85%;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.msg.me{align-self:flex-end;background:#1c2e52}
+.msg.g{align-self:flex-start;background:#101d35;border:1px solid var(--line)}
+.msg.sys{align-self:center;font-size:12px;color:var(--dim);padding:2px}
+.rail{display:flex;flex-direction:column;gap:22px}
+.next{border-left:3px solid var(--ice);padding:2px 0 2px 14px}
+.next .w{font:12px var(--mono);color:var(--ice)}.next .x{font-size:19px;font-weight:600;margin-top:3px}
+.rub{border-top:1px solid var(--line);padding:10px 0}.rub summary{cursor:pointer}.crit{padding:10px 0;border-bottom:1px dashed var(--line)}.crit .m,.rat .m{color:var(--mute);font-size:13px}.rats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.rat{background:#0b142499;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px}
+.gpa{display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;background:radial-gradient(circle at 50% 0,#ffb45422,transparent 70%),linear-gradient(160deg,var(--panel),var(--panel2))}.gpan{font:700 72px/1.05 var(--mono);color:var(--amber);margin:6px 0}.gpab{flex:none;white-space:nowrap;font:600 11px var(--mono);color:#0b1424;background:var(--amber);border-radius:999px;padding:1px 7px}
+.fixb{border:1px solid #ffb45466;background:#ffb4540f;border-radius:8px;padding:10px 12px;color:var(--amber)}.fixb ul,.aul{margin:6px 0 0;padding-left:18px}.fixb li,.aul li{margin:3px 0}
+.due{font:12px var(--mono);text-align:right;white-space:nowrap}.due.hot{color:var(--red)}.due.warm{color:var(--amber)}.due.ok{color:var(--mute)}
+.insight{background:#101d35;border:1px solid var(--line);border-radius:12px;padding:16px}
+.insight .who{display:flex;align-items:center;justify-content:space-between;gap:8px;font:12px var(--mono);color:var(--ice)}
+.insight p{margin:10px 0 0;color:#d4dbea;font-size:14px;line-height:1.55}
+.insight p+p{color:var(--mute)}
+.bars .b{display:grid;grid-template-columns:110px minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.bars .b i{display:block;height:10px;border-radius:3px;background:var(--ice)}
+.bars .b span:last-child{font-family:var(--mono);text-align:right;color:var(--mute)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col{background:#0d1729;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:160px}
+.card{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px}
+.card .row{margin-top:8px}
+.vibes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.vibe{border-radius:14px;padding:18px;border:1px solid var(--line2);background:linear-gradient(150deg,var(--c1),var(--c2));min-height:180px;display:flex;flex-direction:column}
+.vibe h2{font-size:19px}.vibe .links{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding-top:14px}
+.vibe .links a{font-size:13px;background:#0006;color:#fff;border-radius:16px;padding:6px 10px;text-decoration:none}
+.media{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px;background:#0006}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:#0d1729;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:150px;font-size:13px}
+.day.today{border-color:var(--amber)}
+.day .dh{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--mute);margin-bottom:6px}
+.day .e{padding:4px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.day .e.cal{color:var(--ice)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:14px;max-width:min(640px,94vw);width:100%;padding:20px}
+dialog::backdrop{background:#000a}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2e52;border:1px solid var(--line2);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.kv{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 16px;font-size:14px}.kv dt{color:var(--dim)}.kv dd{margin:0}
+@media(max-width:1320px){.homeg{grid-template-columns:minmax(0,1fr)}.rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}nav{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line);background:#0a1220ee}.brand{margin:0 12px 0 4px;flex:none}.nh,.nfoot{display:none}.ni{flex:none}.ni.sub{padding-left:10px}.board,.grid3{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+@media(max-width:720px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}.flank,.flank.l{align-items:center;text-align:center;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:24px}.dt{justify-content:center}.lower,.grid2,.rail{grid-template-columns:minmax(0,1fr)}.clock{text-align:left}.kv{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:70px 22px minmax(0,1fr)}.tl .tg{display:none}}
+@media(prefers-reduced-motion:reduce){.spin,.spin2,.ball{animation:none}}
+
+/* ---- idle home + slide-out menu (Gee 2026-12-10) ---- */
+.app{display:block}
+nav{position:fixed;left:0;top:0;z-index:60;width:240px;height:100vh;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:24px 14px;border-right:1px solid var(--line);border-bottom:0;background:#0a1220f5;backdrop-filter:blur(10px);transform:translateX(-105%);transition:transform .28s ease;box-shadow:20px 0 60px #0008}
+nav.open{transform:none}
+#hot{position:fixed;left:0;top:0;z-index:55;width:76px;height:76px;border:0;background:none;padding:22px 0 0 22px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;opacity:.45;transition:opacity .2s}
+#hot span{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink)}#hot:hover,#hot:focus-visible{opacity:1}
+main{margin:0 auto;padding-top:64px}
+body.onhome main{padding-top:0}body.onhome #samplebar{display:none}
+.nh{display:block}.nfoot{display:block}.ni{flex:initial}.ni.sub{padding-left:38px}.brand{margin:0 0 22px 8px}
+.idle{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 0 64px}
+#fx{position:absolute;left:50%;top:50%;width:min(860px,96vw);height:640px;transform:translate(-50%,-50%);pointer-events:none;z-index:-1}
+.iclock{position:absolute;left:64px;top:20px;text-align:left}.iclock .loc{font-size:10px;letter-spacing:.18em;color:var(--amber);opacity:.8}
+.iclock .clock{text-align:left}.iclock .clock .t{font-size:28px;color:var(--amber);font-weight:400}.iclock .clock .d{font-size:12px}
+.icore{position:relative;z-index:1;isolation:isolate}.icore .orb{width:290px;height:290px}.icore .orb svg.rings{opacity:.35}.icore .ball{width:150px;height:150px}
+.iname{position:relative;z-index:1;margin-top:18px;font:300 clamp(34px,5vw,52px)/1 Inter,sans-serif;letter-spacing:.5em;padding-left:.5em}.iname span{color:var(--amber)}
+.igreet{position:relative;z-index:1;text-align:center;margin-top:14px;max-width:640px}.igreet h1{font-size:16px;font-weight:400;color:var(--mute);margin:0}.igreet h1 span{color:var(--ink)}.igreet .sub{margin:6px 0 0;font-size:13px}.igreet #h-sub{display:none}
+.ibottom{position:relative;z-index:1;width:min(680px,100%);margin-top:22px}.ibottom .cmd{margin-top:0;background:#0d1729cc;backdrop-filter:blur(6px)}.ibottom .chips{justify-content:center}
+.more{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);border:0;background:none;color:var(--dim);font:12px var(--mono);letter-spacing:.14em}.more:hover{color:var(--ink)}
+.dash{padding-top:30px}.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}.statrow .stat{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+@media(max-width:900px){.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.iclock{left:56px}.icore .orb{width:280px;height:280px}.icore .ball{width:124px;height:124px}#fx{height:540px}}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+#sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:.5;transition:opacity .6s}body.onhome #sky{opacity:.7}body{background:transparent!important}html{background:var(--bg)}
+.say{display:block;margin-top:8px;border:1px solid var(--line2);background:none;border-radius:6px;padding:3px 8px;font:12px var(--mono);color:var(--ice)}.say:hover{border-color:var(--ice)}
+#schedbtn{position:fixed;top:18px;right:22px;z-index:45;display:none;border:1px solid var(--line2);background:#0d1729cc;backdrop-filter:blur(6px);color:var(--ink);border-radius:999px;padding:7px 16px;font:500 13px Inter,sans-serif;letter-spacing:.04em}
+#schedbtn:hover,#schedbtn[aria-expanded=true]{border-color:var(--amber);color:var(--amber)}body.onhome #schedbtn{display:block}
+#today{position:fixed;top:0;right:0;z-index:58;width:min(560px,94vw);height:100vh;overflow-y:auto;padding:22px 22px 40px;background:#0a1220f5;backdrop-filter:blur(10px);border-left:1px solid var(--line);box-shadow:-20px 0 60px #0008;transform:translateX(105%);transition:transform .28s ease}
+#today.open{transform:none}#today .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}#today .homeg,#today .lower{grid-template-columns:minmax(0,1fr)!important;display:grid;gap:20px}#today .rail{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:20px}
+body:not(.onhome) #today{display:none}
+.it.news{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;cursor:pointer}.it.news:hover .t{color:var(--amber)}.nbadge{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--amber);color:#0b1424;font:600 11px/18px var(--mono);text-align:center}
+#banners{position:fixed;top:62px;right:22px;z-index:44;width:min(380px,90vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px}.bclear{width:28px;height:28px;border-radius:50%;border:1px solid #ffffff2a;background:#1a2640d9;backdrop-filter:blur(12px);color:var(--ink);font-size:13px;cursor:pointer;display:grid;place-items:center}.bclear:hover{border-color:var(--amber);color:var(--amber)}body:not(.onhome) #banners{display:none}
+.banner-n{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:11px 14px;border-radius:18px;border:1px solid #ffffff1f;background:#1a2640d9;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px #0007;color:var(--ink);cursor:pointer;animation:bin .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*120ms)}
+.banner-n:hover{background:#22314fe6}.bi{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:700 16px Inter,sans-serif;color:#0b1424;background:radial-gradient(circle at 35% 30%,#fff,#ffd28a 45%,var(--amber))}
+.bt{display:flex;flex-direction:column;min-width:0;flex:1}.bh{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);letter-spacing:.06em}.bh b{font-weight:600}.bx{font-weight:600;font-size:14px;line-height:1.3;margin-top:1px}.bs{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmore{align-self:center;font:11px var(--mono);color:var(--dim)}
+@keyframes bin{from{opacity:0;transform:translateX(40px) scale(.96)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.banner-n{animation:none}}
+
+/* ---- Sunset Drive home (Gee picked concept A 2026-12-10; night sky kept) ---- */
+:root{--gold:#ffd27a;--coral:#ff7a59;--rose:#ff4f8b}
+#hot{width:auto;height:auto;padding:0;left:30px;top:24px;flex-direction:row;align-items:center;gap:12px;opacity:.85;color:var(--mute);font:500 12px Inter,sans-serif;letter-spacing:.3em;cursor:pointer}
+#hot i{width:32px;height:32px;border-radius:50%;border:1px solid #ffd27a66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#hot i span{width:12px;height:2px;background:var(--gold)}#hot b{font-weight:500}
+body.onhome .idle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:40px;align-items:center;justify-items:start;max-width:1300px;margin:0 auto;padding:80px 40px 60px}
+body.onhome #fx{display:none}
+.icore{grid-column:1;grid-row:1/-1;justify-self:center}
+.icore .orb{width:min(520px,42vw);height:min(520px,42vw)}.icore .orb svg.rings{display:none}
+.icore .ball{width:42%;height:42%;font-size:11px;letter-spacing:.45em;color:#9b6a68;background:radial-gradient(circle at 34% 28%,#fffaf2 0%,#f6ece4 30%,#e6c4b4 62%,#a0605a 100%);box-shadow:0 0 80px #ff9a6277,0 0 200px #ff4f8b33,inset -18px -22px 40px #5a1a2a55}
+.icore .status{bottom:12%}
+#gauge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.iclock{position:static;grid-column:2;grid-row:2}
+.iclock .loc{font:12px var(--mono);letter-spacing:.3em;color:var(--gold);opacity:1}
+.iclock .clock .t{font:200 clamp(64px,7vw,104px)/1 Inter,sans-serif;color:var(--ink);letter-spacing:-.03em;margin-top:6px}.iclock .clock .t .sec{display:none}.iclock .clock .t em{font-size:.3em;font-weight:300;color:var(--mute);margin-left:8px}
+.iclock .clock .d{display:none}
+.iname{grid-column:2;grid-row:3;margin-top:22px;padding-left:0;font:800 clamp(44px,4.6vw,66px)/1 Inter,sans-serif;letter-spacing:.2em;background:linear-gradient(90deg,var(--gold),var(--coral),var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.iname span{color:var(--rose);-webkit-text-fill-color:var(--rose)}
+.igreet{grid-column:2;grid-row:4;text-align:left;margin-top:12px;max-width:560px}.igreet h1{font-size:20px;color:var(--mute)}.igreet h1 span{font-weight:600}.igreet .sub{font-size:14px}
+.ibottom{grid-column:2;grid-row:5;width:100%;max-width:600px;margin-top:26px}
+.ibottom .chips{justify-content:flex-start}
+.ibottom .cmd{border-radius:40px;padding:8px 8px 8px 22px;background:#ffffff10;border-color:#ffd27a44;backdrop-filter:blur(10px)}
+.ibottom .cmd .p{color:var(--gold)}.ibottom .cmd:focus-within{border-color:var(--gold)}
+.ibottom .cmd .mic{border-radius:30px;background:none;border-color:#ffd27a55;color:var(--gold)}
+.ibottom .cmd .btn.pri{border-radius:30px;background:var(--gold);border-color:var(--gold);color:#2a0b18;font-weight:700;padding-left:20px;padding-right:20px}
+#schedbtn{border:0;padding:10px 22px;background:linear-gradient(90deg,var(--coral),var(--rose));color:#2a0b18;font-weight:700;font-size:14px;box-shadow:0 8px 30px #ff4f8b55}
+#schedbtn::after{content:" \203A"}#schedbtn:hover,#schedbtn[aria-expanded=true]{color:#fff;border:0}
+#banners{top:74px;right:22px;width:min(340px,90vw)}
+.banner-n{background:#2a1230cc;border-color:#ff7a5933}.banner-n:hover{background:#3a1840e6}
+.banner-n .bi{background:radial-gradient(circle at 35% 30%,#fff,var(--gold) 45%,var(--coral));color:#2a0b18}
+.bclear{background:#2a1230cc}.bclear:hover{border-color:var(--gold);color:var(--gold)}
+@media(max-width:980px){body.onhome .idle{display:flex;flex-direction:column;align-items:center;padding-top:110px}.icore .orb{width:340px;height:340px}.iclock{text-align:center}.iname{padding-left:.2em}.igreet{text-align:center}.ibottom .chips{justify-content:center}}
+.foodg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.stc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:150px;align-items:end;margin:8px 0 4px}
+.stb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.stb i{display:block;width:70%;max-width:38px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(#8fc4ff,#4f7fc0)}.stb.now i{background:linear-gradient(#ffd28a,var(--amber))}
+.stv{font:11px var(--mono);color:var(--mute);white-space:nowrap}.stl{font-size:12px;color:var(--mute)}.stb.now .stl{color:var(--amber);font-weight:600}
+.stt{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.stclock{font:600 40px/1 var(--mono);letter-spacing:.04em}.stclock.run{color:var(--amber)}
+.bstudy{cursor:default;align-items:center;border-color:#ffb45466}.bstudy .bt{cursor:pointer}.bstudy .bh{gap:10px}.bstudy .bh b{white-space:nowrap}.bstudy .btn.sm{flex:none}.bclock{font:600 18px var(--mono);color:var(--amber)}
+#ballc{width:100%;height:100%;display:block;border-radius:50%;cursor:grab}#ballc:active{cursor:grabbing}.icore .ball{background:none}
+#torbs{position:absolute;inset:0;pointer-events:none}
+.tor{position:absolute;left:0;top:0;width:15px;height:15px;border-radius:50%;border:0;padding:0;pointer-events:auto;cursor:pointer;background:radial-gradient(circle at 35% 30%,#fff,#ffd27a 50%,#ff9a62);box-shadow:0 0 10px #ffd27a99;transition:opacity .3s,box-shadow .2s}
+.tor::before{content:"";position:absolute;inset:-9px;border-radius:50%}.tor.training{background:radial-gradient(circle at 35% 30%,#fff,#9fd0ff 50%,#5b8fd6);box-shadow:0 0 10px #8fc4ff99}
+.tor.hot{background:radial-gradient(circle at 35% 30%,#fff,#ff8fa8 45%,#ff4f8b);box-shadow:0 0 12px #ff4f8bbb}.tor:hover,.tor:focus-visible{box-shadow:0 0 0 3px #fff8,0 0 18px #fff;outline:none}
+#tcard{position:absolute;z-index:6;width:260px;padding:12px 14px;border-radius:14px;background:#1a2640ee;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff22;box-shadow:0 10px 30px #0008;color:var(--ink)}
+#tcard .tk{font-size:11px;letter-spacing:.06em;color:var(--mute)}#tcard .tt{font-weight:600;font-size:14px;line-height:1.3;margin-top:2px}#tcard .ts{font-size:13px;color:var(--mute);margin-top:2px}#tcard .ts.hot{color:#ff8fa8}
+.shotchip{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:#121f37;font-size:13px}.shotchip img{width:64px;height:40px;object-fit:cover;border-radius:6px}.shotchip span{flex:1}
+#actcards{display:grid;gap:12px;margin-top:12px}.actc .m{margin-top:4px}.actpre{max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.45 'JetBrains Mono',monospace;background:#0b1424;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}.actpre.out{max-height:160px;color:#8fc4ff}.actc details summary{cursor:pointer;margin-top:8px;font-size:13px}.actwarn{margin-top:8px;padding:8px 10px;border-radius:10px;background:#3a1620;border:1px solid #7a2a3a;font-size:13px}
+.wbar{display:none}body.widget .wbar{display:flex;position:fixed;top:0;left:0;right:0;height:30px;z-index:50;align-items:center;justify-content:space-between;padding:0 6px 0 12px;background:#0a1220f2;border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag;font:600 11px/1 'JetBrains Mono',monospace;letter-spacing:.2em;color:#ffb454}body.widget .wbar button{app-region:no-drag;-webkit-app-region:no-drag}body.widget{padding-top:30px}body.widget nav{top:30px}
+#wdg{display:none}body.widget .app,body.widget #sky{display:none!important}html.widget,html.widget body{background:transparent!important;color-scheme:normal!important}body.widget{padding-top:0;overflow:hidden}
+body.widget #wdg{display:flex;flex-direction:column;height:100vh;position:relative}
+.wbar2{flex:none;display:none;align-items:center;gap:2px;height:34px;padding:0 6px 0 12px;background:#0a1220;border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag}
+.wbar2 button,.wctl button{app-region:no-drag;-webkit-app-region:no-drag;background:none;border:0;color:#cfd8e6;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px}.wbar2 button:hover{background:#1f3050}
+.wlogo{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.25em;color:#ffb454;margin-right:8px}#wdg-clock{flex:1;font-size:11px}
+.wctl{position:absolute;top:6px;right:6px;z-index:5;display:flex;gap:4px;opacity:0;transition:opacity .2s}#wdg[data-size=compact]:hover .wctl{opacity:1}.wctl button{background:#0b1424e6;border:1px solid var(--line);border-radius:50%}
+.wballv{position:relative;flex:1;min-height:150px;app-region:drag;-webkit-app-region:drag}#wdg-ballc{width:100%;height:100%;display:block}
+#wdg-ball{position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;border:0;cursor:pointer;app-region:no-drag;-webkit-app-region:no-drag}
+.wbody{min-height:0;display:flex;flex-direction:column;gap:10px}
+.wst{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#121f37f2}
+.wclock{font:600 24px 'JetBrains Mono',monospace}.wclock.run{color:#ffb454}
+.wh{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.2em;color:#8fc4ff;margin-bottom:6px;display:flex;justify-content:space-between}
+.wit{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:8px 10px;border-radius:12px;background:#0f1b30f2;border:1px solid var(--line);color:inherit;font:inherit;margin-bottom:6px}button.wit{cursor:pointer}button.wit:hover{border-color:#ffb45488}
+.wit b{display:block;font-size:13px;font-weight:600}.wit i{display:block;font-style:normal;font-size:11.5px;opacity:.7}.wit.hot i{color:#ffb454;opacity:1}
+.wchat{display:flex;flex-direction:column;gap:8px}
+#wdg .wchat #chat{order:1}#wdg .wchat #actcards{order:2}#wdg .wchat #shotchip{order:3}#wdg .wchat #computer-options{order:5;background:#0b1424f2;border-radius:12px;padding:4px 8px}#wdg .wchat #cmdf{order:4;display:flex;gap:6px;align-items:center}#wdg .wchat #cmdf input{flex:1;min-width:0}#wdg .wchat #cmdf .p{display:none}
+#wdg[data-size=ball] .wbody,#wdg[data-size=ball] .wctl{display:none}
+#wdg[data-size=compact] .wbody{flex:none;padding:0 10px 10px}#wdg[data-size=compact] #wdg-upw,#wdg[data-size=compact] #wdg-newsw .wh,#wdg[data-size=compact] .wchat #chat,#wdg[data-size=compact] .wchat #actcards{display:none}
+#wdg[data-size=compact]:not(.hasnews) #wdg-newsw,#wdg[data-size=compact]:not(.hastimer) #wdg-studyw{display:none}#wdg[data-size=compact] #wdg-newsw .wit{animation:bin .35s ease both}
+#cmdf .wfull{display:none}#wdg .wbtn{display:none}#computer-options[hidden]{display:none!important}#cmdf .btn{white-space:nowrap;flex:none}#cmdf input{min-width:0;flex:1}#computer-mode[aria-pressed=true]{border-color:#ffb454;color:#ffb454}#wdg[data-size=compact] #cmdf .wfull{display:inline-flex}#wdg[data-size=compact] .wctl [data-widget]{display:none}#wdg[data-size=compact] #cmdf{background:#0b1424f2;border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px}#wdg[data-size=compact] #cmdf input{background:transparent;border:0}
+#wdg[data-size=ext]{background:#0b1424;border:1px solid var(--line);border-radius:16px;overflow:hidden}#wdg[data-size=ext] .wbar2{display:flex}#wdg[data-size=ext] .wballv,#wdg[data-size=ext] .wctl{display:none}
+#wdg[data-size=ext] .wbody{flex:1;overflow:auto;padding:12px}#wdg[data-size=ext] .wchat{flex:1;min-height:260px}#wdg[data-size=ext] .wchat #chat{flex:1;min-height:120px;max-height:none;overflow:auto}
+#wdg[data-size=compact].talking .wballv{flex:none;height:120px;min-height:120px}#wdg[data-size=compact].talking .wbody{flex:1;min-height:0}#wdg[data-size=compact].talking #wdg-newsw,#wdg[data-size=compact].talking #wdg-studyw{display:none}
+#wdg[data-size=compact].talking .wchat{flex:1;min-height:0}#wdg[data-size=compact].talking .wchat #chat,#wdg[data-size=compact].talking .wchat #actcards{display:block}#wdg[data-size=compact].talking .wchat #chat{flex:1;min-height:0;max-height:none;overflow:auto;background:#0b1424f2;border:1px solid var(--line);border-radius:14px;padding:10px}
+.comprun{margin-top:10px;background:#0b1424f2;border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;max-width:100%}.comprun[hidden]{display:none!important}
+.comprun .crhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.comprun .crt{font-weight:600;line-height:1.35;overflow-wrap:anywhere}.comprun .crb{display:flex;gap:6px;flex:none}.comprun .crb [hidden]{display:none}
+.comprun .crs{font-size:12px;color:var(--amber);margin:4px 0 8px}.comprun .crbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:12px;align-items:start}
+.comprun .crsteps{margin:0;padding:0 0 0 2px;list-style:none;display:grid;gap:7px;max-height:34vh;overflow:auto}.comprun .crsteps li{display:grid;grid-template-columns:18px 1fr;column-gap:6px;font-size:13.5px;line-height:1.4;color:var(--ink,#e8eefc)}
+.comprun .crsteps li::before{content:'○';color:var(--mute);grid-row:span 2}.comprun .crsteps li.now::before{content:'◌';color:var(--amber)}.comprun .crsteps li.ok::before{content:'✓';color:var(--green,#5ad19a)}.comprun .crsteps li.bad::before{content:'!';color:var(--red,#ff6b6b)}
+.comprun .crsub{grid-column:2;font-size:11.5px;color:var(--mute)}.comprun .crshot{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:zoom-in}.comprun .crshot img{display:block;width:100%;height:auto}
+.comprun .crshot span{position:absolute;right:6px;bottom:6px;font-size:11px;background:#0b1424d9;color:#fff;border-radius:999px;padding:2px 8px}.comprun .crshot[hidden]{display:none}
+.comprun .crask{margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:8px;border-top:1px solid var(--line);padding-top:10px}.comprun .crask>div{grid-column:1/-1;font-size:13.5px;color:var(--amber)}.comprun .crask[hidden]{display:none}
+#complight{position:fixed;inset:0;z-index:9999;background:#000000e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:zoom-out}#complight[hidden]{display:none}#complight img{max-width:96vw;max-height:88vh;border-radius:10px}#complight .clcap{color:#cfd8ea;font-size:12px}
+#wdg .wchat #comprun{order:0;margin:0 0 6px}#wdg .comprun .crbody{grid-template-columns:1fr}#wdg .comprun .crsteps{max-height:26vh}#wdg .comprun .crshot{max-height:150px}
+#wdg.heard .wballv canvas{filter:drop-shadow(0 0 18px #ffc46b)}
+
+/* ===== new style 2026-12-11: frosted glass on the same night sky ===== */
+:root{--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.075);--gline:rgba(255,255,255,.10);--gblur:blur(16px) saturate(125%)}
+.panel,.statrow .stat,.dash,.glass,.it,.empty{background:var(--glass)!important;border:1px solid var(--gline)!important;backdrop-filter:var(--gblur);-webkit-backdrop-filter:var(--gblur)}
+.panel,.glass{border-radius:22px!important;box-shadow:0 12px 40px #00000040}.statrow .stat{border-radius:18px!important}.it{border-radius:14px!important}
+.dash{border-radius:26px 0 0 26px!important}
+.btn{border-radius:999px}input,select,textarea{border-radius:12px}
+/* one left menu: the full module menu, in the glass style */
+#hot{position:fixed!important;left:22px!important;top:22px!important;width:46px!important;height:46px!important;padding:0!important;border-radius:50%!important;border:1px solid var(--gline)!important;background:var(--glass2)!important;backdrop-filter:var(--gblur);display:grid!important;place-items:center;opacity:1!important}
+#hot b{display:none}#hot i{width:auto!important;height:auto!important;border:0!important;gap:4px!important}#hot i span{width:16px!important;height:2px!important;background:var(--ink)!important}
+nav{left:14px!important;top:14px!important;height:calc(100vh - 28px)!important;width:250px!important;border-radius:30px;border:1px solid var(--gline)!important;background:rgba(14,22,40,.72)!important;backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);box-shadow:0 20px 60px #0008;padding:22px 14px!important;transform:translateX(calc(-100% - 30px))!important}
+nav.open{transform:none!important}#chips,.chips{display:none!important}nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav .ni{border-radius:14px;min-height:42px;padding:9px 12px;position:relative}nav .ni svg{width:19px;height:19px;stroke-width:1.6}
+nav .ni:hover{background:var(--glass2);color:var(--ink)}nav .ni.on{background:var(--glass2)!important;box-shadow:none!important;color:#fff}
+nav .ni.on::before{content:'';position:absolute;left:-14px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--gold)}
+nav .nh{letter-spacing:.14em;text-transform:uppercase;font-size:10px;margin:16px 0 6px 12px}
+main{padding-top:84px}
+html.widget #hbottom,html.widget #hright{display:none!important}
+#schedbtn{background:var(--glass2)!important;color:var(--ink)!important;border:1px solid var(--gline)!important;box-shadow:none!important;font-weight:500!important;backdrop-filter:var(--gblur);align-items:center;gap:10px;padding:11px 18px!important;top:22px!important;right:28px!important}
+body.onhome #schedbtn{display:flex}#schedbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+#schedbtn:hover,#schedbtn[aria-expanded=true]{border-color:var(--gold)!important;color:var(--gold)!important}
+.ibottom .cmd{background:var(--glass2)!important;border:1px solid var(--gline)!important;padding:7px 7px 7px 20px!important;gap:6px;align-items:center}
+.ibottom .cmd:focus-within{border-color:#ffd27a88!important}
+.ibottom .cmd .btn.sm{background:transparent;border-color:var(--gline);color:var(--mute);font-size:12px}
+.ibottom .cmd .btn.sm[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.sendrnd{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:linear-gradient(135deg,var(--gold),var(--coral) 70%,var(--rose));color:#2a0b18;box-shadow:0 6px 22px #ff7a5955}
+.sendrnd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.sendrnd:hover{filter:brightness(1.08)}
+#wdg .sendrnd{display:none}
+.ibottom .cmd input{flex:1 1 150px;min-width:120px}
+.ibottom .cmd #mic,.ibottom .cmd #computer-mode,.ibottom .cmd .wbtn{font-size:0!important;width:38px;height:38px;padding:0!important;display:inline-grid;place-items:center;border-radius:50%!important}
+.ibottom .cmd #mic::before{content:'🎤';font-size:15px}.ibottom .cmd #mic.on::before{content:'■';color:var(--gold)}
+.ibottom .cmd #computer-mode::before{content:'🖥';font-size:15px}.ibottom .cmd #computer-mode[aria-pressed=true]{background:#ffd27a22!important}
+.ibottom .cmd .wbtn::before{content:'◉';font-size:15px;color:var(--ink)}
+body.onhome .idle{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;column-gap:64px!important}
+#v-home{position:relative}
+#hright{position:fixed;top:84px;right:14px;z-index:46;width:320px;display:flex;flex-direction:column;gap:12px;transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s}body.schedopen #hright{transform:none;opacity:1;pointer-events:auto}body:not(.onhome) #hright{display:none}
+#hright #banners{position:static;width:100%;align-items:stretch}
+.hcard{padding:18px 20px}.hct{font:500 19px Inter,sans-serif;margin-bottom:12px;cursor:pointer}.hct2{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.hti{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.06)}.hct+.hti{border-top:0;padding-top:0}
+.hti i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:#9fb0d4}.hti b{display:block;font-weight:500;font-size:14px;line-height:1.35}.hti span span,.hti div span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.hti.done b{text-decoration:line-through;opacity:.6}.hmore{border:0;background:none;color:var(--gold);font-size:12.5px;padding:6px 0 0;cursor:pointer}
+#hbottom{position:absolute;left:28px;right:28px;bottom:24px;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;pointer-events:none}#hbottom>*{pointer-events:auto}
+#hstreak{display:flex;align-items:center;gap:18px;min-width:290px}
+.hring{position:relative;width:76px;height:76px;flex:none;color:var(--ink)}.hring svg{width:76px;height:76px}.hring b{position:absolute;inset:0;display:grid;place-items:center;font:500 15px Inter,sans-serif}
+.hring .tr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:6}.hring .tr1{fill:none;stroke:#5ad1b0;stroke-width:6;stroke-linecap:round;transition:stroke-dasharray .6s}
+.hsk{flex:1}.hsk span{display:block;font-size:13px;color:var(--mute)}.hsk b{display:block;font:500 22px Inter,sans-serif;margin-top:2px}.hsk i{display:block;font-style:normal;font-size:11.5px;color:var(--mute);margin-top:2px}
+.hgo{align-self:flex-start;color:var(--mute);text-decoration:none}.hgo:hover{color:var(--gold)}
+#hnext{min-width:290px;padding:0}.hnx{width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:left;border:0;background:none;color:inherit;padding:18px 44px 18px 20px;position:relative;cursor:pointer;font:inherit}
+.hnx .hti{border:0;padding:0}.hnx em{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px;color:var(--mute)}
+body.onhome .idle{padding:84px 60px 150px 60px!important;max-width:1300px}
+.schedn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--rose);color:#fff;font-size:11px;font-weight:700;margin-left:2px}.schedn[hidden]{display:none}
+#today,#today.open{display:none!important}
+#hright{max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:none}#hright::-webkit-scrollbar{display:none}
+a.hct{display:block;color:inherit;text-decoration:none}a.hct:hover{color:var(--gold)}
+button.hti{width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;border-radius:0}button.hti:hover b{color:var(--gold)}
+#hramp[hidden]{display:none}.hramp{display:block;color:inherit;text-decoration:none}.hramp b{display:block;font-weight:500;font-size:15px}.hrs{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.hbar{display:flex;gap:6px;margin:12px 0 8px}.hbar i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.08)}.hbar i.ok{background:#5ad1b0}.hbar i.now{background:linear-gradient(90deg,var(--gold),var(--coral))}
+.hrt{display:block;font-size:12.5px;line-height:1.4;color:var(--ink);opacity:.85}
+.icore .ball{box-shadow:0 0 26px 2px rgba(236,238,255,.30),0 0 80px 16px rgba(170,176,255,.15),0 0 200px 50px rgba(120,128,230,.07),inset -18px -22px 40px rgba(20,24,60,.35)!important}
+@media(max-width:1000px){body.onhome .idle{padding:84px 20px 40px!important}#hbottom{position:static;padding:0 20px 30px;flex-wrap:wrap}}
+@media(max-width:700px){#hright{width:calc(100vw - 28px)}#hstreak,#hnext{min-width:0;flex:1}}
+/* ---------- Sentry mode (PIN lock) ---------- */
+#sentry{display:none}
+html.sentry #sentry{display:flex}
+html.sentry body>*:not(#sky):not(#sentry):not(script):not(.app),html.sentry body.widget>.app{visibility:hidden!important;pointer-events:none!important}html.sentry .app{pointer-events:none!important}
+html.sentry body{overflow:hidden!important}
+html.sentry.widget #sentry,html.sentry body.widget #sentry{border-radius:24px;background:rgba(9,15,30,.94)}
+#sentry{position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;overflow:auto;padding:16px;background:rgba(8,14,28,.45);backdrop-filter:blur(26px) saturate(120%);-webkit-backdrop-filter:blur(26px) saturate(120%);color:var(--ink,#e8eefc);font-family:Inter,system-ui,sans-serif}
+#sentry .sc{width:min(360px,100%);padding:clamp(18px,4vh,34px) clamp(16px,4vw,30px);border-radius:30px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);box-shadow:0 30px 80px #0009;text-align:center;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#sentry .sico{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff,#d9dce6 55%,#9aa1b5);box-shadow:0 0 30px #c9b8ff55,0 0 0 6px rgba(255,255,255,.05)}
+#sentry .sico svg{width:26px;height:26px;stroke:#1a2440;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sentry .stag{font:600 11px Inter,sans-serif;letter-spacing:.42em;color:var(--gold,#ffd27a);padding-left:.42em}
+#sentry .sclk{font:200 clamp(34px,7vh,54px)/1.05 Inter,sans-serif;letter-spacing:.02em;margin:6px 0 2px}
+#sentry .sday{font-size:12px;color:var(--mute,#8fa0c0);margin-bottom:12px}
+#sentry .smsg{min-height:2.6em;font-size:14px;color:var(--mute,#aab6d3);line-height:1.3;margin:0 0 12px}
+#sentry .smsg.bad{color:#ff9db3}
+#sentry .sdots{display:flex;gap:14px;justify-content:center;margin-bottom:clamp(12px,3vh,22px)}
+#sentry .sdots i{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);transition:background .15s,border-color .15s}
+#sentry .sdots i.on{background:var(--gold,#ffd27a);border-color:var(--gold,#ffd27a);box-shadow:0 0 10px #ffd27a88}
+#sentry .sdots.shake{animation:sshake .4s}
+@keyframes sshake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#sentry .skeys{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.6vh,14px);justify-items:center}
+#sentry .skeys button{width:clamp(50px,9vh,66px);height:clamp(50px,9vh,66px);border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:inherit;font:300 clamp(20px,3.4vh,26px) Inter,sans-serif;cursor:pointer;transition:background .15s,transform .08s}
+#sentry .skeys button:hover{background:rgba(255,255,255,.13)}#sentry .skeys button:active{transform:scale(.94);background:rgba(255,210,122,.22)}
+#sentry .skeys button.sx{border-color:transparent;background:none;font-size:14px;color:var(--mute,#aab6d3)}
+#sentry .skeys button:disabled{opacity:.35;cursor:not-allowed}
+#sentry .sfoot{margin-top:clamp(10px,2.4vh,18px);font-size:11px;color:var(--mute,#7f8db0);opacity:.8}
+@media (max-height:470px){#sentry .sico,#sentry .sday,#sentry .sfoot{display:none}#sentry .sclk{font-size:28px}#sentry .smsg{min-height:1.3em;margin-bottom:8px}}
+/* Sentry: locked screen shows only the ball and the Sentry button; PIN pad opens from the button or by typing (Gee 2026-12-13) */
+#sentry{flex-direction:column;gap:clamp(12px,3vh,26px)}
+#sentry #sentry-stage{display:grid;place-items:center;flex:none}
+#sentry #sentry-stage .ball{width:clamp(130px,38vmin,320px);height:clamp(130px,38vmin,320px);margin:0;background:none;color:transparent;box-shadow:0 0 26px 2px rgba(236,238,255,.30),0 0 80px 16px rgba(170,176,255,.15),0 0 200px 50px rgba(120,128,230,.07),inset -18px -22px 40px rgba(20,24,60,.35)}
+#sentry.padopen #sentry-stage .ball{width:clamp(64px,14vmin,110px);height:clamp(64px,14vmin,110px)}
+#sentry .sc[hidden]{display:none!important}
+#sentry-sbtn{position:fixed;left:78px;top:22px;z-index:2;width:46px;height:46px;border-radius:50%;border:1px solid #ffd27a88;background:rgba(255,255,255,.075);display:grid;place-items:center;cursor:pointer;color:var(--gold,#ffd27a);padding:0}
+#sentry-sbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sentry-sbtn:hover,#sentry-sbtn:focus-visible{background:rgba(255,210,122,.16)}
+html.widget #sentry-sbtn,body.widget #sentry-sbtn{left:12px;top:12px;width:38px;height:38px}
+@media (max-height:470px){#sentry #sentry-stage .ball{width:clamp(100px,30vmin,200px);height:clamp(100px,30vmin,200px)}#sentry.padopen #sentry-stage{display:none}}
+#sentrybtn{position:fixed;left:78px;top:22px;z-index:55;width:46px;height:46px;border-radius:50%;border:1px solid var(--gline,rgba(255,255,255,.1));background:var(--glass2,rgba(255,255,255,.075));backdrop-filter:var(--gblur,blur(16px));-webkit-backdrop-filter:var(--gblur,blur(16px));display:grid;place-items:center;cursor:pointer;color:var(--ink,#e8eefc);padding:0}
+#sentrybtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sentrybtn:hover,#sentrybtn:focus-visible{border-color:#ffd27a88;color:var(--gold,#ffd27a)}
+#sentrybtn::after{content:'Sentry';position:absolute;left:50%;top:52px;transform:translateX(-50%);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute,#8fa0c0);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#sentrybtn:hover::after,#sentrybtn:focus-visible::after{opacity:1}
+
+/* Sentry v3 (Gee 2026-12-14): locked = the Home screen, all blurred except GOLEM. and the time; shield button opens the PIN pad */
+html.sentry body:not(.widget) #sentry:not(.padopen){background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.sentry body:not(.widget) #sentry #sentry-stage{display:none}
+html.sentry body:not(.widget) .view:not(#v-home){display:none!important}
+html.sentry body:not(.widget) #sentrybtn{visibility:hidden!important}
+html.sentry body:not(.widget) #sky,html.sentry body:not(.widget) .app>*:not(main),html.sentry body:not(.widget) main>*:not(#v-home),html.sentry body:not(.widget) #v-home>*:not(.idle),html.sentry body:not(.widget) #v-home .idle>*:not(.iclock):not(.iname):not(.icore):not(.sgreet):not(.igreet):not(.ibottom),html.sentry body:not(.widget) .ibottom>*:not(#cmdf),html.sentry body:not(.widget) .icore>*:not(#orb),html.sentry body:not(.widget) #orb>*:not(#ball){filter:blur(16px) saturate(110%)!important;transition:filter .35s}
+html.sentry body:not(.widget) #sentry.padopen{background:rgba(8,14,28,.35)}
+.sgreet{display:none}
+html.sentry body:not(.widget) .sgreet{display:block;grid-column:2;grid-row:4;position:relative;z-index:1;margin-top:12px;font:400 20px/1.3 Inter,sans-serif;color:var(--mute);text-align:left}
+html.sentry body:not(.widget) .sgreet b{color:var(--ink);font-weight:600}
+html.sentry body:not(.widget) #v-home .igreet{visibility:hidden!important}
+html.sentry body:not(.widget) #cmdf button{filter:grayscale(1)!important;opacity:.4}
+html.sentry body:not(.widget) #cmdf #cmd{color:transparent!important;caret-color:transparent}
+html.sentry body:not(.widget) #cmdf{opacity:.75}
+html.sentry body:not(.widget) .sgreet small{display:block;margin-top:6px;font-size:14px;font-weight:400;color:var(--mute)}
+#sentry .sdots{min-height:13px;flex-wrap:wrap;max-width:260px;margin-left:auto;margin-right:auto}
+#sentry .sdots i{border-color:var(--gold,#ffd27a)}
+#sentry .skeys button.sok{color:var(--gold,#ffd27a);font-size:22px}
+/* Krillion */
+.kr-form[hidden],.kr-shot[hidden]{display:none}.kr-form .btn{white-space:nowrap}
+.kr-top{display:flex;gap:14px;align-items:center}.kr-form{display:flex;gap:8px;flex:1;align-items:center}.kr-form input{margin:0}
+.kr-clock{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:600 22px var(--mono);color:var(--ice);border:3px solid var(--line2);transition:border-color .3s,color .3s}
+.kr-clock.run{border-color:var(--ice)}.kr-clock.low{border-color:var(--red);color:var(--red)}
+.kr-out{margin-top:14px}.kr-pick{font-size:30px;font-weight:700;color:var(--amber);letter-spacing:.01em;line-height:1.15}.kr-pick small{display:block;font:500 12px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.kr-row{display:flex;gap:10px;align-items:baseline;margin-top:8px;font-size:16px}.kr-row b{flex:none;width:100px;font:600 11px var(--mono);letter-spacing:.08em;color:var(--mute);text-transform:uppercase}.kr-why{margin-top:10px;font-size:13px;color:var(--dim)}
+.kr-shot{margin-top:10px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}.kr-shot img{height:46px;border-radius:6px}
+.kr-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}@media(max-width:760px){.kr-grid{grid-template-columns:1fr}}
+.kr-pq{margin:12px 0 8px;font-size:18px;font-weight:600}.kr-stats{display:flex;gap:18px;margin:12px 0 6px;font:500 13px var(--mono);color:var(--mute)}.kr-stats b{display:block;font-size:20px;color:var(--ink)}
+.kr-tier{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--amber);color:#1a1205;font-weight:700;font-size:13px}
+</style>
+<link rel="stylesheet" href="noir.css">
+<link rel="stylesheet" href="penthouse.css">
+<link rel="stylesheet" href="penthouse-photo.css">
+<link rel="stylesheet" href="experience.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<script src="sentry-boot.js"></script>
+<div id="sentry" role="dialog" aria-modal="true" aria-label="Sentry mode: enter PIN to unlock"><button type="button" id="sentry-sbtn" aria-label="Sentry mode is on: enter PIN to unlock" aria-expanded="false" title="Sentry mode is on. Tap to enter your PIN"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 014 0V11"/></svg></button><div id="sentry-stage"></div><div class="sc" id="sentry-pad" hidden>
+<div class="sico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 014 0V11"/></svg></div>
+<div class="stag">SENTRY MODE</div><div class="sclk mono" id="sentry-clk">--:--</div><div class="sday" id="sentry-day"></div>
+<p class="smsg" id="sentry-msg" aria-live="polite">Golem's on guard. Passcode, please.</p>
+<div class="sdots" id="sentry-dots" aria-hidden="true"></div>
+<div class="skeys" id="sentry-keys"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="sx" data-k="BS" aria-label="Delete">⌫</button><button type="button" data-k="0">0</button><button type="button" class="sx sok" data-k="OK" aria-label="Unlock">✓</button></div>
+<div class="sfoot">Type your passcode, then press Enter or ✓</div>
+</div></div>
+<canvas id="sky" aria-hidden="true"></canvas><div class="app"><button type="button" id="hot" aria-label="Open menu"><i><span></span><span></span><span></span></i><b>MENU</b></button><button type="button" id="sentrybtn" aria-label="Sentry mode: lock Golem" title="Sentry mode: lock Golem with your PIN (Ctrl+Shift+L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 014 0V11"/></svg></button>
+<nav id="nav" aria-label="Modules"></nav>
+<main>
+<div id="samplebar" class="banner" hidden style="border:1px solid var(--amber);background:#ffb45414;color:var(--ink)"><span>Example items marked <span class="tag-s">sample</span> are fake, just to show how things work.</span><button class="btn sm pri" data-act="clearSamples">Clear all examples</button></div>
+
+<section class="view" id="v-home">
+  <div class="idle"><div id="hright"><div id="banners" aria-live="polite"></div><div class="glass hcard" id="htoday" aria-label="Today"></div><div class="glass hcard" id="hramp" hidden></div></div>
+    <div class="iclock"><div class="mono loc">SEATTLE TIME</div><div class="clock"><div class="t" id="clk">--:--</div><div class="d" id="clkd"></div></div></div>
+    <div class="icore"><canvas id="fx" aria-hidden="true"></canvas><button class="orb" id="orb" aria-label="Talk to Golem">
+          <svg class="rings" viewBox="0 0 300 300" aria-hidden="true">
+            <circle cx="150" cy="150" r="142" fill="none" stroke="var(--line)"/>
+            <g class="spin"><circle cx="150" cy="150" r="142" fill="none" stroke="var(--ice)" stroke-opacity=".8" stroke-width="2" stroke-dasharray="220 680"/><circle cx="292" cy="150" r="3.5" fill="var(--amber)"/></g>
+            <circle cx="150" cy="150" r="116" fill="none" stroke="var(--line2)" stroke-dasharray="2 6"/>
+            <g class="spin2"><circle cx="150" cy="150" r="96" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="100 510" opacity=".8"/></g>
+            <ellipse cx="150" cy="150" rx="140" ry="40" fill="none" stroke="var(--ice)" stroke-opacity=".25" transform="rotate(-18 150 150)"/>
+          </svg>
+          <svg id="gauge" viewBox="0 0 520 520" aria-hidden="true"></svg><div class="ball" id="ball">GOLEM</div>
+          <div class="status" id="ostatus">Online</div>
+        </button></div>
+    <div class="iname">GOLEM<span>.</span></div><div class="sgreet" aria-hidden="true">Hello, <b>Big bro.</b><small>Ready for any question.</small></div>
+    <div class="igreet"><div><div class="mono dim" id="h-sub"></div><h1 id="h-greet">Good afternoon, <span>Big bro.</span></h1><p class="sub" id="h-line"></p></div></div>
+    <div class="ibottom"><form class="cmd" id="cmdf"><span class="p">›</span><textarea id="cmd" rows="1" autocomplete="off" placeholder="Tell Golem what you need… “plan my Saturday”, “what's due this week?”" aria-label="Message Golem"></textarea><button class="btn sm mic" type="button" id="mic" aria-label="Talk to Golem" aria-pressed="false">🎤 Talk</button><button class="btn sm" type="button" id="computer-mode" aria-pressed="false" title="Switch between chat and computer directions">Computer</button><button class="btn sm wbtn" type="button" data-widget title="Widget mode" aria-label="Widget mode">◉ Widget</button><input type="file" id="shotfile" accept="image/*" hidden><button type="button" class="btn sm wfull" data-widget title="Full window" aria-label="Full window">⤢</button><button type="submit" class="sendrnd" aria-label="Send" title="Send (or press Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="shotchip" id="shotchip" hidden></div><div id="computer-options" class="row" hidden style="margin-top:8px;gap:10px;flex-wrap:wrap"><label class="row dim" style="gap:8px">Work in<select id="computer-where"><option value="browser">Golem browser (background, keep using your PC)</option><option value="screen">My whole screen (hands-on)</option></select></label></div><div id="comprun" class="comprun" hidden></div>
+<div class="row" style="margin-top:8px"><label class="row dim" style="gap:8px;cursor:pointer" id="voicewrap" hidden><input type="checkbox" id="voiceon" style="width:20px;min-height:20px"> Golem talks back out loud</label><span class="dim" id="micstat"></span></div>
+      <div class="chips" id="chips"></div>
+      <div class="row" id="chatbar" hidden style="margin-top:12px;justify-content:space-between"><span class="dim" id="chatwipe"></span><span class="row"><button class="btn sm ghost" id="keepchat" type="button">☆ Keep this chat</button><button class="btn sm" id="newchat" type="button">New chat</button></span></div>
+      <div class="chat" id="chat" aria-live="polite"></div><div id="actcards"></div></div>
+  </div>
+  <div id="hbottom"><div class="glass hcard" id="hstreak"></div><div class="glass hcard" id="hnext"></div></div><button type="button" id="schedbtn" aria-expanded="false" aria-controls="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Scheduling<span class="schedn" id="schedn" hidden></span></button>
+  <aside id="today" class="dash" aria-label="Scheduling"><div class="sh" style="margin-bottom:14px"><h3 style="font-size:16px">Scheduling</h3><button type="button" class="btn sm ghost" id="schedx" aria-label="Close">✕</button></div><div id="h-news" hidden></div>
+    <div class="statrow">
+          <div class="stat"><div class="k">Today's day type</div><div class="dt" id="dtpick"></div><div class="s" id="dtname"></div></div>
+          <div class="stat"><div class="k">Wall ball streak</div><div class="v" id="streak">0 days</div><div class="s" id="streakb"></div></div><div class="stat"><div class="k" id="nk">Next up</div><div class="v" id="nv">Nothing booked</div><div class="s" id="ns"></div></div>
+          <div class="stat"><div class="k">This week</div><div class="v" id="wk">0</div><div class="s">training sessions logged</div></div></div>
+    <div class="homeg"><div><div class="lower">
+        <div><div class="sh"><h3>Today's training</h3><a href="#lacrosse">Lacrosse HQ →</a></div><div id="h-tl"></div></div>
+        <div class="panel" id="h-tourn"></div>
+      </div></div>
+    <div class="rail">
+      <div><div class="sh"><h3>Next event</h3><a href="#planner">Planner →</a></div><div id="h-next"></div></div>
+      <div><div class="sh"><h3>School to-do</h3><a href="#school">School →</a></div><div class="list" id="h-due"></div></div>
+      <div><div class="sh"><h3>Recruiting pulse</h3><a href="#recruiting">Recruiting →</a></div><div class="list" id="h-rec"></div></div>
+      <div class="insight"><div class="who"><span>Golem says</span><button class="link" id="speak" hidden>▶ Read it to me</button></div><div id="h-ins"></div></div>
+    </div>
+    </div>
+  </aside>
+</section>
+
+<section class="view" id="v-chats"><h1>Saved chats</h1><p class="sub">Your chats with Golem. To save space, each chat is wiped 2 hours after its last message. Tap Keep on any you want to hold onto. Things Golem added for you (assignments, plans, training) stay either way.</p><div class="panel" style="margin-top:18px"><div class="sh"><h3>Chats</h3><button class="btn sm ghost danger" id="wipeall" type="button">Wipe all now</button></div><div class="list" id="chatlist"></div></div></section>
+
+<section class="view" id="v-lacrosse"><h1>Lacrosse HQ</h1><p class="sub">Training, tournaments and the 3-week ramp before each one.</p>
+  <div class="tabs" data-tabs="lax"><button data-t="train" class="on">Training log</button><button data-t="tourn">Tournaments</button><button data-t="plans">Day plans</button></div>
+  <div data-pane="lax:train"><div class="grid2"><div class="panel"><div class="sh"><h3>Log a session</h3></div><form class="f" id="logf"><label>Type<select name="kind"></select></label><label>What<input name="what" placeholder="e.g. Wall ball" required></label><label>Reps / shots / mins<input name="amount" type="number" min="0" inputmode="numeric"></label><label>Date<input name="date" type="date" required></label><label class="wide">Notes<input name="note" placeholder="How did it feel?"></label><div><button class="btn pri">Log it</button></div></form></div>
+  <div class="panel"><div class="sh"><h3>Last 7 days</h3><span class="dim" id="tot7"></span></div><div class="bars" id="bars"></div></div></div>
+  <div class="panel" style="margin-top:20px"><div class="sh"><h3>Recent sessions</h3></div><div class="list" id="logs"></div></div></div>
+  <div data-pane="lax:tourn" hidden><div class="panel"><div class="sh"><h3>Add a tournament</h3></div><form class="f" id="tournf"><label>Name<input name="name" required></label><label>Start date<input name="date" type="date" required></label><label>Location<input name="loc"></label><label>Notes<input name="note"></label><div><button class="btn pri">Add</button></div></form></div><div id="tourns" style="margin-top:20px;display:grid;gap:20px"></div></div>
+  <div data-pane="lax:plans" hidden><p class="muted">What each day type looks like after school. One item per line: <span class="mono">time | activity | type</span>. Types: wallball, faceoff, shooting, gym, practice, other. These show on Home as today's training.</p><div class="grid2" id="plans"></div><div class="row" style="margin-top:14px"><button class="btn pri" data-act="savePlans">Save day plans</button></div></div>
+</section>
+
+<section class="view" id="v-recruiting"><h1>Recruiting</h1><p class="sub">Part of Lacrosse HQ. Target colleges, highlights and awards in one place.</p>
+  <div class="tabs" data-tabs="rec"><button data-t="col" class="on">Target colleges</button><button data-t="hi">Highlights</button><button data-t="aw">Awards</button></div>
+  <div data-pane="rec:col"><div id="c-colleges"></div></div>
+  <div data-pane="rec:hi" hidden><div class="panel"><div class="sh"><h3>Add a highlight</h3></div><form class="f" id="hif"><label>Title<input name="title" required></label><label>Date<input name="date" type="date"></label><label>Instagram or video link<input name="url" type="url" placeholder="https://www.instagram.com/…"></label><label>Or upload a clip/photo<input name="file" type="file" accept="image/*,video/*"></label><label class="wide">Notes<input name="note"></label><div><button class="btn pri">Add highlight</button></div></form><p class="dim" id="hinote"></p></div><div class="hgrid" id="highs" style="margin-top:20px"></div></div>
+  <div data-pane="rec:aw" hidden><div id="c-awards"></div></div>
+</section>
+
+<section class="view" id="v-basketball"><h1>Basketball</h1><p class="sub">Your JV schedule from your calendar, plus sessions and game stats.</p><div id="c-bsched" style="margin-top:20px"></div><div class="grid2" style="margin-top:20px"><div id="c-bsess"></div><div id="c-bgames"></div></div></section>
+
+<section class="view" id="v-school"><h1>School</h1><p class="sub" id="schoolsub">Due dates pulled from your calendars, plus anything you add by hand.</p><div class="row" style="margin-top:14px"><a class="btn" id="canvaslink" target="_blank" rel="noopener" hidden>Open Canvas</a><select id="afilter" style="width:auto"><option value="open">Still to do</option><option value="done">Done</option><option value="all">All</option></select></div><h2 id="st-h" style="margin-top:22px">Study timer</h2><div id="c-study" style="margin-top:10px"></div><h2 style="margin-top:26px">Assignments</h2><div id="c-calassign" style="margin-top:10px"></div><div id="c-assign" style="margin-top:18px"></div></section>
+
+<section class="view" id="v-grades"><h1>Grades</h1><p class="sub">Your GPA, plus a link to each class's grades in Canvas.</p><div class="row" style="margin-top:14px;gap:8px"><button type="button" class="btn sm" data-jump="g-rubh">Get an A</button><button type="button" class="btn sm" data-jump="g-pasth">Past grades</button></div><div id="g-gpa" style="margin-top:16px"></div><div id="g-body" style="margin-top:16px"></div>
+<h2 id="g-rubh" style="margin:32px 0 12px">How to get an A</h2><div id="g-rub"></div>
+<h2 id="g-pasth" style="margin:32px 0 6px">Past grades and GPA</h2><p class="sub" style="margin:0 0 12px">Canvas doesn't keep these, so add each trimester's report here.</p>
+<div class="panel" style="margin-bottom:16px"><form class="f" id="pgf"><label>Trimester<input name="term" required placeholder="Fall 2026"></label><label>GPA<input name="gpa" inputmode="decimal" placeholder="optional"></label><label class="wide">Class grades, one per line: class | grade<textarea name="classes" placeholder="Accelerated Algebra 2 | A-"></textarea></label><label class="wide">Notes<textarea name="notes"></textarea></label><label>Grade report (PDF or photo)<input name="file" type="file" accept="application/pdf,image/*"></label><div><button class="btn pri">Add trimester</button></div></form></div><div id="g-pastlist" style="display:grid;gap:16px"></div></section>
+<section class="view" id="v-planner"><h1>Planner</h1><p class="sub">This week by day type, with your Google Calendar events in gold when connected.</p><div class="row" style="margin:16px 0"><button class="btn sm" data-act="wk-1">← Prev week</button><button class="btn sm" data-act="wk0">This week</button><button class="btn sm" data-act="wk1">Next week →</button><button class="btn sm ghost" data-act="calSync" id="calbtn">Sync calendar</button><span class="dim" id="calstat"></span></div><div class="week" id="week"></div><div style="margin-top:22px" id="c-plan"></div><div class="panel" style="margin-top:20px"><div class="sh"><h3>Reminders</h3><span class="dim">Golem only says an alert was sent when your desktop confirms it</span></div><div class="list" id="rem-log"></div></div>
+<div id="calx" class="grid2" style="margin-top:20px">
+<div class="panel"><div class="sh"><h3>Briefing</h3><span class="dim">From your calendar, planner and school</span></div><div id="brief"></div></div>
+<div class="panel"><div class="sh"><h3>Calendar</h3><span class="dim">Changes need your OK each time</span></div>
+<div class="m" style="margin-bottom:6px"><b>Clashes this week</b></div><div class="list" id="calclash"></div>
+<div class="m" style="margin:14px 0 6px"><b>Find free time</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><input id="caltitle" placeholder="What for, e.g. Study for math" style="flex:1;min-width:160px"><select id="calmins"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">90 min</option><option value="120">2 hours</option></select><button type="button" class="btn sm" id="calfind">Find times</button></div><div class="list" id="calsug" style="margin-top:8px"></div>
+<div class="m" style="margin:14px 0 6px"><b>Search events</b></div><div class="row" style="gap:6px"><input id="calq" placeholder="e.g. faceoff" style="flex:1"><button type="button" class="btn sm" id="calsearch">Search</button></div><div class="list" id="calres" style="margin-top:8px"></div>
+<div class="m" style="margin:14px 0 6px"><b>Emails to answer</b></div><div class="row" style="gap:6px;align-items:center"><button type="button" class="btn sm" id="mailcheck">Check email</button><span class="dim" id="mailst" style="font-size:13px"></span></div><div class="list" id="mailfu" style="margin-top:8px"></div>
+</div></div></section>
+
+<section class="view" id="v-wba"><h1>WBA Investor</h1><p class="sub">Your game project: <b>Life in the Hedge</b>. Builds, roadmap, tasks, ideas and playtest notes.</p>
+  <div class="panel" style="margin-top:18px"><div class="sh"><h3>Builds</h3><span class="dim">Open in Claude</span></div><div class="list" id="builds"></div></div>
+  <div class="sh" style="margin-top:26px"><h3>Task board</h3></div><form class="row" id="wtf"><input name="t" placeholder="New task, e.g. Add chapter 2 trading floor" required style="flex:1"><button class="btn pri">Add</button></form><div class="board" id="board" style="margin-top:12px"></div>
+  <div class="grid2" style="margin-top:26px"><div id="c-chap"></div><div id="c-ideas"></div></div>
+  <div style="margin-top:20px" id="c-play"></div>
+</section>
+
+
+<section class="view" id="v-baking"><h1>Food</h1><p class="sub">Everything you have made, by date. Tell Golem about food and it lands here.</p><div class="foodg" style="margin-top:18px"><div id="c-foodMeal"></div><div id="c-foodSnack"></div><div id="c-foodDessert"></div></div><h2 style="margin-top:26px">Recipe box</h2><div style="margin-top:12px" id="c-recipes"></div></section>
+
+<section class="view" id="v-cars"><h1>Cars</h1><p class="sub">Dream garage and anything car-related worth remembering.</p><div style="margin-top:18px" id="c-cars"></div></section>
+<section class="view" id="v-krillion"><h1>Krillion</h1><p class="sub">Type or paste the prompt (a screenshot works too). Golem fires back a deep cut first, then backups, inside your 25 seconds.</p>
+<div class="panel kr-box" style="margin-top:16px"><div class="kr-top"><div id="kr-clock" class="kr-clock" title="25-second prompt timer">25</div><form id="kr-form" class="kr-form"><input id="kr-q" autocomplete="off" placeholder="e.g. Country starting and ending with a consonant"><button class="btn pri" id="kr-go">Dive</button></form></div>
+<div id="kr-shot" class="kr-shot" hidden></div>
+<div id="kr-out" class="kr-out" aria-live="polite"><p class="dim">Tip: hit Dive the second the prompt appears. The first line is the pick to type.</p></div></div>
+<div class="kr-grid"><div class="panel"><h2>Practice dive</h2><p class="dim" style="margin:6px 0 10px">Golem sets a Krillion-style prompt. Answer in 25 seconds and it tells you your tier and what was deeper.</p><button class="btn" id="kr-prac">New practice prompt</button><div id="kr-pq" class="kr-pq" hidden></div><form id="kr-pf" hidden class="kr-form"><input id="kr-pa" autocomplete="off" placeholder="Your answer"><button class="btn pri">Lock in</button></form><div id="kr-pr" class="kr-out"></div></div>
+<div class="panel"><h2>Dive log</h2><p class="dim" style="margin:6px 0 10px">Log your depth after the Daily Dive.</p><form id="kr-lf" class="kr-form"><input id="kr-ld" type="number" min="0" max="7000" step="10" placeholder="Depth in meters, e.g. 4350"><button class="btn">Log</button></form><div id="kr-stats" class="kr-stats"></div><div id="kr-log"></div></div></div>
+</section>
+
+<section class="view" id="v-golem-settings"><h1>Settings</h1><p class="sub">Make Golem yours, back up your data, and see what's really connected.</p>
+  <div class="grid2" style="margin-top:20px">
+    <div class="panel" id="sentryp"><div class="sh"><h3>Sentry mode</h3></div><p class="m">Locks all of Golem behind your PIN so nobody else can use it or see your stuff. It stays locked after a reload until the PIN goes in. Shortcut: Ctrl+Shift+L. Honest bit: this stops casual snooping, not a proper hacker.</p><div class="row" style="margin-top:10px"><button type="button" class="btn" data-sentry>🛡 Turn on Sentry mode</button></div></div>
+    <div class="panel" id="cmemp"><div class="sh"><h3>Computer memory</h3></div><div id="cmembox"></div></div>
+    <div class="panel" id="deskp"><div class="sh"><h3>Desktop app</h3></div><p class="m" id="desk-msg">Checking…</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px" id="desk-btns"></div><p class="m dim" id="piperbox" style="margin-top:12px"></p><div class="m" id="wakebox" style="margin-top:12px"></div></div>
+    <div class="panel"><div class="sh"><h3>You and Golem</h3></div><form class="f" id="setf">
+      <label>Golem calls you<input name="nick"></label>
+      <label class="wide">Gemini API key<input name="geminiKey" type="password" autocomplete="off" placeholder="Paste your Google AI Studio key"><small>Used for Golem AI requests, including attached images.</small></label>
+      <div class="wide"><label>Golem's memory</label><p class="m dim">Saved facts Golem carries between chats.</p><div class="row" style="margin-top:8px"><button type="button" class="btn" id="memory-tree-open">Open 3D Memory Tree</button></div><textarea id="golem-memory" rows="3" placeholder="Facts and preferences Golem remembers"></textarea></div>
+      <label class="wide">System memory<textarea id="golem-system-memory" rows="3" placeholder="Golem's methods, algorithms, and writing style"></textarea><small>Separate from personal details. Used to guide how Golem works.</small></label>
+      <label>Canvas link<input name="canvas" type="url" placeholder="https://yourschool.instructure.com"></label>
+      <label>Ball colour<select name="ball"><option value="white">White</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="navy">Navy</option></select></label>
+      <label>Background<select name="skin"><option value="navy">Matte navy</option><option value="void">Deep space</option><option value="teal">Midnight teal</option></select></label>
+      <label>Accent<select name="accent"><option value="sunset">Sunset gold</option><option value="red">Redline red</option><option value="amber">Amber</option><option value="ice">Ice</option><option value="green">Green</option></select></label>
+      <label>Golem's voice<select name="vvoice"><option value="">Claude default</option><option value="buttery">Buttery (warm)</option><option value="rounded">Rounded (calm)</option><option value="airy">Airy (light)</option><option value="glassy">Glassy (crisp)</option><option value="piper">Piper Alan (British, on your PC)</option></select></label><label>Talking speed<select name="vrate"><option value="0.95">Relaxed</option><option value="1">Normal</option><option value="1.08">Brisk</option></select></label><label>Sass level<select name="sass"><option value="1">Polite</option><option value="2">Cheeky</option><option value="3">Full big-brother mode</option></select></label>
+      <label class="wide">Calendars Golem reads (one per line: name | calendar ID)<textarea id="calsin" rows="3"></textarea></label>
+      <div><button class="btn pri">Save settings</button></div></form></div>
+    <div class="panel"><div class="sh"><h3>System status</h3></div><dl class="kv" id="sys"></dl></div>
+  </div>
+  <div class="panel" style="margin-top:20px"><div class="sh"><h3>Backup and restore</h3></div><p class="muted">Export everything as JSON. Import replaces what's here with the file's contents.</p><div class="row"><button class="btn" data-act="export">Download backup</button><button class="btn" data-act="copyJson">Copy JSON</button><label class="btn" style="display:inline-flex;align-items:center">Import file<input type="file" id="impfile" accept="application/json,.json" hidden></label><button class="btn" data-act="pasteImp">Paste JSON…</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn danger" data-act="clearSamples">Clear all examples</button><button class="btn danger" data-act="resetAll">Erase everything</button></div></div>
+</section>
+<section class="view" id="v-memory-tree"><div class="row" style="justify-content:space-between;align-items:center"><div><h1>Memory Tree</h1><p class="sub">Explore personal details and system rules in an interactive 3D tree.</p></div><button type="button" class="btn" id="memory-tree-back">← Back to Settings</button></div><div class="panel mem3d" style="margin-top:18px"><div id="memory-tree-root"></div></div><div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="memory-tree-add">＋ Add a memory</button><button type="button" class="btn ghost" id="memory-tree-refresh">Refresh tree</button></div></section>
+<section class="view" id="v-actions"><h1>Golem Actions</h1><p class="sub">Ask Golem to do something on your PC. It writes one script, shows it to you, and runs it only when you press Run. Every run goes in your System Log.</p>
+<div class="grid2" style="margin-top:18px"><div class="panel"><div class="sh"><h3>Safety</h3></div><p class="m" id="act-status">Checking…</p><p class="m dim" style="margin-top:8px">Golem never runs a script that deletes folders for good, reads passwords or browser data, downloads things, changes system settings, or touches an app on your blocked list. You can press Stop any time, and each run stops on its own after the time limit.</p><div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn sm ghost" id="act-manage" hidden>Permissions</button></div></div>
+<div class="panel"><div class="sh"><h3>Your rules</h3></div><form class="f" onsubmit="return false"><label class="wide">Blocked apps and folders (one per line)<textarea id="act-blocked" rows="4" placeholder="e.g. Steam&#10;Discord&#10;Documents\Private"></textarea></label><label>Time limit per run (minutes)<input id="act-mins" type="number" min="1" max="60" value="10"></label></form></div></div>
+<h2 style="margin-top:26px">Actions</h2><div id="act-list" style="margin-top:12px;display:grid;gap:14px"></div></section>
+<section class="view" id="v-syslog"><h1>System Log</h1><p class="sub">Every time your accounts or connectors are used: when, which one, what was done, and by what.</p>
+<div class="panel" style="margin-top:18px"><div class="sh"><h3>Activity</h3><span class="dim" id="sl-count"></span></div><label style="max-width:320px;display:block;margin:6px 0 12px">Filter<select id="sl-f"><option value="">All accounts</option></select></label><div class="list" id="sl-list"></div></div>
+<div class="panel" style="margin-top:16px"><div class="sh"><h3>What gets logged</h3></div><ul class="m" style="line-height:1.6;margin:6px 0 0 18px">
+<li><b>Golem app (automatic):</b> Google Calendar reads, chat messages sent to Claude AI, and read-aloud. Repeats within 30 minutes are grouped as ×N.</li>
+<li><b>Claude behind the scenes (logged by Claude):</b> the scheduled Canvas/Gmail checks and build work (Gmail, Google Calendar, Canvas, Golem data writes). Claude adds these itself, so they rely on Claude logging honestly. Nothing can watch your accounts from outside.</li>
+<li><b>Not visible here:</b> anything you do yourself in Gmail, Canvas, Google or the Claude app outside Golem, and Claude use in chats that are not part of this project. Your Google account's own security page shows sign-ins and connected apps.</li></ul></div></section>
+</main>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt"></h2><div id="dlgb" style="margin:14px 0"></div><div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn pri" value="ok" id="dlgok">OK</button></div></form></dialog>
+<div id="wdg" data-size="compact"><div class="wbar2"><span class="wlogo">GOLEM</span><span class="mono dim" id="wdg-clock"></span><button type="button" data-wsize="ball" title="Shrink to the ball" aria-label="Shrink to the ball">●</button><button type="button" data-wsize="compact" title="Ball and chat bar" aria-label="Ball and chat bar">▭</button><button type="button" data-widget title="Turn widget off (full window)" aria-label="Full window">⤢</button><button type="button" data-sentry title="Sentry mode: lock Golem" aria-label="Sentry mode: lock Golem">🛡</button><button type="button" data-whide title="Hide Golem" aria-label="Hide Golem">–</button></div>
+<div class="wctl"><button type="button" data-wsize="ext" title="Open chat" aria-label="Open chat">💬</button><button type="button" data-widget title="Full window" aria-label="Full window">⤢</button><button type="button" data-sentry title="Sentry mode: lock Golem" aria-label="Sentry mode: lock Golem">🛡</button><button type="button" data-whide title="Hide Golem" aria-label="Hide Golem">–</button></div>
+<div class="wballv"><canvas id="wdg-ballc" aria-hidden="true"></canvas><button type="button" id="wdg-ball" aria-label="Golem: click to grow or shrink"></button></div>
+<div class="wbody"><div id="wdg-studyw"><div id="wdg-study"></div></div><div id="wdg-newsw"><div class="wh">NOTIFICATIONS</div><div id="wdg-news"></div></div><div id="wdg-upw"><div class="wh"><span>UP NEXT</span><span id="wdg-count"></span></div><div id="wdg-up"></div></div><div id="wdg-chat" class="wchat"></div></div></div>
+<div class="rem-tray" id="rem-tray" role="status" aria-live="polite" hidden></div>
+<div class="toast" id="toast"></div>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar", "notifications", "shortcuts", "overlay", "full-access"]}</script>
+<style>
+.mem3d{min-height:56vh;overflow:auto;perspective:1100px;background:radial-gradient(ellipse at 50% 100%,#1c3658 0%,#101b30 48%,#090f1b 100%)}
+.mem-tree{transform-style:preserve-3d;min-width:680px;padding:24px 12px 40px}.mem-trunk{margin:auto;width:min(320px,80%);text-align:center;padding:18px;border:1px solid #d6a656;border-radius:18px;background:linear-gradient(145deg,#263d5e,#13233c);box-shadow:0 12px 32px #0008,0 0 25px #f7bd5c24;transform:rotateX(4deg)}
+.mem-branches{display:flex;justify-content:center;gap:18px;align-items:flex-start;margin-top:28px;transform-style:preserve-3d}.mem-branch{flex:1;max-width:330px;min-width:180px;border:1px solid #385478;border-radius:16px;padding:12px;background:linear-gradient(160deg,#192c47,#101b2d);box-shadow:0 10px 22px #0007;transform:rotateY(-3deg);transition:transform .2s,border-color .2s}.mem-branch:hover{transform:translateY(-3px) rotateY(0);border-color:#e2b96f}.mem-branch h3{margin:0 0 8px;color:#f3cb83}.mem-leaf{margin:8px 0 0 12px;padding:9px 11px;border-left:2px solid #83b5ec;border-radius:0 10px 10px 0;background:#172940;color:#e8edf7}.mem-sub{margin:8px 0 0 12px}.mem-sub summary{cursor:pointer;color:#a9cfff;padding:6px}.mem-empty{color:#9aaac8;text-align:center;padding:28px}
+</style>
+<script src="planner-core.js"></script>
+<script src="calendar-core.js"></script>
+<script src="memory-recall.js"></script>
+<script src="memory-view.js"></script>
+<script src="gemini-config.js"></script>
+<script src="app.js"></script>
+<script src="noir.js"></script>
+<script src="penthouse.js"></script>
+<script src="penthouse-tools.js"></script>
+<script src="penthouse-photo.js"></script>
+<script src="studio-core.js"></script>
+<script src="document-tools.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>
