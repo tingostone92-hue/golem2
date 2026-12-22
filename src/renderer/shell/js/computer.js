@@ -49,7 +49,7 @@ export function computerView(root) {
   call('computer:screens').then(l => { screens = l; if (!live()) draw(); }).catch(() => {}); sc.on('computer-view', draw); sc.on('approvals', draw); sc.on('ai', draw); call('computer:state').then(d => { data = d; draw(); }).catch(e => toast(e.message, { bad: true })); return () => sc.end();
 }
 export function installComputer(addView) {
-  addView('computer', { label: 'Computer', icon: 'computer', view: computerView, after: 'search' });
+  addView('computer', { label: 'Computer', icon: 'computer', view: computerView, after: 'research' });
   // Visible everywhere in the window while a session is on
   const sign = () => { const at = document.querySelector('#top .extra'); if (!at) return; at.querySelector('.pc-on')?.remove(); if (live()) at.append(h('button.badge.gold.pc-on', { onclick: () => nav.go('computer') }, icon('eye', 14), 'Golem can see this computer')); }; on('top-ready', sign); on('computer-view', sign);
   addSection('computer', 'Computer control', 'computer', root => Promise.all([call('computer:state'), call('computer:screens')]).then(([d, screens]) => {

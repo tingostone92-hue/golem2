@@ -48,7 +48,7 @@ function register(ipc, core, ui) {
   on('ai:ask-stop', byId, ({ id }) => { asks.get(id)?.abort(Object.assign(new Error('Stopped.'), { name: 'AbortError' })); });
 
   on('permissions:level', s.obj({ scope: s.str({ enum: Object.keys(SCOPES) }), level: s.num({ int: true, min: 0, max: 4 }) }), ({ scope, level }) => { permissions.setLevel(scope, level); return permissions.describe(); });
-  on('permissions:pause', s.obj({ paused: s.bool() }), ({ paused }) => { permissions.setPaused(paused); if (paused) { chats.stopAll(); core.computer?.stop?.('Golem was paused'); core.automations?.stopAll?.(); } return permissions.describe(); });
+  on('permissions:pause', s.obj({ paused: s.bool() }), ({ paused }) => { permissions.setPaused(paused); if (paused) core.stopEverything('Golem was paused'); return permissions.describe(); });
   on('approvals:answer', s.obj({ id: id(), yes: s.bool() }), ({ id, yes }) => core.answerApproval(id, yes));
   on('audit:list', s.obj({ query: s.str({ max: 100, optional: true }), actor: s.str({ max: 20, optional: true }), limit: s.num({ int: true, min: 1, max: 1000, optional: true }) }), q => audit.list(q));
   on('undo:list', none, () => records.undoable());
@@ -82,7 +82,7 @@ function register(ipc, core, ui) {
   on('backups:delete', s.obj({ name: s.str({ max: 120 }) }), ({ name }) => { backups.remove(name); audit.add({ actor: 'owner', action: 'Backup deleted' }); });
   on('upgrade:remove-old', none, () => ui.removeOldCopies());
 
-  on('sentry:lock', none, () => { sentry.lock(); chats.stopAll(); core.computer?.stop?.('Golem was locked'); ui.reload(); });
+  on('sentry:lock', none, () => { sentry.lock(); core.stopEverything('Golem was locked'); ui.reload(); });
   on('sentry:unlock', s.obj({ pin: s.str({ max: 24 }) }), ({ pin }) => sentry.unlock(pin), true);
   on('sentry:pin', s.obj({ pin: s.str({ max: 24 }), old: s.str({ max: 24, optional: true }) }), async ({ pin, old }) => { await sentry.setPin(pin, old); return sentry.describe(); });
   on('sentry:auto', s.obj({ minutes: s.num({ int: true, min: 0, max: 240 }) }), ({ minutes }) => { sentry.setAuto(minutes); return sentry.describe(); });

@@ -5,6 +5,7 @@ function install({ core, ipc, ui, app, getWindow }) {
   // Same rule as channels.cjs: while Sentry is up, nothing private leaves the main process.
   const on = (channel, schema, fn) => ipc.on(channel, schema, (input, event) => { if (core.sentry.locked) throw Object.assign(new Error('Golem is locked.'), { code: 'locked' }); return fn(input, event); });
   const env = { core, on, ui, app, getWindow };
-  require('./computer/install.cjs').install(env);
+  core.events = new (require('node:events').EventEmitter)(); // things automations can wait for
+  require('./computer/install.cjs').install(env); require('./research/install.cjs').install(env); require('./command/install.cjs').install(env);
 }
 module.exports = { install };

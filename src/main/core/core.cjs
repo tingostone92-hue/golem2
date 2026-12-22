@@ -27,6 +27,8 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
     const t = Date.now();
     await Promise.all(jobs.map(async j => { if (j.busy || t - j.last < j.every - 500) return; j.busy = true; j.last = t; try { await j.run(); } catch (e) { audit.add({ actor: 'golem', action: 'Background job failed', target: j.name, outcome: 'failed', detail: e.message }); } finally { j.busy = false; } }));
   };
+  // Pause, lock and the tray all stop the same things.
+  core.stopEverything = why => { chats.stopAll(); core.research?.stopAll(); core.automations?.stopAll(); core.computer?.stop(why); };
   // Answers an approval. If the task that asked is gone (Golem was restarted), the action runs now.
   core.answerApproval = async (id, yes) => {
     const row = permissions.answer(id, yes);

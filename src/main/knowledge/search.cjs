@@ -67,4 +67,6 @@ function snippet(text, query, size = 180) {
   let at = 0; for (const m of t.matchAll(/[\p{L}\p{N}]+/gu)) if (q.has(stem(m[0].toLowerCase()))) { at = m.index; break; }
   const from = Math.max(0, at - 60); return (from ? '…' : '') + t.slice(from, from + size).trim() + (from + size < t.length ? '…' : '');
 }
-module.exports = { Index, tokens, similarity, snippet };
+// A readable line for lists: no Markdown signs, no repeat of the title.
+const plain = (text, title = '') => { const t = String(text || '').slice(0, 6000).replace(/^#{1,6} +/gm, '').replace(/[*_`>|]+/g, ' ').replace(/^\s*[-•] +/gm, '').replace(/\s+/g, ' ').trim(); return title && t.toLowerCase().startsWith(title.toLowerCase()) ? t.slice(title.length).replace(/^[\s·:.-]+/, '') : t; };
+module.exports = { plain, Index, tokens, similarity, snippet };

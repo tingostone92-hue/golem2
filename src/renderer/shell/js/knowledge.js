@@ -31,7 +31,7 @@ async function memoryTab(root, sc) {
   root.append(h('div.row', q, views, h('button.btn', { onclick: () => nav.go('tab/memory-tree') }, 'Memory Tree')), inbox, lists); sc.on('memory', load); await load();
 }
 export function knowledgeView(root, tab = 'memory') {
-  const sc = scope(), body = h('div'), known = TABS.find(t => t[0] === tab) || TABS[0];
+  const sc = scope(), body = h('div'), [head, ...rest] = tab.split('/'), known = TABS.find(t => t[0] === head) || TABS[0];
   root.append(page('Knowledge', 'What Golem remembers and the documents it can use. All of it stays encrypted on this PC.', TABS.length > 1 && h('div.tabs', TABS.map(([id, t]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('knowledge/' + id) }, t))), body));
-  run(known[2])(body, sc); return () => sc.end();
+  run(known[2])(body, sc, rest.join('/')); return () => sc.end();
 }

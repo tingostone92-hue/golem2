@@ -77,7 +77,7 @@ function applyPrefs(p) {
 function makeTray() {
   try { tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 })); } catch { return; }
   tray.setToolTip('Golem');
-  const menu = () => tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Golem', click: () => show() }, { label: core.permissions.settings().paused ? 'Resume Golem' : 'Pause Golem', click: () => { const paused = !core.permissions.settings().paused; core.permissions.setPaused(paused); if (paused) { core.chats.stopAll(); core.computer?.stop?.('Golem was paused'); core.automations?.stopAll?.(); } send('permissions', core.permissions.describe()); menu(); } }, { type: 'separator' }, { label: 'Quit Golem', click: () => { quitting = true; app.quit(); } }]));
+  const menu = () => tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Golem', click: () => show() }, { label: core.permissions.settings().paused ? 'Resume Golem' : 'Pause Golem', click: () => { const paused = !core.permissions.settings().paused; core.permissions.setPaused(paused); if (paused) core.stopEverything('Golem was paused'); send('permissions', core.permissions.describe()); menu(); } }, { type: 'separator' }, { label: 'Quit Golem', click: () => { quitting = true; app.quit(); } }]));
   menu(); tray.on('click', () => show()); core.trayMenu = menu;
 }
 function openCore() {
@@ -112,9 +112,9 @@ async function start() {
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
   const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());
-  setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.computer?.stop?.('Golem was locked'); signal('locked'); } }, 15000);
+  setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.stopEverything('Golem was locked'); signal('locked'); } }, 15000);
   setTimeout(() => core.tick(), 1500);
-  powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); core.computer?.stop?.('Golem was locked'); signal('locked'); } });
+  powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); core.stopEverything('Golem was locked'); signal('locked'); } });
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

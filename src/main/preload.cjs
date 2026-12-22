@@ -7,10 +7,14 @@ const CHANNELS = new Set([
   'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
   'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
   'computer:config', 'computer:end', 'computer:go', 'computer:pause', 'computer:picture', 'computer:plan-answer', 'computer:replan', 'computer:resume', 'computer:screens', 'computer:start', 'computer:state', 'computer:stop', 'computer:tell',
+  'command:add-task', 'command:done', 'command:get', 'command:layout',
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
+  'hub:graph', 'hub:info', 'hub:related', 'hub:search', 'hub:settings',
   'legacy:load', 'legacy:save', 'legacy:text', 'legacy:today',
-  'memory:act', 'memory:add', 'memory:edit', 'memory:list', 'memory:revert',
+  'library:add', 'library:add-file', 'library:add-page', 'library:check-page', 'library:edit', 'library:get', 'library:link', 'library:list', 'library:save-as', 'library:status',
+  'memory:act', 'memory:add', 'memory:edit', 'memory:export', 'memory:list', 'memory:revert',
   'notices:act', 'notices:clear', 'notices:read', 'permissions:level', 'permissions:pause', 'prefs:set',
+  'research:delete', 'research:get', 'research:key', 'research:list', 'research:save-as', 'research:settings', 'research:start', 'research:stop',
   'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock', 'undo:list', 'undo:run', 'upgrade:remove-old',
   'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe'
 ]);

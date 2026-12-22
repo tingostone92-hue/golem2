@@ -26,3 +26,19 @@ Changed on purpose
 - Sample items are no longer added on a new install.
 - Golem Actions (free PowerShell scripts) and the old Computer mode did not work in 2.2 and were removed. Phase 2 replaces them with a fixed list of typed commands.
 - Spell check is off, because Chromium would download word lists from Google.
+
+## Phase 2: computer control and voice
+
+- A small Windows helper (C#, `helper/`) reads the screen through UI Automation, clicks, types and listens. It has no command that runs programs from a path or a command line, and it refuses terminals, password managers, system security windows and Golem's own windows.
+- Sessions: plan first, step by step, visible bar and frame, pause, stop key, stop on real mouse or keyboard input, stop on lock, result checked by looking again before Golem says it worked.
+- Voice: press to talk, conversation mode, two speech engines, interruption, microphone light. "Hey Golem" is off by default and marked experimental.
+- Checks: unit tests with a pretend helper, the whole app on Linux with the pretend helper, and the real helper against real Notepad on Windows in GitHub Actions.
+- Not checked: a hand on a real mouse taking over, a real microphone and the wake phrase. They need the owner's PC.
+
+## Phase 3: Command Center, Knowledge and research
+
+- Command Center: eleven parts that can be moved, widened, hidden and brought back. Every part shows real data or says what is missing.
+- Knowledge: one search over everything with filters, documents and notes (PDF, Word, text, web pages), versions, links, private items that never go to an AI, a map, duplicates and old items, 30-day trash.
+- Research: search, read, compare, report. A fact is kept only when its exact quote is on the page and its numbers are in the quote. Pages are treated as untrusted. Private network addresses, sign-ins, paywalls and pages closed by robots rules are refused.
+- Checks: 11 new unit tests and 2 new whole-app tests with a pretend internet, plus screenshots of each screen.
+- Not checked here: real sites, because the build machine has no open internet.
