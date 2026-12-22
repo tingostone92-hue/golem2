@@ -4,7 +4,7 @@ module.exports = {
   async 'side menu: hide it and open it again, and no button sits where Windows drags the window'() {
     const g = await H.launch(), { page } = g; await H.ready(g); const width = () => page.evaluate(() => document.querySelector('#sidebar').getBoundingClientRect().width), ok = async where => assert.deepEqual(await H.undraggable(page), [], where), open = '.side-open button';
     await ok('at the start'); await page.click('[aria-label^="Hide menu"]'); await page.waitForSelector(open); assert.equal(await width(), 0); await ok('menu hidden');
-    if (process.platform === 'win32') { assert.equal(await H.windowsSees(g, open), 1, 'Windows gives the click to the button'); assert.equal(await H.windowsSees(g, '#top .grow'), 2, 'the empty part still drags the window'); }
+    if (process.platform === 'win32') { assert.equal(await H.windowsSees(g, open), 1, 'Windows gives the click to the button'); assert.equal(await H.windowsSees(g, '.searchbar'), 1, 'and to the search bar'); assert.equal(await H.windowsSees(g, '#top > .grow >> nth=0'), 2, 'the empty part still drags the window'); }
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-hidden.png' });
     for (const view of ['command', 'computer', 'settings']) { await page.evaluate(v => window.GolemHost.shell.open(v), view); await page.waitForTimeout(150); await ok('menu hidden, ' + view); }
     await page.click(open); assert.ok(await width() > 200); assert.equal(await page.locator(open).count(), 0);
