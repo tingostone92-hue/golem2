@@ -87,7 +87,7 @@ class Automations {
     let approval = old?.status === 'asking' ? old.approvalId : '', result;
     if (!approval) {
       const input = this.typed(a, F.fillIn(Object.values(st.input), scope), Object.keys(st.input)); let clean; try { clean = a.input.check(input); } catch (e) { throw Object.assign(new Error(`${a.title}: ${e.message}`), { final: true }); }
-      row = run.log[path] = { step: st.id, type: 'action', title: a.title, status: 'working', at: nowIso(), input: small(clean) }; if (run.preview && a.level >= 2) return done(row, { preview: true, note: 'Not done, this is a test' }, 'Would do: ' + (a.summary ? a.summary(clean) : a.title));
+      row = run.log[path] = { step: st.id, type: 'action', title: a.title, status: 'working', at: nowIso(), input: small(clean) }; if (run.preview && (a.level >= 2 || a.id === 'notify_me')) return done(row, { preview: true, note: 'Not done, this is a test' }, 'Would do: ' + (a.summary ? a.summary(clean) : a.title));
       this.put(run); this.store.flush(); const grant = run.flow.grants[a.scope], granted = Number.isInteger(grant) && this.permissions.settings().levels[a.scope] > 0 && a.level <= grant;
       result = await this.actions.execute(a.id, clean, { actor: 'automation', signal, granted, tainted: box.tainted && !granted, defer: true, approvalTtl: 24 * HOUR, ref: { run: run.id }, why: `Workflow "${run.name}"` }); if (result.status === 'waiting') { approval = result.approvalId; Object.assign(row, { status: 'asking', approvalId: approval, summary: result.summary }); run.status = 'asking'; this.put(run); }
     }

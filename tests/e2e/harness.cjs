@@ -24,7 +24,7 @@ async function launch({ dir = folder(), env = {}, app: entry = ROOT, exe } = {})
   let page = null; for (let i = 0; i < 100 && !page; i++) { page = app.windows().find(w => w.url() === 'golem://app/shell/index.html'); if (!page) await new Promise(r => setTimeout(r, 100)); }
   if (!page) throw new Error('The Golem window did not open.');
   const errors = []; page.on('pageerror', e => errors.push('page: ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.waitForSelector('#app:not([hidden]), #lock:not([hidden]), .setup', { state: 'attached' });
+  page.setDefaultTimeout(15000);   await page.waitForSelector('#app:not([hidden]), #lock:not([hidden]), .setup', { state: 'attached' });
   return { app, page, dir, errors, call: (c, i) => page.evaluate(async ([c2, i2]) => { const r = await window.golem.call(c2, i2); if (!r.ok) throw new Error(r.error); return r.value; }, [c, i]), close: () => app.close() };
 }
 async function ready(g, ai) { // skips first-run questions

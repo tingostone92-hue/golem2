@@ -25,6 +25,9 @@ export function h(spec, ...args) {
 }
 
 const ICONS = {
+  up: 'M6 15l6-6 6 6',
+  loop: 'M5 11a7 7 0 0112-4l2 2M19 5v4h-4M19 13a7 7 0 01-12 4l-2-2M5 19v-4h4',
+  branch: 'M6 4v5a4 4 0 004 4h4a4 4 0 014 4v3M6 9v11M15.5 17.5L18 20l2.5-2.5',
   menu: 'M4 6h16M4 12h16M4 18h16', sidebar: 'M4 5h16v14H4zM9.5 5v14', back: 'M15 5l-7 7 7 7', forward: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16.2 16.2L21 21',
   command: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z', computer: 'M3 5h18v11H3zM9 20h6M12 16v4', research: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', knowledge: 'M5 4h5a2 2 0 012 2v14a2 2 0 00-2-2H5zM19 4h-5a2 2 0 00-2 2v14a2 2 0 012-2h5z',
   automations: 'M13 3L5 13.5h6L10 21l9-11.5h-6.5z', inbox: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.2 2.5h3.6L15 13h5', recruiting: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9L3.5 9.7l5.9-.8z', orb: 'M12 5.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM3 15.5c3 2.5 15-3 18-7',

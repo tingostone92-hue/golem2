@@ -42,3 +42,13 @@ Changed on purpose
 - Research: search, read, compare, report. A fact is kept only when its exact quote is on the page and its numbers are in the quote. Pages are treated as untrusted. Private network addresses, sign-ins, paywalls and pages closed by robots rules are refused.
 - Checks: 11 new unit tests and 2 new whole-app tests with a pretend internet, plus screenshots of each screen.
 - Not checked here: real sites, because the build machine has no open internet.
+
+## Phase 4: Gmail, Canvas, automations and background work
+
+- Google: the owner registers their own free Google app, then signs in on Google's page. Golem's mailbox and the owner's account are separate, each with its own choice of what Golem may do. Sign-ins are encrypted by Windows and can be revoked.
+- Inbox: sorted mail, search, conversations as plain text, drafts. Sending always shows the exact email and asks. Security codes are never stored or shown.
+- Canvas: calendar link, Canvas emails, and an access token for schools that allow one. Read only.
+- Automations: a visual builder with triggers, conditions, branches, loops, waits and AI steps, a fixed list of actions, test runs that change nothing, history, versions, and approvals that survive a restart.
+- Background checks: briefings, deadlines, math tests, bedtime, calendar, inbox, follow-ups and Canvas. Each shows what it looks at, when it last ran and why it told you something.
+- Checks: 14 new unit tests and 2 new whole-app tests against a pretend Google and Canvas, plus screenshots.
+- Not checked here: real Google and Canvas accounts. They need the owner's sign-in.

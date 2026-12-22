@@ -30,7 +30,7 @@ window.GolemHost = { shell, storage, loaded: w => { win = w; ready?.(); }, moved
 async function refresh() { data = await call('legacy:load'); for (const fn of reloads) { try { fn(); } catch (e) { console.warn(e.message); } } }
 on('records', () => refresh().catch(() => {}));
 on('memory', () => refresh().catch(() => {}));
-on('connections', () => { for (const fn of links) fn(); });
+on('frame-links', () => { for (const fn of links) fn(); });
 
 // Starts the frame once, in the background, so today's plan is known even before a classic tab is opened.
 export async function startFrame() {

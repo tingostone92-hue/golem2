@@ -1,7 +1,11 @@
-// Larger parts of the window plug in here.
+// Larger parts of the window plug in here, in the order they appear in the sidebar.
 import { installVoice } from './voice.js';
 import { installComputer } from './computer.js';
 import { installCommand } from './command.js';
 import { installResearch } from './research.js';
 import { installLibrary } from './library.js';
-export function installFeatures(add) { installVoice(); installCommand(add.view); installResearch(add.view); installComputer(add.view); installLibrary(); }
+import { installAccounts, loadAccounts } from './accounts.js';
+import { installInbox } from './inbox.js';
+import { installAutomations } from './automations.js';
+import { installBackground } from './background.js';
+export function installFeatures(add) { installVoice(); installCommand(add.view); installInbox(add.view); installResearch(add.view); installComputer(add.view); installAutomations(add.view); installBackground(add.view); installLibrary(); installAccounts(); loadAccounts(); }
