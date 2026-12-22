@@ -20,7 +20,7 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
   const jobs = [], core = { dir, key, store, audit, vault, permissions, actions, files, backups, prefs, records, sentry, memory, ai, notices, chats, reminders, now, jobs, fetcher };
   // Small background jobs. every: minutes. A failing job never stops the others.
   core.addJob = (name, every, run) => jobs.push({ name, every: every * 60e3, last: 0, run, busy: false });
-  core.addJob('reminders', 0.25, () => reminders.tick());
+  core.addJob('reminders', 0.25, () => { reminders.tick(); notices.tick(); });
   core.addJob('daily backup', 30, () => { if (backups.due()) backups.auto('daily'); });
   core.addJob('tidy memory', 720, () => memory.purge());
   core.tick = async () => {
@@ -29,6 +29,8 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
   };
   // Pause, lock and the tray all stop the same things.
   core.stopEverything = why => { chats.stopAll(); core.research?.stopAll(); core.automations?.stopAll(); core.computer?.stop(why); };
+  // Sentry hides the screen, so what the owner was watching stops. Background work they switched on carries on.
+  core.stopForLock = () => { chats.stopAll(); core.computer?.stop('Golem was locked'); };
   // Answers an approval. If the task that asked is gone (Golem was restarted), the action runs now.
   core.answerApproval = async (id, yes) => {
     const row = permissions.answer(id, yes);

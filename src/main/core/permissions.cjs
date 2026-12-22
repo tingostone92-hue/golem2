@@ -53,6 +53,8 @@ class Permissions {
     // Inside a computer session the owner started, after they approved the plan on screen.
     if (ctx.grant === true && ctx.actor === 'computer' && action.scope === 'computer' && action.level <= 3) return { verdict: 'allow', reason: 'You approved this plan' };
     if (action.level === 0) return { verdict: 'allow', reason: 'Suggestion only' };
+    // The owner gave this one workflow permission for this area when they set it up.
+    if (ctx.granted === true && ctx.actor === 'automation' && action.scope !== 'computer' && action.level <= SCOPES[action.scope].max) return { verdict: 'allow', reason: 'You allowed this in the workflow' };
     if (cap === 0) return { verdict: ['chat', 'computer'].includes(ctx.actor) ? 'ask' : 'deny', reason: `${SCOPES[action.scope]?.label || action.scope} is set to suggest only` };
     // Reading outside text can carry hidden instructions, so any change after that needs a person.
     if (ctx.tainted && action.level >= 3) return { verdict: 'ask', reason: 'Golem read outside content in this task, so changes need your OK' };
