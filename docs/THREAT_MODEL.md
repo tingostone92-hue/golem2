@@ -92,6 +92,8 @@ Left as it is on purpose: Electron's extra rights for `file://` pages stay on, b
 - Google: Settings, Accounts, Disconnect. Golem also withdraws the access at Google. Check at [myaccount.google.com/connections](https://myaccount.google.com/connections).
 - Calendars by key or link: Settings, Accounts, Remove. Delete the key in Google Cloud, or press Reset at the secret address in Google Calendar's settings. The links and the key are stored like passwords, a link is only accepted for `calendar.google.com`, and neither appears in logs.
 - Plugins: Remove plugin. Golem asks the service to withdraw the access when it offers that. Otherwise remove Golem in that service's settings.
+- AgentMail: Systems, Accounts, Disconnect AgentMail, and delete the key in its console.
+- Supermemory: Knowledge, Supermemory, Disconnect. Choose whether the copy there is deleted, then delete the key in its console. While connected, that company stores and reads what is switched on there. The owner sees this before connecting.
 - Canvas: Disconnect, and reset the calendar feed in Canvas if the link got out.
 - AI and search keys: clear them in Settings and delete them at the provider.
 - Phone: Disconnect. To close the relay too: Settings, Phone, Manage, Remove the relay.

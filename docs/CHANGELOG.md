@@ -1,5 +1,11 @@
 # Change log
 
+## 4.2.0
+
+New
+- Supermemory as Golem's memory: memories, knowledge and the owner's own chat words are kept there, changes and deletions follow, and chats use the facts it worked out. This PC keeps the full copy.
+- A page that shows what it learned, with Forget, and a way to bring everything back on a new PC.
+
 ## 4.1.0
 
 New

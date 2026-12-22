@@ -32,6 +32,6 @@ async function memoryTab(root, sc) {
 }
 export function knowledgeView(root, tab = 'memory') {
   const sc = scope(), body = h('div'), [head, ...rest] = tab.split('/'), known = TABS.find(t => t[0] === head) || TABS[0];
-  root.append(page('Knowledge', 'What Golem remembers and the documents it can use. All of it stays encrypted on this PC.', TABS.length > 1 && h('div.tabs', TABS.map(([id, t]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('knowledge/' + id) }, t))), body));
+  root.append(page('Knowledge', 'What Golem remembers and the documents it can use, encrypted on this PC. A copy goes to Supermemory only if you connect it.', TABS.length > 1 && h('div.tabs', TABS.map(([id, t]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('knowledge/' + id) }, t))), body));
   run(known[2])(body, sc, rest.join('/')); return () => sc.end();
 }

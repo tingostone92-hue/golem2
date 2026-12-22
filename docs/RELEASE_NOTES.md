@@ -1,9 +1,7 @@
-## New in 4.1
-- **AgentMail is in Golem.** Open Systems, Accounts, press **Connect AgentMail** and paste your key. Your AgentMail inboxes then show up in Email and in the Chats inbox.
-- Read, search, reply, reply to all, forward, star, archive, trash and label. Golem still asks you before anything is sent.
-- **Send later:** an AgentMail inbox can send an email at a time you choose, also when your PC is off. You find it under Drafts and can take it back.
-- **Manage AgentMail** in the Email list: make an inbox, change its name and signature, choose who can write to it, switch it off, or delete it.
-- **Files in email:** attach files up to 4 MB together, and save the files people send you. This works for Gmail too.
-- Fixed: some emails opened empty. Golem now shows them.
+## New in 4.2
+- **Supermemory.** Open Modules, Knowledge, **Supermemory** and paste your key. Golem then keeps its memory and knowledge there, learns lasting facts about you from what you type, and looks them up for every answer.
+- You choose what goes there: memory, documents, chats. Private chats and items, email, grades, passwords and keys never do.
+- **What it knows about you** shows everything it worked out, so you can forget what is wrong.
+- Your PC keeps the full copy. Golem works on if Supermemory is down, and **Bring back** fills a new PC.
 
-Installing by hand: run `Golem-Setup-4.1.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-4.2.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.

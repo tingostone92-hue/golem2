@@ -2,7 +2,7 @@
 // The only bridge between the window and the main process: a fixed list of channels, nothing else.
 const { contextBridge, ipcRenderer } = require('electron');
 const CHANNELS = new Set([
-  'agentmail:create', 'agentmail:draft-delete', 'agentmail:draft-open', 'agentmail:drafts', 'agentmail:edit', 'agentmail:key', 'agentmail:list-add', 'agentmail:list-remove', 'agentmail:lists', 'agentmail:pause', 'agentmail:refresh', 'agentmail:remove',
+  'supermemory:bring-back', 'supermemory:forget', 'supermemory:get', 'supermemory:key', 'supermemory:learned', 'supermemory:settings', 'supermemory:sync', 'supermemory:wipe', 'agentmail:create', 'agentmail:draft-delete', 'agentmail:draft-open', 'agentmail:drafts', 'agentmail:edit', 'agentmail:key', 'agentmail:list-add', 'agentmail:list-remove', 'agentmail:lists', 'agentmail:pause', 'agentmail:refresh', 'agentmail:remove',
   'ai:ask', 'ai:ask-stop', 'ai:describe', 'ai:key', 'ai:models', 'ai:save', 'ai:test',
   'app:folder', 'app:open', 'app:setup-done', 'app:state',
   'approvals:answer',

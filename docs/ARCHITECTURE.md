@@ -79,6 +79,8 @@ sequenceDiagram
 
 **Calendars without a sign-in: an API key or the secret iCal link.** Asked for by the owner. A key only opens public calendars, so private ones use Google's own secret address. Read only. `ical.js` reads the files. A calendar that a connected account shows too is taken from the account.
 
+**Supermemory: a second home for memory, not the only one.** `knowledge/supermemory.cjs` compares what should be there with what it sent and sends the difference, so a lost connection repairs itself. The store on this PC stays the original. Documents and web pages go in as search-only material, so nothing is ever learned from text by other people. Facts it worked out reach the AI marked as not confirmed, and passages of outside text are fenced like any other. Every text passes the credential filter first. A lookup may take 3.5 seconds, then Golem answers without it. *Not chosen:* Supermemory as the only store, because an outage or a full free plan would leave Golem without a memory.
+
 **AgentMail: its REST API with the owner's key.** The key is in the vault and only `agentmail.cjs` uses it. What the key may do decides which buttons show. `mail.cjs` treats both kinds of account the same, so the approval for sending is one path. A send carries an idempotency key, so a lost answer never sends twice. Golem's AI cannot delete email or manage inboxes. *Not chosen:* webhooks, which need a server.
 
 **Canvas: calendar link and emails first, token where allowed.** All read only.

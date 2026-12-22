@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-4.1.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.2.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -111,6 +111,22 @@ Your inboxes are now in **Email** on the left, and new email also shows in the C
 - **Manage AgentMail** in the Email list: new inbox, name, signature, who can write to it, switch off, delete. Deleting an inbox also deletes its email in AgentMail, so you type its address first.
 - **Send later:** write an email from an AgentMail inbox, press **Send**, then **Send later**. AgentMail sends it, also when your PC is off. To stop it, delete it under **Drafts**.
 - Domains, forwarding rules, smart labels, webhooks and your plan stay on AgentMail's own website.
+
+## Connect Supermemory
+
+Supermemory gives Golem a memory that learns. It keeps Golem's memory and knowledge, works out lasting facts about you, and finds the right ones for each answer.
+
+1. Make an API key at <https://console.supermemory.ai>.
+2. In Golem open **Modules**, **Knowledge**, **Supermemory** and press **Connect Supermemory**. You can also use **Systems**, **Keys and sign-ins**.
+3. Choose what goes there, paste the key and press **Connect**.
+
+What leaves your PC, if switched on: your memories, everything in Knowledge that is not marked Private, and what you type in chats. What stays: private chats and items, Golem's answers, long pasted texts, email, calendar, grades, tasks, passwords and keys. Your question is also sent, to find what fits it.
+
+- Your PC keeps the full copy. If Supermemory is down or this month's free credit is used up, Golem uses that copy.
+- **What it knows about you** shows what it worked out. Forget what is wrong. Golem treats these facts as not confirmed.
+- Delete or change something in Golem and it is deleted or changed there too.
+- On a new PC, connect with the same account and press **Bring back**.
+- Supermemory's terms ask for an age of 18 or older. Ask a parent if you are not.
 
 ## Plugins
 

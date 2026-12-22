@@ -70,7 +70,10 @@ class Chats {
       verifyPolicy();
       const notes = this.memory.recall(question.text, 8);
       for (const m of notes) used.push({ kind: 'memory', title: m.text, ref: m.id });
-      const extra = [...(this.context ? await this.context(question.text, { signal, chat }) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true }))];
+      // The owner's Supermemory, when connected. A private chat never asks it. When it does not answer in time, the copy on this PC is enough.
+      const far = this.cloud && !this.secret.has(chat.id) && !chat.private ? await this.cloud(question.text, { signal, known: notes.map(m => m.text) }) : { facts: [], passages: [], about: [] };
+      for (const f of [...far.about, ...far.facts]) used.push({ kind: 'memory', title: f.text, ref: '' });
+      const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true }))];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       const now = this.now();
       // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
@@ -79,6 +82,7 @@ class Chats {
         this.plugins?.note(), this.packs?.note(),
         cmd && `The owner started "${cmd.title}" from a plugin they installed. Do what it says, within your rules:\n<plugin_instructions>\n${cmd.text}\n</plugin_instructions>${cmd.files.length ? `\nIts files, readable with use_skill (${cmd.full}): ${cmd.files.join(', ')}` : ''}`,
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
+        (far.about.length > 0 || far.facts.length > 0) && 'What you learned about the owner over time (worked out from what they said, so not confirmed):\n' + [...far.about, ...far.facts].map(f => '- ' + f.text).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
       const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
