@@ -7,6 +7,7 @@ New
 
 Fixed
 - With the side menu hidden, the button that opens it again did nothing: it sat on the part of the window that Windows uses for dragging. A test now checks every button for this, and asks Windows itself.
+- When Golem was killed within seconds of its very first start, it could not unlock its data afterwards. It now starts fresh by itself. Older data is never touched by this.
 
 ## 3.0.1
 

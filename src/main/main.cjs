@@ -1,4 +1,5 @@
 'use strict';
+const { putAside, onlyFirstSeconds } = require('./core/aside.cjs');
 const { app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), tls = require('node:tls');
 const { createCore } = require('./core/core.cjs'), { Ipc } = require('./core/ipc.cjs'), { register } = require('./channels.cjs');
@@ -87,10 +88,10 @@ function openCore() {
     catch (e) {
       if (e.name !== 'KeyringError') throw e;
       const canReset = e.code !== 'no-protection';
+      if (canReset && e.code !== 'missing' && onlyFirstSeconds(dir)) { putAside(dir); continue; }
       const pick = dialog.showMessageBoxSync({ type: 'warning', title: 'Golem', message: 'Golem cannot unlock its data', detail: e.message + (canReset ? '\n\nYou can put the locked data aside and start fresh. Nothing is deleted, and you can then restore an exported backup in Settings.' : ''), buttons: canReset ? ['Quit', 'Put it aside and start fresh'] : ['Quit'], defaultId: 0, cancelId: 0 });
       if (pick !== 1) return null;
-      const aside = path.join(dir, 'locked-' + Date.now()); fs.mkdirSync(aside);
-      for (const f of ['keyring.json', 'data', 'backups', 'files']) if (fs.existsSync(path.join(dir, f))) fs.renameSync(path.join(dir, f), path.join(aside, f));
+      putAside(dir);
     }
   }
 }

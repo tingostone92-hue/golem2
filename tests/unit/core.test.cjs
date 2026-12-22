@@ -111,3 +111,9 @@ test('ipc: only the shell page may call, errors are cleaned', async () => {
   for (const url of ['https://evil.test/shell/index.html', 'golem://app/legacy/index.html', 'file:///x']) assert.equal(trustedSender({ senderFrame: { url, parent: null } }), false);
   assert.equal(trustedSender({ senderFrame: { url: ok.senderFrame.url, parent: {} } }), false); await assert.rejects(h.a({ senderFrame: null }, {}), /unknown sender/);
 });
+test('only data from the first seconds is put aside without asking', () => {
+  const { onlyFirstSeconds, putAside } = require('../../src/main/core/aside.cjs'), fs = require('node:fs'), path = require('node:path'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'golem-aside-')), t = Date.now() / 1000;
+  assert.equal(onlyFirstSeconds(dir), false); fs.mkdirSync(path.join(dir, 'data')); const f = path.join(dir, 'data', 'a.gdb'); fs.writeFileSync(f, 'x'); fs.writeFileSync(path.join(dir, 'keyring.json'), JSON.stringify({ created: new Date().toISOString() }));
+  assert.equal(onlyFirstSeconds(dir), true); fs.utimesSync(f, t + 60, t + 60); assert.equal(onlyFirstSeconds(dir), false, 'used for longer: ask');
+  const to = putAside(dir); assert.ok(fs.existsSync(path.join(to, 'data', 'a.gdb'))); assert.ok(!fs.existsSync(path.join(dir, 'keyring.json')));
+});
