@@ -28,6 +28,7 @@ namespace Golem
             try
             {
                 if (e.TryGetCurrentPattern(ValuePattern.Pattern, out p)) return Clip(((ValuePattern)p).Current.Value, 300);
+                if (e.TryGetCurrentPattern(TextPattern.Pattern, out p)) return Clip(((TextPattern)p).DocumentRange.GetText(600), 300);
                 if (e.TryGetCurrentPattern(TogglePattern.Pattern, out p)) return ((TogglePattern)p).Current.ToggleState == ToggleState.On ? "on" : "off";
                 if (e.TryGetCurrentPattern(SelectionItemPattern.Pattern, out p)) return ((SelectionItemPattern)p).Current.IsSelected ? "selected" : "";
             }
