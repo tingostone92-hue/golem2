@@ -1,5 +1,5 @@
 // The starry sky behind the whole window: stars, a dust band and the planet, lit by the real time of day.
-let cv = null;
+let cv = null, painted = () => {};
 // sunrise and sunset for Seattle on a given day, in local minutes after midnight (NOAA method)
 function sunTimes(d) {
   const lat = 47.6062 * Math.PI / 180, lon = -122.3321, rad = Math.PI / 180;
@@ -176,10 +176,10 @@ function paint() {
   for (let i = 0; i < 14; i++) { const t = R() * Math.PI * 2, x = Math.cos(t) * erx, y = Math.sin(t) * ery, xr = ex + x * ct - y * st, yr = ey + x * st + y * ct, gl = c.createRadialGradient(xr, yr, 0, xr, yr, 5); gl.addColorStop(0, 'rgba(255,224,160,.85)'); gl.addColorStop(1, 'rgba(255,224,160,0)'); c.globalAlpha = Math.sin(t) < 0 ? 0.5 : 0.9; c.fillStyle = gl; c.fillRect(xr - 5, yr - 5, 10, 10); }
   c.globalAlpha = 1;
   // the big planet, bottom right: its surface turns with the day and the sun shows at sunrise and sunset
-  planet(c, W, H, sst);
+  planet(c, W, H, sst); painted();
 }
 
-export function startSky(canvas) {
-  cv = canvas; let timer; paint(); addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(paint, 200); });
+export function startSky(canvas, done) {
+  cv = canvas; painted = done; let timer; paint(); addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(paint, 200); });
   const again = () => { if (!document.hidden) paint(); }; setInterval(again, 5 * 60e3); document.addEventListener('visibilitychange', again);
 }

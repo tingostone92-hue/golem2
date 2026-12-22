@@ -1,7 +1,7 @@
-## New in 4.2
-- **Supermemory.** Open Modules, Knowledge, **Supermemory** and paste your key. Golem then keeps its memory and knowledge there, learns lasting facts about you from what you type, and looks them up for every answer.
-- You choose what goes there: memory, documents, chats. Private chats and items, email, grades, passwords and keys never do.
-- **What it knows about you** shows everything it worked out, so you can forget what is wrong.
-- Your PC keeps the full copy. Golem works on if Supermemory is down, and **Bring back** fills a new PC.
+## New in 4.3
+- **Liquid glass.** The side lists, pages, cards, buttons, menus and pop-ups are now glass over your starry sky. The edges bend the stars and catch the light, and the planet and sunset shine through.
+- Buttons and switches give a little when you press them, and a soft light follows your pointer.
+- Text stays easy to read, in dark and in light.
+- To change it, open Systems, **Look**, **Liquid glass**: Clear, Frosted or Off.
 
-Installing by hand: run `Golem-Setup-4.2.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-4.3.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.

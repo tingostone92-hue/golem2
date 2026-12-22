@@ -1,5 +1,13 @@
 # Change log
 
+## 4.3.0
+
+New
+- Liquid glass look for the whole window, with Clear, Frosted and Off in Systems, Look.
+
+Changed
+- The brightness of the sky inside a pane is limited, so small grey text keeps a contrast of at least 4.5 to 1.
+
 ## 4.2.0
 
 New

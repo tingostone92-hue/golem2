@@ -100,3 +100,4 @@ Changed on purpose
 - 4.1.0: AgentMail accounts, files in email, reply to all, forward. 9 unit tests and 2 app tests with a pretend AgentMail, and an online check that the real service answers and refuses a wrong key.
 - 4.2.0: Supermemory. 6 unit tests and 1 app test with a pretend Supermemory, and an online check that sends every kind of request Golem makes to the real service with a wrong key. The service checks a request before the key, so this proves the requests are written correctly.
 - 4.1.0 was tested on Windows but never published: a push during its run seems to have blocked the release. 4.2.0 contains it.
+- 4.3.0: liquid glass. 2 app tests: it is drawn, follows the window and switches off, and text contrast is measured at noon and at sunset in dark, light and frosted.

@@ -1,4 +1,6 @@
 // Small helpers shared by every view: building elements, icons, talking to the main process, dialogs, dates, Markdown.
+// The window puts its glass lens here. The phone page uses these helpers too, without the glass.
+export const effects = { lens() {} };
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 const kidsOf = list => list.flat(3).filter(x => x !== null && x !== undefined && x !== false).map(x => x instanceof Node ? x : String(x));
@@ -57,7 +59,7 @@ export const run = fn => async (...a) => { try { return await fn(...a); } catch 
 
 export function toast(text, { bad = false, action, onaction, ms = bad ? 7000 : 3500 } = {}) {
   const el = h('div.toast', { class: bad ? 'bad' : '' }, h('span', text), action && h('button.link', { onclick: () => { el.remove(); onaction(); } }, action), iconBtn('close', 'Dismiss', () => el.remove()));
-  $('#toasts').append(el); setTimeout(() => el.remove(), ms); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+  $('#toasts').append(el); effects.lens(el); setTimeout(() => el.remove(), ms); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
 }
 
 // dialog({ title, body, actions: [{ label, value, primary, danger }] }) resolves with the chosen value, or null
@@ -67,7 +69,7 @@ export function dialog({ title, body, actions = [{ label: 'Close', value: null }
     const close = v => { answer = v; d.close(); };
     d.append(h('h2', title), h('div.modal-body', typeof body === 'function' ? body(close) : body), h('div.modal-actions', actions.map(a => h('button.btn', { class: a.primary ? 'primary' : a.danger ? 'danger' : '', onclick: async () => { const v = typeof a.value === 'function' ? await a.value() : a.value; if (v !== undefined) close(v); } }, a.label))));
     d.addEventListener('close', () => { d.remove(); resolve(answer); }); d.addEventListener('click', e => { if (e.target === d) d.close(); });
-    document.body.append(d); d.showModal(); onopen?.(d);
+    document.body.append(d); d.showModal(); effects.lens(d, { blur: 14 }); onopen?.(d);
   });
 }
 export const confirmBox = (title, text, label = 'OK', danger = false) => dialog({ title, body: h('p', text), actions: [{ label: 'Cancel', value: false }, { label, value: true, primary: !danger, danger }] });
@@ -80,7 +82,7 @@ export function menu(anchor, items) {
   $('.popmenu')?.remove();
   const m = h('div.popmenu', { role: 'menu' }, items.filter(Boolean).map(i => i === '-' ? h('hr') : h('button', { role: 'menuitem', class: i.danger ? 'danger' : '', onclick: () => { m.remove(); i.run(); } }, i.icon ? icon(i.icon, 16) : h('span.noicon'), h('span', i.label), i.on && icon('check', 15))));
   document.body.append(m); const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, bottom: anchor.y, top: anchor.y };
-  const b = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - b.width - 8)) + 'px'; m.style.top = (r.bottom + b.height + 8 > innerHeight ? Math.max(8, r.top - b.height - 4) : r.bottom + 4) + 'px';
+  const b = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - b.width - 8)) + 'px'; m.style.top = (r.bottom + b.height + 8 > innerHeight ? Math.max(8, r.top - b.height - 4) : r.bottom + 4) + 'px'; effects.lens(m);
   const off = e => { if (!m.contains(e.target)) close(); }, key = e => { const all = [...m.querySelectorAll('button')], i = all.indexOf(document.activeElement); if (e.key === 'Escape') { close(); anchor.focus?.(); } else if (e.key === 'ArrowDown') { e.preventDefault(); all[(i + 1) % all.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); } };
   const close = () => { m.remove(); removeEventListener('pointerdown', off, true); removeEventListener('keydown', key, true); removeEventListener('blur', close); };
   addEventListener('pointerdown', off, true); addEventListener('keydown', key, true); addEventListener('blur', close); $('button', m)?.focus();

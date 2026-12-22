@@ -11,6 +11,7 @@ import { openSearch, searchView, tabsFrom } from './finder.js';
 import { compose as message, newProject } from './team.js';
 import { compose as email, FOLDERS, HELD } from './mail.js';
 import { startSky } from './sky.js';
+import { startGlass, setGlass, refreshGlass } from './glass.js';
 
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
 // Other parts of Golem add their own page with this.
@@ -98,7 +99,7 @@ function lockScreen() {
   document.querySelectorAll('dialog').forEach(d => d.close()); $('#app').hidden = true; fill($('#main')); fill($('#sidebar')); box.hidden = false;
   fill(box, h('form', { onsubmit: async e => { e.preventDefault(); try { if (await call('sentry:unlock', { pin: pin.value })) { location.reload(); return; } msg.textContent = 'That is not the PIN.'; } catch (x) { msg.textContent = x.message; } pin.value = ''; pin.focus(); } }, h('span.mark', icon('lock', 30)), h('h1', 'Golem is locked'), pin, h('button.btn.primary', { type: 'submit' }, 'Unlock'), msg)); setTimeout(() => pin.focus(), 50);
 }
-function look(p) { const r = document.documentElement, light = p.theme === 'light' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches); r.dataset.theme = light ? 'light' : 'dark'; r.dataset.accent = p.accent; r.style.fontSize = (p.textSize || 1) * 100 + '%'; r.classList.toggle('still', !!p.reduceMotion); }
+function look(p) { const r = document.documentElement, light = p.theme === 'light' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches); r.dataset.theme = light ? 'light' : 'dark'; r.dataset.accent = p.accent; r.style.fontSize = (p.textSize || 1) * 100 + '%'; r.classList.toggle('still', !!p.reduceMotion); setGlass(p.glass); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => look(state.prefs));
 function keys(e) {
   if (state.locked || !state.prefs.setupDone) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; let hit = true;
@@ -119,7 +120,7 @@ window.golem.on((type, data) => {
 on('prefs', p => { look(p); sides(); }); for (const t of ['chats', 'memory', 'team', 'mail-counts', 'approvals', 'notices', 'permissions']) on(t, sides);
 on('notices', () => { const n = state.notices[0]; if (n && !n.read && Date.now() - Date.parse(n.t) < 3000 && n.important && document.hasFocus()) toast(n.title, { action: 'Open', onaction: () => nav.go(n.open || 'inbox'), ms: 9000 }); });
 async function start() {
-  Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs); startSky($('#sky'));
+  Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs); startSky($('#sky'), () => refreshGlass({ sky: true })); startGlass($('#sky'));
   if (state.locked) { lockScreen(); return; }
   state.team = await call('team:get'); installFeatures(addView); tabsFrom(() => [['inbox', 'Inbox', 'inbox', 'inbox'], ['chat', 'New chat', 'plus', 'chat'], ['email', 'Email', 'mail', 'email'], ...MODULES.map(([id, label, ic]) => [id, label, ic, id]), ...MORE]);
   if (innerWidth <= 820) $('#app').classList.add('side-off'); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
