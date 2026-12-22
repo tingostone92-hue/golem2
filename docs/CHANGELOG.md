@@ -5,6 +5,9 @@
 New
 - Golem updates itself. It downloads a new version in the background, checks it, and shows "Update ready, restart". Nothing is installed before you press Restart, and a backup is made first. Add the update key once in Settings, Updates.
 
+Fixed
+- With the side menu hidden, the button that opens it again did nothing: it sat on the part of the window that Windows uses for dragging. A test now checks every button for this, and asks Windows itself.
+
 ## 3.0.1
 
 Fixed

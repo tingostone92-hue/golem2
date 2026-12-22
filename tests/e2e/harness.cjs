@@ -1,6 +1,6 @@
 'use strict';
 // Starts the real app with a throwaway data folder and a pretend AI server.
-const { _electron } = require('playwright-core'), http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync } = require('node:child_process');
+const { _electron } = require('playwright-core'), http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFile, execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..'), ELECTRON = require('electron');
 // Linux: CI containers run as root. Windows: several test windows share one screen, and Windows tells a covered window to stop drawing, which leaves clicks and waits hanging.
 const extra = process.platform === 'linux' ? ['--no-sandbox'] : ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'];
@@ -46,4 +46,17 @@ async function ready(g, ai) { // skips first-run questions
   await g.call('app:setup-done'); await g.page.reload(); await g.page.waitForSelector('.composer');
 }
 function seed22(dir, seed) { const f = path.join(dir, 'seed.json'); fs.writeFileSync(f, JSON.stringify(seed)); execFileSync(ELECTRON, [...extra, path.join(__dirname, 'seed22'), `--user-data-dir=${dir}`], { env: { ...process.env, GOLEM_SEED: f }, stdio: 'ignore', timeout: 30000 }); fs.rmSync(f); }
-module.exports = { fakeAI, launch, ready, seed22, folder, guarded };
+// Buttons under a part of the window that drags it. Windows moves the window there instead of clicking, and pretend clicks do not notice.
+const undraggable = page => page.evaluate(() => {
+  const areas = [], inside = (r, x, y) => x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+  for (const e of document.querySelectorAll('body *')) { const m = getComputedStyle(e).getPropertyValue('-webkit-app-region'), r = e.getBoundingClientRect(); if ((m === 'drag' || m === 'no-drag') && r.width && r.height) areas.push([m === 'drag', r]); } // later ones win, as in Chromium
+  if (!areas.some(a => a[0])) return ['no drag area found'];
+  return [...document.querySelectorAll('button, input, select, textarea, a, summary')].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (!r.width || !e.contains(document.elementFromPoint(x, y))) return false; let drag = false; for (const [d, a] of areas) if (inside(a, x, y)) drag = d; return drag; }).map(e => e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40) || e.tagName);
+});
+// What Windows itself says is at the middle of an element: 1 is the page, 2 is the title bar.
+async function windowsSees(g, selector) {
+  const box = await g.page.locator(selector).boundingBox(), at = await g.app.evaluate(({ BrowserWindow, screen }, b) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL() === 'golem://app/shell/index.html'), c = w.getContentBounds(), p = screen.dipToScreenPoint({ x: Math.round(c.x + b.x + b.width / 2), y: Math.round(c.y + b.y + b.height / 2) }); return { ...p, hwnd: w.getNativeWindowHandle().readBigUInt64LE().toString() }; }, box);
+  const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); [W]::SendMessageW([IntPtr]${at.hwnd}, 0x84, [IntPtr]::Zero, [IntPtr]${((at.y & 0xffff) * 65536) + (at.x & 0xffff)}).ToInt64()`;
+  return Number(await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 30000 }, (e, out) => e ? no(e) : ok(out.trim()))));
+}
+module.exports = { undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };

@@ -62,7 +62,7 @@ function sidebar() {
     h('div.side-foot', h('button.me', { onclick: e => menu(e.currentTarget, [{ label: 'Settings', icon: 'settings', run: () => nav.go('settings') }, { label: 'Permissions', icon: 'shield', run: () => nav.go('settings/permissions') }, { label: 'Activity log', icon: 'clock', run: () => nav.go('settings/activity') }, { label: 'Edit sidebar', icon: 'edit', run: editSidebar }, state.sentry.set && { label: 'Lock Golem', icon: 'lock', run: run(() => call('sentry:lock')) }]) }, h('span.avatar', (state.prefs.nick || 'G')[0].toUpperCase()), h('span', state.prefs.nick), icon('down', 13)), h('span.grow'), h('span.side-extra'), iconBtn('settings', 'Settings', () => nav.go('settings'))));
   $('.side-scroll', el).scrollTop = keep; emit('sidebar-ready', $('.side-extra', el));
 }
-function toggleSidebar() { const off = $('#app').classList.toggle('side-off'); let b = $('.side-open'); if (off && !b) { b = h('div.side-open', iconBtn('sidebar', 'Show menu (Ctrl+B)', toggleSidebar)); $('#stage').prepend(b); } else if (!off) b?.remove(); }
+function toggleSidebar() { const off = $('#app').classList.toggle('side-off'); let b = $('.side-open'); if (off && !b) { b = h('div.side-open', iconBtn('sidebar', 'Show menu (Ctrl+B)', toggleSidebar)); $('#top').after(b); } else if (!off) b?.remove(); }
 const editSidebar = run(async () => {
   let order = orderedTabs(true).map(t => t[0]); const hidden = new Set(state.prefs.hidden), box = h('div.list.scrollbox'); let drag = '';
   const move = (id, by) => { const i = order.indexOf(id), j = i + by; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; draw(); [...box.children][j].querySelector('button').focus(); };
