@@ -81,5 +81,10 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
     }
+  },
+  "overrides": {
+    "htmlparser2": {
+      "domutils": "^4.1.2"
+    }
   }
 }

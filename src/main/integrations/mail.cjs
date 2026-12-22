@@ -16,7 +16,12 @@ function sort({ from, subject, snippet, labels, bulk }) {
 const ASK = /[^.!?\n]*\b(please (reply|send|bring|sign|confirm|fill|register|let|complete|submit)|can you|could you|rsvp|reply by|register by|sign up by|due (by|on)|deadline|action required)\b[^.!?\n]*[.!?]?/i;
 const request = m => ['newsletter', 'security', 'receipt', 'canvas'].includes(m.kind) ? '' : clip((ASK.exec(`${m.subject}. ${m.snippet}`)?.[0] || '').trim(), 200);
 // The words of an email that only has an HTML version. The parser needs exactly one html and body around it.
-const readable = html => textOf(parseHTML(`<html><body>${String(html).slice(0, 400000).replace(/<!doctype[^>]*>|<\/?(?:html|body)\b[^>]*>|<head\b[\s\S]*?<\/head>/gi, '')}</body></html>`).document.body).trim();
+const readable = html => {
+  const inner = String(html).slice(0, 400000).replace(/<!doctype[^>]*>|<\/?(?:html|body)\b[^>]*>|<head\b[\s\S]*?<\/head>/gi, '');
+  let deep = 0, most = 0; for (const m of inner.matchAll(/<(\/?)(?:div|span|table|tbody|tr|td|p|a|b|i|font|center|section|blockquote|ul|li)\b/gi)) most = Math.max(most, deep += m[1] ? -1 : 1); // hostile email nests thousands deep to freeze a reader
+  if (most < 1500) try { return textOf(parseHTML(`<html><body>${inner}</body></html>`).document.body).trim(); } catch { /* read it the plain way below */ }
+  return inner.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+};
 function body(payload) { const parts = []; const walk = p => { if (!p) return; if (p.parts) p.parts.forEach(walk); else if (p.body?.data && /^text\/(plain|html)/.test(p.mimeType || '')) parts.push([p.mimeType, dec(p.body.data)]); }; walk(payload); const plain = parts.filter(p => p[0].startsWith('text/plain')).map(p => p[1]).join('\n').trim(); if (plain) return plain; const html = parts.map(p => p[1]).join('\n'); return html ? readable(html) : ''; }
 const files = payload => { const out = []; const walk = p => { if (!p) return; if (p.filename) out.push({ id: p.body?.attachmentId ? 'p' + p.partId : '', name: clip(p.filename, 120), type: p.mimeType || '', size: p.body?.size || 0 }); p.parts?.forEach(walk); }; walk(payload); return out; };
 const line = s => String(s || '').replace(/[\r\n]+/g, ' ').trim(), word = s => /^[\x20-\x7e]*$/.test(s) ? s : (s.match(/[\s\S]{1,18}/gu) || []).map(x => `=?UTF-8?B?${Buffer.from(x).toString('base64')}?=`).join('\r\n ');

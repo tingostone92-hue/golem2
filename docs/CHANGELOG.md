@@ -10,6 +10,7 @@ New
 
 Fixed
 - Emails that only have an HTML version opened without their text.
+- A library that reads web pages and HTML email was updated because of a security notice from 2026-12-22.
 
 ## 4.0.0
 
