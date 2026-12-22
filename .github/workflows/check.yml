@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   windows:
+    if: ${{ !contains(github.event.head_commit.message, '[update-test]') }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -33,10 +34,11 @@ jobs:
         timeout-minutes: 3
         run: npm run test:live
   # Put [installer] in a commit message to build and test the installer, or [release] to publish it too.
+  # [update-test] runs only the update part, for working on it; it never publishes.
   # It waits for the whole check above, so nothing that failed a test is ever published.
   installer:
     needs: windows
-    if: contains(github.event.head_commit.message, '[installer]') || contains(github.event.head_commit.message, '[release]')
+    if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[update-test]') || (needs.windows.result == 'success' && (contains(github.event.head_commit.message, '[installer]') || contains(github.event.head_commit.message, '[release]')))) }}
     runs-on: windows-latest
     timeout-minutes: 25
     permissions:
@@ -55,6 +57,7 @@ jobs:
       - name: Install, use, kill, upgrade and remove it
         timeout-minutes: 10
         run: npm run test:installed
+        env: { ONLY: "${{ contains(github.event.head_commit.message, '[update-test]') && 'updates' || '' }}" }
       - name: Fingerprint
         shell: bash
         run: cd dist && sha256sum Golem-Setup-*.exe | tee SHA256.txt && ls -l Golem-Setup-*.exe
@@ -66,13 +69,13 @@ jobs:
             dist/SHA256.txt
           retention-days: 30
       - name: Publish
-        if: contains(github.event.head_commit.message, '[release]')
+        if: ${{ needs.windows.result == 'success' && contains(github.event.head_commit.message, '[release]') }}
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           v=$(node -p "require('./package.json').version")
           gh release create "v$v" dist/Golem-Setup-*.exe dist/SHA256.txt --target "$GITHUB_SHA" --title "Golem $v" --notes-file docs/RELEASE_NOTES.md
       - name: The published version can be found and downloaded with a key
-        if: contains(github.event.head_commit.message, '[release]')
+        if: ${{ needs.windows.result == 'success' && contains(github.event.head_commit.message, '[release]') }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: node tests/live/update.cjs
