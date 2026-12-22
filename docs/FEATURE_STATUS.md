@@ -1,0 +1,46 @@
+# Feature status
+
+**Works**: built, tested end to end by automated tests, and usable now. **Needs you**: built and tested against a pretend service, waiting for a sign-in or device only the owner has. **Partial** and **Not built** say what is missing.
+
+## Requested capabilities
+
+| Capability | Status | Notes |
+| --- | --- | --- |
+| Command Center | Works | Eleven parts that move, hide and come back. A part without a source says so. |
+| Chat that can act | Works | Needs an AI key. Shows each step, asks first, can be stopped and undone. |
+| Visual automation builder | Works | Mail, calendar and Canvas triggers need those accounts. "App launch" is one of the triggers; free browser events are not. |
+| Knowledge Hub | Works | Full text search on the PC. "Search by meaning" asks the AI for related words; there is no vector index. |
+| Memory review, versions, conflicts | Works | |
+| Research assistant | Works | Quotes are checked against the page. Does not run pages that need JavaScript, and does not pass sign-ins, paywalls or robots rules. |
+| Computer control | Works, one check open | The real helper is tested on Windows with Notepad. Taking over with a real mouse has not been tried by a person. |
+| Voice, push to talk | Needs you | Tested with pretend sound. A real microphone has not been tried. |
+| "Hey Golem" | Experimental, off | Not tested with a real voice. |
+| Recruiting Center | Works | Live college sites and the live Scorecard answer in the online check, but no full research on real colleges has been reviewed by a person. |
+| Reminders, briefings, checks | Works | Runs while Golem is open or by the clock. Not when the PC is off. |
+| Gmail and Google Calendar | Needs you | Your Google project and sign-in. Tested against a pretend Google. |
+| Canvas | Needs you | Calendar link and Canvas emails. The access token way is built too, but many schools block tokens. |
+| Phone app and sync | Needs you | Tested in a phone-size browser and with the relay in Cloudflare's local runtime. **Not tried on a real iPhone or Android phone yet, so do not count on it before you have.** |
+| Phone alerts | Needs you | Encryption is tested. Arrival through Apple or Google is not. |
+| Penthouse removal | Works | See [PENTHOUSE_REMOVAL.md](PENTHOUSE_REMOVAL.md). |
+| Encrypted storage, vault, move from 2.2 | Works | Also tested with the installed app and the real Windows key store. |
+| Backups, restore, crash and upgrade | Works | Tested on Windows with the installed app: killed, installed over, removed. |
+| Installer | Works | For one user, no administrator rights. |
+| Signed installer | Not built | Needs a paid certificate. |
+| Automatic updates | Not built | Needs a signed app and a public place for updates. Install a newer version over the old one; data stays. |
+
+## Tabs from Golem 2
+
+Golem Home, Lacrosse HQ, Basketball, School, Grades, Planner, WBA Investor, Food, Cars, Krillion, Projects and Highlights are all there and save encrypted. Highlights keeps links; it does not store videos.
+
+## Known limits
+
+- Everything outside the PC depends on somebody else's service: limits, prices and rules can change.
+- Search without a key uses Tavily's free access, which is limited. Your search words go to Tavily. A free key raises the limit. Brave and SearXNG are other choices.
+- The College Scorecard allows a few dozen searches an hour without a free key of your own.
+- Golem is a privacy-minded app, not a safe. Someone who can use your unlocked Windows account can get at what you can get at.
+- AI answers can be wrong. Research shows its sources so you can check.
+- The security review was done by the same author as the code. Nobody independent has looked at it.
+
+## Costs
+
+Everything can run for free: Gemini's free tier, Ollama, Tavily, a Google Cloud project, College Scorecard and Cloudflare Workers all have a free level. The paid AI providers bill you directly and only if you add their key.

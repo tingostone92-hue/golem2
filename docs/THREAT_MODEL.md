@@ -1,0 +1,83 @@
+# Threat model
+
+Reviewed for 3.0.0 on 2026-12-22. The review was done by the author of the code, so treat it as a careful self-check and not as an independent audit.
+
+## What is protected
+
+Personal data (memories, chats, school, training, recruiting), account sign-ins and keys, the ability to act (send, click, change), and Golem's own rules.
+
+## Who or what could do harm
+
+| Threat | What stops it | What is left |
+| --- | --- | --- |
+| Text on a web page, in an email, a document, Canvas or on the screen gives Golem orders | Outside text is fenced and marked. Permissions are decided by code, not by the AI. After outside text was read, every change asks. Golem then opens only addresses it has really seen, so a page cannot make it leak data in a made-up link. | The AI can still be talked into a wrong answer. Search words chosen by the AI go to the search service. |
+| The AI invents an action or a result | Only listed actions with a fixed input shape exist. Success is reported from the result. Email counts as sent only when Gmail shows it. | |
+| A yes is reused for something else | A yes covers one run of exactly the input that was shown, and ends after 15 minutes (24 hours in a workflow). | |
+| A script gets into the window | Sandbox, no Node, strict content policy, no internet from any page, no HTML from text, only known channels, sender and input checked | A flaw in Chromium itself. Keep Electron current. |
+| Somebody copies the files | AES-256-GCM. The key is locked by Windows to this account. Every file is bound to its name. | A program that already runs in your account can ask Windows for the same key. |
+| Somebody at the unlocked PC | Sentry lock with your own PIN hides the window and stops the computer session | It is a screen, not a safe. Lock Windows too. |
+| A stolen phone | Phone lock, a key that cannot be copied out of the browser, disconnect from the PC at once | What was already on the screen or in the copy until the phone calls again |
+| A stranger on the relay or the Wi-Fi | Everything is sealed end to end. Pairing needs the code, a matching number and Allow. Copied messages are refused. The relay takes only the PC with its token. | They can see that messages pass, when and how large, and can block them |
+| Someone guesses a pairing code | 12 characters out of 30, 5 minutes, 5 tries, one phone | |
+| A page sends Golem to the home network | Private addresses are refused at the moment of connecting, on every redirect | |
+| A malicious update or package | Versions pinned with checksums, `npm audit` on every push for what ships, app file integrity check, no automatic updates | The installer is unsigned. Compare SHA-256. |
+| Computer control does the wrong thing | Plan first, heavy words on a button always ask, terminals and password managers refused, stop key, stops on your own mouse or keyboard | A button without a clear name can fool it. Watch it. |
+| Data loss | Previous copy of each file, daily locked backups, exports with a passphrase, backup before big changes | If Windows is reinstalled and there is no export, the data cannot be opened |
+
+## Permission matrix
+
+| Area | Reads (0-1) | Drafts (2) | Can be undone (3) | Always asks (4) |
+| --- | --- | --- | --- | --- |
+| Own lists | Suggest a memory, Look at your day, Search memory, Search your Knowledge, Show me a notification, List open tasks, List school deadlines, Make a briefing, Look at your colleges, Look at one college | - | Add a task, Update a task, Add an assignment, Tick off an assignment, Log training, Add a tournament, Add food you made, Study timer, Set the day type, Save a note, Save a web page, Track a college, Update a college | - |
+| Computer | Prepare a computer task | - | Click on this PC, Drag on this PC, Type on this PC, Press keys on this PC, Scroll, Open an app, Open a web page, Switch window | Click on this PC, Drag on this PC, Type on this PC, Press keys on this PC |
+| Web | Search the web, Read a web page, Research a topic, Search the College Scorecard, Research a college program | - | - | - |
+| Email | Search email, Read an email conversation | Prepare an email draft, Draft an email to a coach | Change email labels | Send an email |
+| Calendar | Look at the calendar | - | Add a calendar event, Move or rename an event | Remove an event |
+| Canvas | Look at Canvas | - | - | - |
+
+Start levels: computer 0, everything else 1. Highest level the owner can set: own lists 3, computer 3 (only inside a session that was started), web 2, email 2, calendar 2, Canvas 1. So email labels and calendar changes always ask, whatever the setting. A phone can change your own lists and answer approvals. It cannot change permissions or settings.
+
+Windows permissions: microphone only while the microphone light is on. Camera, location and screen sharing through the browser engine are refused.
+
+## What leaves the PC
+
+| To | What | When |
+| --- | --- | --- |
+| Your AI provider | The question, matching memories and notes that are not private, text it was asked to work on, screen pictures during a computer session, sound when you talk | Only when you use it. "Local-only mode" allows only an AI on this PC. |
+| Search service | Search words | Search and research |
+| Websites | A normal page request that says it is Golem | Search and research |
+| Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
+| Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
+
+There is no telemetry and no crash report upload.
+
+## Security tests and results
+
+Run with `npm test`, `npm run test:e2e`, `npm run test:windows` and `npm run test:installed`.
+
+| Test | Result |
+| --- | --- |
+| No page can use Node, reach the internet, navigate away or call an unknown channel | Pass |
+| Keys, tokens, private chats and memories are not readable in any byte on disk, logs or exports | Pass |
+| Damaged, swapped or foreign files are refused and set aside | Pass |
+| Approvals run once and only for the exact input, also after a restart | Pass |
+| Outside text forces a question; pause blocks; level 4 always asks | Pass |
+| Private network addresses, redirects to them, sign-ins and robots rules | Pass |
+| Phone: wrong code, second phone, replay, changed message, wrong phone, removed phone, sharing switched off | Pass |
+| Relay: wrong token, flood, takeover by a newer connection (in Cloudflare's local runtime) | Pass |
+| Installed app: no Node mode, real Windows key store | See the installer job of the release commit |
+| `npm audit` for what ships | 0 known problems |
+
+`npm audit` lists problems in the tools that build the installer (electron-builder and what it uses). They read only this repository's own files and are not in the installed app.
+
+Found and fixed in this review: Electron 40 was out of support (now 45); switches that could start the installed app as plain Node were on; an odd robots.txt could slow Golem down; a very slow website could hold a request open.
+
+Left as it is on purpose: Electron's extra rights for `file://` pages stay on, because without them the storage of Golem 2.2 cannot be read and nothing would move over. Golem itself opens exactly one such page, an empty one, and blocks every other `file://` address.
+
+## Removing access
+
+- Google: Settings, Accounts, Disconnect. Golem also withdraws the access at Google. Check at [myaccount.google.com/connections](https://myaccount.google.com/connections).
+- Canvas: Disconnect, and reset the calendar feed in Canvas if the link got out.
+- AI and search keys: clear them in Settings and delete them at the provider.
+- Phone: Disconnect. To close the relay too: Settings, Phone, Manage, Remove the relay.
+- A new data key: export a backup, close Golem, move the data folder away, start Golem and restore the export.

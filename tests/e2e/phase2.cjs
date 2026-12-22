@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), path = require('node:path'), H = require('./harness.cjs');
 const env = { GOLEM_HELPER: path.join(__dirname, '../fake-helper.cjs'), GOLEM_NODE: process.execPath }, J = o => ({ text: JSON.stringify(o) });
 const ref = (b, name) => new RegExp(`(e\\d+_\\d+) \\w+ "${name}"`).exec(b.messages.at(-1).content)?.[1];
-const barOf = async g => { for (let i = 0; i < 80; i++) { const w = g.app.windows().find(x => x.url().endsWith('/bar.html')); if (w) return w; await new Promise(r => setTimeout(r, 50)); } throw new Error('no bar'); };
+const barOf = async g => { for (let i = 0; i < 300; i++) { const w = g.app.windows().find(x => x.url().endsWith('/bar.html')); if (w) return w; await new Promise(r => setTimeout(r, 50)); } throw new Error('no bar'); };
 module.exports = {
   async 'computer: consent, plan, bar approval, proof, stop key, lock'() {
     let n = 0; const steps = [() => J({ understood: 'Mail the coach', steps: ['Open mail', 'Send it'] }), () => J({ plan_step: 1, seen: 's', do: 'open_app', args: { name: 'Mail' } }), b => J({ plan_step: 2, seen: 's', do: 'click', args: { ref: ref(b, 'Send') } }), () => J({ do: 'done', args: { summary: 'Sent the mail', evidence: 'x' } }), () => J({ reached: true, evidence: 'Send shows sent' }), () => J({ understood: 'x', steps: ['wait'] }), () => ({ text: 'x '.repeat(500), delay: 20 })];

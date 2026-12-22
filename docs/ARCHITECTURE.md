@@ -1,0 +1,94 @@
+# Architecture
+
+## The whole picture
+
+```mermaid
+flowchart LR
+  subgraph PC[Windows PC]
+    subgraph R[Window: sandboxed, no Node, no internet]
+      SH[Shell: chat and pages] --- LG[Frame: Golem 2 tabs]
+    end
+    subgraph M[Main process: holds the data and all rights]
+      IPC[IPC gate: known channel, right sender, valid input]
+      ACT[Action list] --> PERM[Permissions and approvals] --> LOG[Activity log]
+      CHAT[Chat] --> ACT
+      AUTO[Automations] --> ACT
+      CHECKS[Background checks]
+      STORE[(Encrypted store)] --- VAULT[(Vault, locked by Windows)]
+      CON[Connectors: AI, search, web, Google, Canvas, Scorecard]
+      PH[Phone gate]
+    end
+    H[GolemControl.exe: fixed list of commands]
+    SH <-->|typed calls| IPC --> CHAT & STORE
+    ACT --> CON & H & STORE
+  end
+  CON <-->|HTTPS| NET[Services the owner connected]
+  PH <-->|sealed messages| REL[Relay in the owner's own Cloudflare] <--> MOB[Phone app]
+```
+
+## Where things are
+
+| Folder | Holds |
+| --- | --- |
+| `src/main/core` | Store, vault, permissions, actions, audit log, backups, move from 2.2, IPC gate |
+| `src/main/ai` | Providers, chat loop, fixed instructions |
+| `src/main/computer`, `helper/` | Computer sessions; the C# helper |
+| `src/main/voice` | Speech to text (Windows or the AI provider) |
+| `src/main/knowledge`, `research` | Library, search, web reading, research |
+| `src/main/integrations` | Google, mail, calendar, Canvas |
+| `src/main/automation`, `proactive` | Workflows; background checks |
+| `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
+| `src/main/phone`, `src/phone` | Pairing, sealed messages, links; the phone app |
+| `src/renderer/shell`, `legacy` | The window; the Golem 2 tabs |
+
+A new part plugs in with one line in `src/main/features.cjs` and one in `src/renderer/shell/js/features.js`.
+
+## How an action runs
+
+```mermaid
+sequenceDiagram
+  participant A as AI or automation
+  participant X as Action list
+  participant P as Permissions
+  participant O as Owner
+  A->>X: name and input
+  X->>X: check the input against the action's schema
+  X->>P: level, area, was outside text read?
+  alt allowed
+    P-->>X: go
+  else needs a yes
+    P->>O: exact action and input
+    O-->>P: yes, for this one time
+    P-->>X: only if the input is still the same
+  else blocked
+    P-->>A: reason
+  end
+  X->>X: run, check the result, write the log
+  X-->>A: what really happened
+```
+
+## Decisions
+
+**Desktop control: a small helper with UI Automation.** It is a separate C# program with a fixed list of commands (look, click, type, scroll, open an app from the Start menu, and so on). It has no command that takes a path or a command line. It reads Windows' own accessibility tree first and uses pictures as a second source. Each session goes look, plan, act, look again. *Not chosen:* native Node modules (hard to build and sign) and PowerShell (too powerful).
+
+**Background work: in the main process, with an icon by the clock.** Checks and workflows are saved with their next run, so a restart catches up once and never repeats a finished step. *Not chosen:* a Windows service, because it needs administrator rights and hides what runs.
+
+**Gmail and Calendar: Google's official APIs with the owner's own OAuth app.** Sign-in is in the normal browser with PKCE and a one-time local address. Golem asks only for the permissions that were ticked. It checks for changes on a schedule, because push would need a server. *Not chosen:* IMAP with an app password, which gives full access.
+
+**Canvas: calendar link and emails first, token where allowed.** All read only.
+
+**Memory: suggestions wait for the owner.** Outside text never becomes a memory by itself. Every memory has a source, versions and an undo.
+
+**Storage: encrypted JSON files instead of SQLite.** The data is a few megabytes and fits in memory. With 5,000 tasks and 2,000 notes the store opens in under 0.1 seconds, a first search takes about 0.3 seconds and later ones about 0.02. Encrypting SQLite would need a native module.
+
+**Phone: a web app served by the PC.** One codebase for iPhone and Android, no app store, no fee, and updates arrive with the PC. The cost: alerts work only from the Home Screen, there is no hotword and no background microphone, and the PC must be on.
+
+**Sync: the PC is the source of truth.** The phone holds a locked copy and a list of changes. Each change has an id and what the phone last saw, so it runs once and a clash is noticed. The relay sees sizes and times, never content.
+
+**Relay: in the owner's own account.** Nobody has to pay for or trust a shared server, and nothing on the PC has to be opened to the internet.
+
+## Build
+
+`npm ci`, `npm run helper`, `npm run dist` on Windows with Node 24 and .NET. Versions are pinned in `package-lock.json`. GitHub Actions runs all tests on Windows for every push. A commit message with `[installer]` also builds the installer and tests it: install, take over 2.2 data, kill, install again, remove. `[release]` publishes it with its SHA-256.
+
+`safeStorage` calls without `Async` are deprecated and go away in Electron 46. Change them in `src/main/main.cjs` before that upgrade.

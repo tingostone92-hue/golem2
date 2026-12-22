@@ -1,0 +1,39 @@
+# Change log
+
+## 3.0.0
+
+New
+- Window laid out like the Claude desktop app, with your Golem 2 tabs in the sidebar. Light and dark, five accent colours.
+- Chat that can use tools, with permission levels, approvals, undo and an activity log.
+- Command Center, Knowledge, Research with checked quotes, Computer control, Voice, Automations, Inbox, Recruiting Center, background checks, phone app.
+- Gmail, Google Calendar and Canvas through their official ways.
+- Everything on disk is encrypted. Keys and sign-ins are in a separate vault locked by Windows.
+
+Changed
+- Electron 45 instead of 40, which no longer gets security updates.
+- The lock PIN is yours. The one built into 2.2 is gone.
+- A new install starts empty, without sample items.
+
+Removed
+- Penthouse.
+- Golem Actions (free PowerShell scripts) and the old Computer mode, which did not work in 2.2.
+
+### Moving from 2.2
+
+Happens by itself at the first start: copy, locked backup, read back, compare. If anything does not match, 2.2's data is left alone and Golem says so. The API key leaves plain storage at once. Other old copies go only after your yes in Settings, Privacy and lock.
+
+### Data format
+
+Each collection is one encrypted file with a format number. A newer Golem upgrades it step by step when it opens. An older Golem refuses a newer file instead of damaging it. The previous copy of each file is kept next to it.
+
+## Going back
+
+**To an earlier state of your data:** Settings, Backups, pick a backup, Restore. Golem makes a backup of the current state first.
+
+**To Golem 2.2:**
+1. In 3.0, leave "Old unencrypted copies" alone. If you already removed them, 2.2 starts empty.
+2. Uninstall Golem 3. Your data folder stays.
+3. Start Golem 2.2 again (release `Golemtag`). It finds its own old data. Type your Gemini key again.
+4. What you added in 3.0 stays in the locked files and is there again when you reinstall 3.0.
+
+**A damaged file:** Golem sets it aside, uses the previous copy, and says so in Settings, About.

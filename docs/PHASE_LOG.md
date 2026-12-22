@@ -74,3 +74,12 @@ Changed on purpose
 - An action that reaches outside Golem still needs its own yes, on the phone too.
 - Checks: 7 new unit tests, 2 new whole-app tests with a real browser in phone size, screenshots. The relay was also run in Cloudflare's own local runtime: refusal of a wrong token, 5.5 MB messages, 25 second waits, 20 at once, takeover by a newer connection, flood limit.
 - Not checked here: a real iPhone or Android phone, the live Cloudflare service, and alerts arriving through Apple or Google.
+
+## Phase 7: Hardening and release
+
+- Security review with fixes: Electron 45 instead of the unsupported 40, app file integrity and no Node mode in the installed app, a safer robots.txt reader, a time limit for slow websites. See [THREAT_MODEL.md](THREAT_MODEL.md).
+- Installer built by GitHub Actions on Windows and tested there: install without administrator rights, take over 2.2 data with the real Windows key store, kill, install again over it, remove. The data survives each step.
+- Speed with 5,000 tasks and 2,000 notes: store opens in under 0.1 s, first search 0.3 s, later ones 0.02 s, backup 0.07 s.
+- Licences and known problems of every shipped package checked: 0 known problems.
+- Guides, feature status, architecture, threat model, change log and the way back written.
+- Not done: signed installer (needs a paid certificate), automatic updates, a review by somebody independent, a test on a real phone and by hand on the owner's PC.
