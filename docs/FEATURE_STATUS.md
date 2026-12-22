@@ -19,7 +19,7 @@
 | Reminders, briefings, checks | Works | Runs while Golem is open or by the clock. Not when the PC is off. |
 | Gmail and Google Calendar | Needs you | Your Google project and sign-in. Tested against a pretend Google. |
 | Search bar | Works | Finds settings, tools, plugins, tabs, chats and Windows Settings pages. It matches words, not meaning. A school can block some Windows pages. |
-| Plugins | Needs you | Your sign-in at each service. Tested end to end against a pretend service. A live check used the real ones without an account: the open ones answered, and the ones with a sign-in showed their sign-in page for Golem. What each one does after you sign in has not been tried. |
+| Plugins | Needs you | Your sign-in at each service. Installing, making, saving, libraries and signing in were tested end to end with pretend plugins, libraries and services. A live check used the real services without an account. Not tried: what each service does after you sign in, Golem with Claude's real libraries, a file saved by Golem in Claude itself, and the Zapier route. |
 | Google Drive, Docs, Sheets, Slides, Tasks | Needs you | Your Google account. Google's servers answer Golem, but no real account has been connected yet. |
 | Google Calendar by API key or secret link | Needs you | Your key or links. Read only. Tested against a pretend Google and with Google's own public holiday calendar. |
 | Canvas | Needs you | Calendar link and Canvas emails. The access token way is built too, but many schools block tokens. |
@@ -41,7 +41,7 @@ Golem Home, Lacrosse HQ, Basketball, School, Grades, Planner, WBA Investor, Food
 - Everything outside the PC depends on somebody else's service: limits, prices and rules can change.
 - Search without a key uses Tavily's free access, which is limited. In the last online check Tavily answered that the limit was reached, so expect to add a free key for research to work reliably. Your search words go to Tavily. A free key raises the limit. Brave and SearXNG are other choices.
 - The College Scorecard allows a few dozen searches an hour without a free key of your own.
-- Slack, Zoom, Dropbox, Box, Figma, Gamma, Calendly and Asana only let in apps they approved themselves, so Golem cannot connect to them directly. Plugins that run as a program on the PC are not supported on purpose.
+- Slack, Zoom, Dropbox, Box, Figma, Gamma, Calendly and Asana only let in apps they approved themselves, so Golem cannot connect to them directly. Hooks, local servers and scripts inside plugins do not run, on purpose.
 - Google has announced that from February 2027 AI assistants from outside should reach Gmail and Calendar through its MCP servers. Golem's own Gmail and Calendar still use the older way and should move before then.
 - Golem is a privacy-minded app, not a safe. Someone who can use your unlocked Windows account can get at what you can get at.
 - AI answers can be wrong. Research shows its sources so you can check.

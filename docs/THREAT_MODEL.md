@@ -76,7 +76,11 @@ Left as it is on purpose: Electron's extra rights for `file://` pages stay on, b
 
 ## Plugins
 
-- A plugin is a service on the internet. Nothing is installed and none of its code runs on the PC. Plugins that would run as a local program are not supported.
+- A plugin is a package of text and addresses of services on the internet. None of its code runs on the PC: hooks, local servers, programs and scripts are left out and named to the owner.
+- A package is untrusted. Size and number of files are limited, paths that leave the package are dropped, and the owner sees the contents before installing. Text that tries to steer Golem is pointed out. It is stored encrypted and never unpacked to disk.
+- A skill or command written by somebody else counts as outside text: after reading it Golem cannot change anything without a yes, whatever the permission level. A copy the owner edits stays marked.
+- Libraries are fetched from GitHub over https, only when the owner opens one. A plugin with a published checksum is compared with it. Otherwise Golem trusts GitHub and the project's owner.
+- An exported plugin holds no keys or sign-ins.
 - Only https, never an address on the home network, checked at the moment of connecting. Sign-ins use the owner's browser with PKCE and an address on this PC that works once. Tokens are in the vault.
 - What a plugin sends is outside text: tool descriptions, answers, errors and questions. It is fenced for the AI, and after reading it Golem cannot change anything without a yes. A tool whose description tries to give orders starts switched off.
 - Tools that change something are level 4: they always ask, and that cannot be switched off. In plugins the owner added, reading asks too, until allowed; if such a tool changes later, it asks again.

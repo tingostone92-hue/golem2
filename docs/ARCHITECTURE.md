@@ -36,7 +36,7 @@ flowchart LR
 | `src/main/voice` | Speech to text (Windows or the AI provider) |
 | `src/main/knowledge`, `research` | Library, search, web reading, research |
 | `src/main/integrations` | Google, mail, calendar, Canvas |
-| `src/main/plugins` | Plugins (MCP client): the store, sign-in, turning a plugin's tools into Golem actions |
+| `src/main/plugins` | Plugins. `package.cjs` reads and writes Claude's format, `packs.cjs` keeps the installed ones, `plugins.cjs` is the MCP client: sign-in and turning a service's tools into Golem actions |
 | `src/main/automation`, `proactive` | Workflows; background checks |
 | `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
 | `src/main/phone`, `src/phone` | Pairing, sealed messages, links; the phone app |

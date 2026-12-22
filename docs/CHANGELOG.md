@@ -1,5 +1,20 @@
 # Change log
 
+## 3.4.0
+
+Changed
+- Plugins are now packages in Claude's own format: skills, commands and connections in one file. The page has Installed and Discover, as in Claude. Everything that was connected before moves over by itself.
+
+New
+- Upload a plugin made for Claude (`.zip`, `.plugin`), a skill (`.skill`) or a single `SKILL.md`. Golem shows what is inside, and what will not work, before it installs anything.
+- Create a plugin: write it yourself or let Golem write a first version. Save it as a file that follows Claude's format. A chat can make one too, after a yes.
+- Plugin libraries on GitHub, with Anthropic's two public ones ready to open. One button installs and one updates.
+- Type / in a chat for the skills and commands of your plugins. Golem also opens a fitting skill by itself.
+- Google Calendar can also go through a Zapier account, with sign-ins only.
+
+Not included on purpose
+- Parts of a plugin that run programs on the PC: hooks, local servers, scripts. Golem names them when it shows the plugin.
+
 ## 3.3.2
 
 Fixed

@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.3.2.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.4.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -78,17 +78,24 @@ Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, o
 
 ## Plugins
 
-Plugins let Golem use your other apps directly. They work like the connectors in Claude, but Claude's own sign-ins cannot be copied, so you sign in once per app in Golem.
+A plugin is one package with **skills** (instructions Golem follows), **commands** (skills you start by hand) and **connections** (apps you sign in to). It is the same format Claude uses. Claude's own sign-ins cannot be copied, so you sign in once per app in Golem.
 
-1. Open **Plugins**, find the app and press **Connect**.
-2. Your browser opens that app's own page. Sign in and allow Golem.
-3. Ask in a chat, for example "What is on my Notion list?"
+**Connect an app.** Open **Plugins, Discover** and press **Connect**. Your browser opens that app's own page. Sign in, allow Golem, and ask in a chat, for example "What is on my Notion list?"
 
-- Tools that only read are allowed. Tools that change something ask you every time, and you see exactly what will happen. Open a plugin to change this for each tool, pause it or remove it.
-- **Public list** searches everything anyone has published. **Add by address** takes any remote MCP address. Nobody has checked those, so every tool asks first.
+**Install a plugin.** Press **Upload plugin** and choose a `.zip`, `.plugin`, `.skill` or `SKILL.md` file. Or open one of the libraries under **Discover**, or add a public GitHub library of your own. Golem shows what is inside first. After installing, press **Sign in** next to each connection.
+
+**Make a plugin.** Press **Create plugin**, say what it should do and press **Write it for me**, or fill it in yourself. **Save as file** gives you a copy to keep or share. Sign-ins are never in it. To change a plugin somebody else made, press **Copy and change**.
+
+**Use it.** Just ask, and Golem opens the skill that fits. Or type **/** in a chat and pick one.
+
+- Tools that only read are allowed. Tools that change something ask you every time, and you see exactly what will happen. Open a plugin to change this for each tool, switch it off or remove it.
+- Golem does not run programs that come with a plugin: hooks, local servers and scripts. It tells you when a plugin has them.
+- Only install plugins from people you trust. After reading somebody else's skill, Golem asks before it changes anything.
+- **Public list** and **Add by address** reach any remote MCP service. Nobody has checked those, so every tool asks first.
 - GitHub needs a key you make there. Golem links to the page. Never paste a key in a chat.
 - What a plugin answers is read by your AI provider, like the rest of the chat.
 - Slack, Zoom, Dropbox, Box, Figma, Gamma, Calendly and Asana only let in apps they have approved, so Golem cannot connect to them.
+- **Google** needs a short setup the first time, because Google only lets checked apps offer a one-press sign-in. For Calendar you can choose **Through Zapier** instead: only sign-ins, but your events pass through Zapier.
 
 ## Connect Canvas
 

@@ -95,3 +95,4 @@ Changed on purpose
 - 3.1.0: plugins. 10 unit tests and 2 app tests against pretend services, and a live check with Golem's own code against every real service in the store, without an account.
 - 3.2.0: search bar. Two app tests, one of which compares its list with every settings page.
 - 3.3.0: Google Calendar by API key or secret link. 6 unit tests, 1 app test, and an online check that reads Google's public holiday calendar and sends a wrong key.
+- 3.4.0: plugins as packages in Claude's format. 8 unit tests and 2 more app tests with pretend packages, libraries and services.

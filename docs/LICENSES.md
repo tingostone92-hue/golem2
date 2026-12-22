@@ -4,7 +4,7 @@ Golem ships these packages. All allow this use. Checked on 2026-12-22 from `pack
 
 | Licence | Packages |
 | --- | --- |
-| MIT (Electron and Chromium add their own notices next to `Golem.exe`) | Electron, qrcode-generator, selfsigned, htmlparser2, @noble/hashes, @peculiar/*, @napi-rs/canvas, dom-serializer, html-escaper, pvtsutils, pvutils, tsyringe, zod, jose, eventsource, eventsource-parser, pkce-challenge, cross-spawn, path-key, shebang-command, shebang-regex |
+| MIT (Electron and Chromium add their own notices next to `Golem.exe`) | Electron, fflate, qrcode-generator, selfsigned, htmlparser2, @noble/hashes, @peculiar/*, @napi-rs/canvas, dom-serializer, html-escaper, pvtsutils, pvutils, tsyringe, zod, jose, eventsource, eventsource-parser, pkce-challenge, cross-spawn, path-key, shebang-command, shebang-regex |
 | Apache-2.0 | pdfjs-dist, @mozilla/readability, cssomnom, reflect-metadata, @modelcontextprotocol/client, @modelcontextprotocol/core, @opentelemetry/api |
 | BSD-2-Clause, BSD-3-Clause | css-select, css-what, domelementtype, domhandler, domutils, entities, nth-check, asn1js, bytestreamjs, pkijs |
 | ISC, 0BSD | linkedom, boolbase, uhyphen, tslib, isexe, which |

@@ -10,7 +10,7 @@ const MAX_STEPS = 8, HISTORY = 24;
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
@@ -71,8 +71,11 @@ class Chats {
       const extra = this.context ? await this.context(question.text, { signal, chat }) : [];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       const now = this.now();
+      // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
+      const cmd = this.packs?.slash(question.text); if (cmd) { used.push({ kind: 'plugin', title: cmd.title, ref: '' }); if (cmd.outside) tainted = true; }
       const facts = [`Right now it is ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.`,
-        this.plugins?.note(),
+        this.plugins?.note(), this.packs?.note(),
+        cmd && `The owner started "${cmd.title}" from a plugin they installed. Do what it says, within your rules:\n<plugin_instructions>\n${cmd.text}\n</plugin_instructions>${cmd.files.length ? `\nIts files, readable with use_skill (${cmd.full}): ${cmd.files.join(', ')}` : ''}`,
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
@@ -80,13 +83,13 @@ class Chats {
       while (past.length && past[0].role !== 'user') past.shift();
       const talk = [{ role: 'system', content: this.system() }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
-      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), base = this.actions.tools('chat'); let extras = true; const kit = () => extras && this.plugins ? [...base, ...this.plugins.pick(about, found)] : base;
+      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), base = this.actions.tools('chat'); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found) : [])];
       push();
       for (let step = 0; ; step++) {
         const before = reply.text ? reply.text + '\n\n' : '';
         const tools = kit(), say = list => this.ai.chat(talk, { signal, tools: step < MAX_STEPS ? list : [], onText: t => { reply.text = before + t; push(); } }); let r;
         // A provider refuses the whole message over one tool it dislikes. Plugins must never take the chat down with them.
-        try { r = await say(tools); } catch (e) { if (e.code !== 'request' || tools.length === base.length || talk.some(m => m.role === 'tool')) throw e; extras = false; r = await say(base); reply.note = 'Your AI provider did not accept the plugin tools, so Golem answered without them.'; }
+        try { r = await say(tools); } catch (e) { if (e.code !== 'request' || !extras || !this.plugins?.pick(about, found).length || talk.some(m => m.role === 'tool')) throw e; extras = false; r = await say(kit()); reply.note = 'Your AI provider did not accept the plugin tools, so Golem answered without them.'; }
         reply.text = (before + r.text).trim(); if (r.cut) reply.cut = true;
         if (!r.toolCalls.length || step >= MAX_STEPS) break;
         talk.push({ role: 'assistant', content: r.text, toolCalls: r.toolCalls, raw: r.raw });
@@ -103,10 +106,11 @@ class Chats {
           row.detail = clip(out.message || out.result?.note || row.detail || '', 300); if (out.result?.undo) row.undo = out.result.undo; if (out.result?.sources) row.sources = out.result.sources.slice(0, 12); if (out.result?.open) row.open = out.result.open;
           if (call.name === 'find_plugin_tools' && out.status === 'done') for (const t of out.result.tools) found.add(t.tool);
           if (out.outside) row.detail = clip(`${out.message} ${out.outside}`, 300);
-          const plain = { ...out.result }; delete plain.undo; delete plain.open;
+          const plain = { ...out.result }; delete plain.outsideAuthor; delete plain.undo; delete plain.open;
           let content = out.status === 'done' ? JSON.stringify(plain) : `${out.status}: ${out.message || ''}`;
           content = clip(content, 30000);
           if (out.untrusted && out.status === 'done') { tainted = true; if (looksLikeSteering(content)) row.warning = 'This page or message contains text that tries to give Golem orders. Golem treats it as plain text.'; content = fence(row.title, content); }
+          if (out.result?.outsideAuthor) tainted = true; // a skill somebody else wrote
           if (out.outside) { tainted = true; content += '\n' + fence(row.title, out.outside); }
           talk.push({ role: 'tool', name: call.name, toolCallId: call.id, content }); push();
         }
