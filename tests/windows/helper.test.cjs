@@ -22,7 +22,7 @@ test('GolemControl on Windows', { timeout: 120000 }, async t => {
   await t.test('refuses command lines, odd links, the Windows key and unknown commands', async () => {
     spawn('cmd.exe', ['/c', 'start', 'golemtest', 'cmd.exe', '/k'], { stdio: 'ignore' });
     let con = null; try { const w = await until(async () => (await h.call('windows')).find(x => /^(cmd|conhost|WindowsTerminal|OpenConsole)$/i.test(x.app)), seen); con = w; assert.equal(w.blocked, true); assert.equal(w.title, '(hidden)'); await assert.rejects(h.call('focus', { window: w.id }), /does not control/); if ((await front())?.id === w.id) await assert.rejects(h.call('type', { text: 'dir' }), /does not control/); }
-    finally { if (con) try { execFileSync('taskkill', ['/im', con.app + '.exe', '/f'], { stdio: 'ignore' }); } catch { /* already gone */ } }
+    finally { if (con) try { execFileSync('taskkill', ['/fi', 'WINDOWTITLE eq golemtest*', '/t', '/f'], { stdio: 'ignore' }); } catch { /* already gone */ } }
     for (const url of ['http://example.com', 'file:///c:/windows/system32/cmd.exe', 'ms-settings:', 'https://a:b@example.com']) await assert.rejects(h.call('open_url', { url }), /https/); await assert.rejects(h.call('open_app', { name: 'C:\\Windows\\System32\\cmd.exe' }), /no app/); await assert.rejects(h.call('run', { command: 'cmd' }), /Unknown/);
     const n = (await h.call('windows')).find(x => /^notepad$/i.test(x.app)); await h.call('focus', { window: n.id }); await assert.rejects(h.call('keys', { keys: 'win+r' }), /cannot press/); await h.call('block', { apps: ['notepad', 'Notepad'] }); await assert.rejects(h.call('type', { text: 'x' }), /does not control/); await h.call('block', { apps: [] });
   });
