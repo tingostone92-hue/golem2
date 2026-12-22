@@ -13,10 +13,12 @@
     "test:e2e": "node tests/e2e/run.cjs",
     "dist": "npm run helper && electron-builder --win nsis --publish never",
     "helper": "dotnet build helper/GolemControl.csproj -c Release -o helper/bin",
-    "test:windows": "node --test --test-reporter=spec tests/windows/helper.test.cjs"
+    "test:windows": "node --test --test-reporter=spec tests/windows/helper.test.cjs",
+    "test:installed": "node tests/windows/installed.cjs",
+    "test:live": "node tests/live/web.cjs"
   },
   "devDependencies": {
-    "electron": "^40.10.6",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.63.0"
   },
@@ -65,6 +67,15 @@
         "from": "helper/bin/GolemControl.exe",
         "to": "helper/GolemControl.exe"
       }
-    ]
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
   }
 }

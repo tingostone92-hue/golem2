@@ -13,6 +13,10 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      - name: Get Electron
+        run: node node_modules/electron/install.js
+      - name: Known security problems in what ships
+        run: npm audit --omit=dev
       - name: Build the Windows helper
         run: npm run helper
       - name: Unit tests
@@ -24,3 +28,43 @@ jobs:
         timeout-minutes: 10
         run: npm run test:e2e
         env: { E2E_AT_ONCE: 2 }
+      - name: Live public services (for information, does not fail the check)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm run test:live
+  # Put [installer] in a commit message to build and test the installer, or [release] to publish it too.
+  installer:
+    if: contains(github.event.head_commit.message, '[installer]') || contains(github.event.head_commit.message, '[release]')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Get Electron
+        run: node node_modules/electron/install.js
+      - name: Build the installer
+        run: npm run dist
+      - name: Install, use, kill, upgrade and remove it
+        timeout-minutes: 8
+        run: npm run test:installed
+      - name: Fingerprint
+        shell: bash
+        run: cd dist && sha256sum Golem-Setup-*.exe | tee SHA256.txt && ls -l Golem-Setup-*.exe
+      - uses: actions/upload-artifact@v5
+        with:
+          name: golem-installer
+          path: |
+            dist/Golem-Setup-*.exe
+            dist/SHA256.txt
+          retention-days: 30
+      - name: Publish
+        if: contains(github.event.head_commit.message, '[release]')
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v=$(node -p "require('./package.json').version")
+          gh release create "v$v" dist/Golem-Setup-*.exe dist/SHA256.txt --prerelease --target "$GITHUB_SHA" --title "Golem $v" --notes-file docs/RELEASE_NOTES.md

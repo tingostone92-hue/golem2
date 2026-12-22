@@ -17,7 +17,8 @@ function cleanUrl(raw) {
 }
 // The address is checked at the moment of connecting, so a name cannot switch to a private one in between.
 const lookup = (host, opts, cb) => dns.lookup(host, { ...opts, all: true }, (e, list) => { if (e) { cb(e); return; } const ok = list.filter(a => !isPrivate(a.address)); if (!ok.length) { cb(new WebError('Golem does not open addresses on your own network.', 'private')); return; } if (opts.all) cb(null, ok); else cb(null, ok[0].address, ok[0].family); });
-function get(url, { signal } = {}) {
+function get(url, { signal: stop } = {}) {
+  const signal = stop ? AbortSignal.any([stop, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000); // a site that drips bytes forever is given up on
   return new Promise((resolve, reject) => {
     const req = (url.protocol === 'https:' ? https : http).get(url, { lookup, signal, timeout: 15000, headers: { 'User-Agent': AGENT, Accept: 'text/html,application/xhtml+xml,application/pdf;q=0.9,text/plain;q=0.8', 'Accept-Language': 'en-US,en;q=0.9', 'Accept-Encoding': 'gzip, br, deflate' } }, res => {
       const enc = res.headers['content-encoding'], un = { gzip: zlib.createGunzip, br: zlib.createBrotliDecompress, deflate: zlib.createInflate }[enc]?.(), body = un ? res.pipe(un) : res, parts = []; let n = 0; const fail = e => { req.destroy(); reject(e); };
@@ -26,12 +27,14 @@ function get(url, { signal } = {}) {
     req.on('timeout', () => req.destroy(new WebError('That site did not answer.', 'timeout'))); req.on('error', reject);
   });
 }
+// * stands for anything and a final $ for the end. Plain text steps, so an odd rule cannot make this slow.
+function hits(rule, path) { const end = rule.endsWith('$'), parts = (end ? rule.slice(0, -1) : rule).split('*'); if (!path.startsWith(parts[0])) return false; let at = parts[0].length; const last = end && parts.length > 1 ? parts.pop() : null; for (const p of parts.slice(1)) { const i = path.indexOf(p, at); if (i < 0) return false; at = i + p.length; } return last !== null ? path.length - last.length >= at && path.endsWith(last) : !end || at === path.length; }
 // Longest matching rule wins, as in the robots.txt standard.
 function robotsAllow(text, path) {
   const groups = []; let g = null, open = false;
   for (const line of text.split(/\r?\n/)) { const m = /^\s*(user-agent|allow|disallow)\s*:\s*(.*?)\s*(#.*)?$/i.exec(line); if (!m) continue; const k = m[1].toLowerCase(), v = m[2]; if (k === 'user-agent') { if (!open) groups.push(g = { agents: [], rules: [] }); g.agents.push(v.toLowerCase()); open = true; } else { open = false; if (g && v) g.rules.push([k === 'allow', v]); } }
   const mine = groups.filter(x => x.agents.some(a => a && a !== '*' && 'golemdesktop'.includes(a))), use = mine.length ? mine : groups.filter(x => x.agents.includes('*')); let best = [true, -1];
-  for (const [allow, rule] of use.flatMap(x => x.rules)) { const rx = new RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')); if (rx.test(path) && (rule.length > best[1] || (rule.length === best[1] && allow))) best = [allow, rule.length]; }
+  for (const [allow, rule] of use.flatMap(x => x.rules)) { if (hits(rule, path) && (rule.length > best[1] || (rule.length === best[1] && allow))) best = [allow, rule.length]; }
   return best[0];
 }
 class Web {
