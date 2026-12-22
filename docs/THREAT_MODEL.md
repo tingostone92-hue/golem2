@@ -74,9 +74,19 @@ Found and fixed in this review: Electron 40 was out of support (now 45); switche
 
 Left as it is on purpose: Electron's extra rights for `file://` pages stay on, because without them the storage of Golem 2.2 cannot be read and nothing would move over. Golem itself opens exactly one such page, an empty one, and blocks every other `file://` address.
 
+## Plugins
+
+- A plugin is a service on the internet. Nothing is installed and none of its code runs on the PC. Plugins that would run as a local program are not supported.
+- Only https, never an address on the home network, checked at the moment of connecting. Sign-ins use the owner's browser with PKCE and an address on this PC that works once. Tokens are in the vault.
+- What a plugin sends is outside text: tool descriptions, answers, errors and questions. It is fenced for the AI, and after reading it Golem cannot change anything without a yes. A tool whose description tries to give orders starts switched off.
+- Tools that change something are level 4: they always ask, and that cannot be switched off. In plugins the owner added, reading asks too, until allowed; if such a tool changes later, it asks again.
+- A plugin that asks a question back is shown as an approval. Golem never answers "always", and never fills in a form.
+- Left over: a service can lie about which of its tools only read. Golem believes this only for the checked services in its store. A service also sees what it is asked.
+
 ## Removing access
 
 - Google: Settings, Accounts, Disconnect. Golem also withdraws the access at Google. Check at [myaccount.google.com/connections](https://myaccount.google.com/connections).
+- Plugins: Remove plugin. Golem asks the service to withdraw the access when it offers that. Otherwise remove Golem in that service's settings.
 - Canvas: Disconnect, and reset the calendar feed in Canvas if the link got out.
 - AI and search keys: clear them in Settings and delete them at the provider.
 - Phone: Disconnect. To close the relay too: Settings, Phone, Manage, Remove the relay.

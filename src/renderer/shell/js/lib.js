@@ -27,6 +27,7 @@ export function h(spec, ...args) {
 const ICONS = {
   up: 'M6 15l6-6 6 6',
   phone: 'M7 3h10v18H7zM11 18h2',
+  plugin: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',
   loop: 'M5 11a7 7 0 0112-4l2 2M19 5v4h-4M19 13a7 7 0 01-12 4l-2-2M5 19v-4h4',
   branch: 'M6 4v5a4 4 0 004 4h4a4 4 0 014 4v3M6 9v11M15.5 17.5L18 20l2.5-2.5',
   menu: 'M4 6h16M4 12h16M4 18h16', sidebar: 'M4 5h16v14H4zM9.5 5v14', back: 'M15 5l-7 7 7 7', forward: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16.2 16.2L21 21',

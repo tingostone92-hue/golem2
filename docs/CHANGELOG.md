@@ -1,5 +1,15 @@
 # Change log
 
+## 3.1.0
+
+New
+- Plugins: Golem connects to other services through MCP, the open standard Claude's connectors use. Over 30 services in the store, a search in the public MCP list, and any remote address of your own. You sign in on the service's own page. Each tool can be allowed, ask every time, or off; tools that change something can never be set to "allowed".
+- Google Drive, Docs, Sheets, Slides and Tasks, through Google's own MCP servers.
+- Setting up Google takes one page: it makes the project, switches on what is needed and makes the app details. Each account keeps the details it signed in with, so a second account does not break the first.
+
+Changed
+- When an AI provider refuses a message because of a plugin's tools, Golem answers without them and says so.
+
 ## 3.0.2
 
 New

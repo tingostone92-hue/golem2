@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.0.2.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.1.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -53,18 +53,33 @@ Without an AI, the lists, planner, reminders, Canvas link, inbox, Command Center
 - **Pause Golem** stops all of it at once.
 - The **Activity log** shows what happened, when and why.
 
-## Connect Gmail and Google Calendar
+## Connect Google
 
 You do every sign-in yourself, on Google's own page. Never give Golem, or anyone helping you, your password or a code.
 
-1. Make a Gmail account for Golem, or use one you have. Turn on 2-step verification.
-2. Open the [Google Cloud console](https://console.cloud.google.com/), sign in with that account and make a project. It is free.
-3. Switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).
-4. In [Google Auth Platform](https://console.cloud.google.com/auth/overview) choose **External**, and add every address you want to connect as a **test user**.
-5. Under [Clients](https://console.cloud.google.com/auth/clients) create one of the type **Desktop app** and download its JSON file.
-6. In Golem open **Settings, Accounts**, choose that file, then **Connect** and tick what Golem may do.
+1. In Golem open **Plugins** and press **Connect** at Google Calendar, Gmail or Google Drive.
+2. The first time, Golem shows **Set up Google once**. Press **Open the page** and sign in there with the Google account you want Golem to use.
+3. Follow that page. It makes a free project, switches on what Golem needs and makes a "client" of the type **Desktop app**. Call it Golem.
+4. Copy the **Client ID** and the **Client secret** into the two boxes in Golem and press **Save**.
+5. Tick what Golem may see, press **Open Google**, and allow it in your browser.
 
-Good to know: Google shows "Google hasn't verified this app", because it is your own app. While the project is in testing, Google ends the sign-in after 7 days and you press **Connect again**. Google has no permission for drafts alone: "Save drafts" also allows sending, so Golem adds its own rule and asks every time. A school or work account can be blocked by the people who run it.
+Good to know: the details work for the account that made them. For a second account, such as a mailbox of Golem's own, go to **Settings, Accounts**, press **Replace** and repeat the steps signed in to that account. The first one keeps working. A school account may not allow this; the school decides. If Google's one-page setup does not open for you, the longer way still works: make a project in the [Google Cloud console](https://console.cloud.google.com/), switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), choose **External** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) and add your address as a test user, then make a **Desktop app** client under [Clients](https://console.cloud.google.com/auth/clients). Made that way, Google ends each sign-in after 7 days.
+
+Google has no permission for drafts alone: "Save drafts" also covers sending, but Golem asks you every time before anything is sent.
+
+## Plugins
+
+Plugins let Golem use your other apps directly. They work like the connectors in Claude, but Claude's own sign-ins cannot be copied, so you sign in once per app in Golem.
+
+1. Open **Plugins**, find the app and press **Connect**.
+2. Your browser opens that app's own page. Sign in and allow Golem.
+3. Ask in a chat, for example "What is on my Notion list?"
+
+- Tools that only read are allowed. Tools that change something ask you every time, and you see exactly what will happen. Open a plugin to change this for each tool, pause it or remove it.
+- **Public list** searches everything anyone has published. **Add by address** takes any remote MCP address. Nobody has checked those, so every tool asks first.
+- GitHub needs a key you make there. Golem links to the page. Never paste a key in a chat.
+- What a plugin answers is read by your AI provider, like the rest of the chat.
+- Slack, Zoom, Dropbox, Box, Figma, Gamma, Calendly and Asana only let in apps they have approved, so Golem cannot connect to them.
 
 ## Connect Canvas
 
@@ -112,7 +127,7 @@ It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on 
 | What you see | What to do |
 | --- | --- |
 | "Golem cannot unlock its data" | Your Windows account changed. Choose "Put it aside and start fresh", then restore an exported backup. Nothing is deleted. |
-| A Google account says "Sign in again" | Normal every 7 days in testing. Press **Connect again**. |
+| A Google account or plugin says "Sign in again" | Press it and sign in. If Google does this every week, press **Replace** under Google app details in Settings, Accounts and make new ones. |
 | The phone says it is not connected | Check that the PC is awake and Golem is open. |
 | You want Golem 2.2 back | See [CHANGELOG.md](CHANGELOG.md#going-back). |
 | You want Golem gone | Windows Settings, Apps, Golem, Uninstall. Your data stays in `%APPDATA%\golem-desktop`. Delete that folder to remove it too. |

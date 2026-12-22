@@ -47,7 +47,7 @@ class Plugins {
   words(row, e) {
     const raw = clip(String(e?.message || ''), 200), http = e?.status || e?.data?.status;
     if (e?.code === 'reconnect' || e?.code === 'signin') return e.message; if (e?.code === 'denied' || e?.code === 'timeout' && e.transport === undefined) return e.message;
-    if (UnauthorizedError.isInstance(e) || http === 401) return row.sign === 'google' ? 'Google did not accept Golem\'s app details. Make them again with the one-page setup in Settings, Accounts.' : row.sign === 'key' ? `${row.name} did not accept that key.` : `Sign in to ${row.name} again.`;
+    if (UnauthorizedError.isInstance(e) || http === 401 || (row.sign === 'key' && /authori[sz]ation|credential/i.test(raw))) return row.sign === 'google' ? 'Google did not accept Golem\'s app details. Make them again with the one-page setup in Settings, Accounts.' : row.sign === 'key' ? `${row.name} did not accept that key.` : `Sign in to ${row.name} again.`;
     if (/registration|register|client id metadata/i.test(raw)) return `${row.name} does not let a new app connect by itself, so Golem cannot use it.`; if (http === 403) return `${row.name} says this account may not do that.`; if (http === 429) return `${row.name} says it is too busy. Try again later.`;
     if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|fetch failed|EAI_AGAIN/.test(raw + e?.cause?.code)) return `${row.name} could not be reached.`; return `${row.name} did not answer the way Golem expected.`;
   }
