@@ -9,7 +9,7 @@ export function setupView(done) {
   const draw = () => fill(root, h('div.setup-box', h('div.dots', steps.map((_, i) => h('i', { class: i === step ? 'on' : '' }))), steps[step]()));
   function hello() {
     const nick = h('input.input', { value: state.prefs.nick, maxLength: 40 });
-    return h('div', h('div.ball'), h('h1', 'Welcome to Golem 3'), found ? h('p', `Your Golem 2.2 data is here: ${state.meta.migrated22.memories} memories, ${state.meta.migrated22.chats} chats and all your lists. It is now encrypted.`) : h('p.muted', 'Everything you add stays on this PC, encrypted.'),
+    return h('div', h('span.mark', icon('orb', 40)), h('h1', 'Welcome to Golem'), found ? h('p', `Your Golem 2.2 data is here: ${state.meta.migrated22.memories} memories, ${state.meta.migrated22.chats} chats and all your lists. It is now encrypted.`) : h('p.muted', 'Everything you add stays on this PC, encrypted.'),
       state.meta.importError && h('p.badtext', 'Moving the 2.2 data did not work: ' + state.meta.importError + ' Nothing was removed.'), h('label.field', 'What should Golem call you?', nick), h('button.btn.primary', { onclick: run(async () => { if (nick.value.trim()) state.prefs = await call('prefs:set', { nick: nick.value.trim() }); next(); }) }, 'Continue'));
   }
   function brain() {
@@ -19,7 +19,7 @@ export function setupView(done) {
     return h('div', h('h1', 'Choose Golem\'s brain'), h('p.muted', 'Golem needs an AI to chat. The rest of the app works without one, so you can also skip this.'), h('div.cards', cards), more, h('div.row', h('button.btn.primary', { onclick: run(async () => { if (key.value.trim()) state.ai = await call('ai:key', { provider, key: key.value }); emit('ai', state.ai); next(); }) }, 'Continue'), h('button.btn', { onclick: next }, 'Skip for now')));
   }
   function trust() {
-    const pick = level => run(async () => { if (level !== 1) state.permissions = await call('permissions:level', { scope: 'golem', level }); toast('You can change this in Settings, Permissions.'); next(); });
+    const pick = level => run(async () => { if (level !== 1) state.permissions = await call('permissions:level', { scope: 'golem', level }); toast('You can change this in Systems, Permissions.'); next(); });
     return h('div', h('h1', 'How much may Golem do alone?'), h('p.muted', 'This is about Golem\'s own lists: tasks, reminders, training log. Email, files, your computer and anything that leaves this PC stay on "ask first".'),
       h('div.cards.two', h('button.card.pick', { onclick: pick(1) }, icon('shield', 22), h('b', 'Ask me first'), h('p.muted.small', 'Golem shows each change and waits for your OK.')), h('button.card.pick', { onclick: pick(3) }, icon('automations', 22), h('b', 'Change my lists right away'), h('p.muted.small', 'Faster. Every change has an Undo button in Activity.'))));
   }

@@ -10,11 +10,12 @@ const MAX_STEPS = 8, HISTORY = 24;
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
-  list() { return this.index().sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
+  // Chats a project started by itself are listed with that project, not here.
+  list({ all = false } = {}) { return this.index().filter(c => all || !c.project).sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
   get(id) { const c = this.secret.get(id) || this.store.get('chat-' + id); if (!c) throw new Error('That chat no longer exists.'); return { ...structuredClone(c), running: this.live.has(id), ...(this.live.get(id)?.partial ? { partial: structuredClone(this.live.get(id).partial) } : {}) }; }
   clean(id) { const c = this.get(id); delete c.running; delete c.partial; return c; }
   put(chat) {
@@ -22,7 +23,7 @@ class Chats {
     this.store.set('chat-' + chat.id, chat);
     this.store.update('chats', [], rows => { const i = rows.findIndex(c => c.id === chat.id), { messages, ...row } = chat; row.count = messages.length; if (i < 0) rows.push(row); else rows[i] = row; });
   }
-  create({ title = 'New chat', isPrivate = false } = {}) { const t = nowIso(); return { id: newId('c'), title, created: t, updated: t, pinned: false, private: isPrivate, messages: [] }; }
+  create({ title = 'New chat', isPrivate = false, agent = '', project = '' } = {}) { const t = nowIso(); return { id: newId('c'), title, created: t, updated: t, pinned: false, private: isPrivate, ...(agent ? { agent } : {}), ...(project ? { project } : {}), messages: [] }; }
   rename(id, title) { const c = this.clean(id); c.title = clip(title.trim() || 'Chat', 80); this.put(c); this.emit({ type: 'list' }); }
   pin(id, pinned) { const c = this.clean(id); c.pinned = !!pinned; this.put(c); this.emit({ type: 'list' }); }
   remove(id) { this.stop(id); this.secret.delete(id); if (this.store.has('chat-' + id)) { this.store.delete('chat-' + id); this.store.update('chats', [], rows => rows.filter(c => c.id !== id)); this.audit.add({ actor: 'owner', action: 'Chat deleted' }); } this.emit({ type: 'list' }); }
@@ -37,16 +38,17 @@ class Chats {
   stop(id) { const run = this.live.get(id); if (run) run.abort(Object.assign(new Error('Stopped.'), { name: 'AbortError' })); return !!run; }
   stopAll() { for (const id of this.live.keys()) this.stop(id); }
   // Starts a reply and returns the chat at once; progress arrives as events.
-  send({ chatId, text, images = [], isPrivate = false }) {
+  // agent: who answers. material: earlier results a project hands over, always treated as outside text.
+  send({ chatId, text, images = [], isPrivate = false, agent = '', project = '', title = '', material = [] }) {
     text = String(text || '').trim(); if (!text && !images.length) throw new Error('Write a message first.');
-    const chat = chatId ? this.clean(chatId) : this.create({ title: clip(text.replace(/\s+/g, ' ') || 'Picture', 48), isPrivate });
+    const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project });
     if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.');
     const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}) };
     chat.messages.push(mine); chat.updated = mine.t; this.put(chat);
     const suggestions = [];
-    if (!chat.private) for (const note of noticeFacts(text)) { const s = this.memory.suggest(note, { ref: chat.id }); if (s) suggestions.push(s.text); }
+    if (!chat.private && !chat.project) for (const note of noticeFacts(text)) { const s = this.memory.suggest(note, { ref: chat.id }); if (s) suggestions.push(s.text); }
     const ctl = new AbortController(); this.live.set(chat.id, ctl);
-    const done = this.answer(chat, ctl.signal, suggestions).finally(() => { this.live.delete(chat.id); this.emit({ type: 'end', chatId: chat.id }); });
+    const done = this.answer(chat, ctl.signal, suggestions, material).finally(() => { this.live.delete(chat.id); this.emit({ type: 'end', chatId: chat.id }); });
     return { chat: { ...structuredClone(chat), running: true }, done };
   }
   retry(id) {
@@ -55,11 +57,11 @@ class Chats {
     const last = chat.messages.pop(); if (!last) throw new Error('There is nothing to try again.');
     this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [] });
   }
-  system() {
+  system(agent) {
     const prefs = this.prefs(), rules = this.memory.list({ kind: 'system' }).slice(0, 40).map(m => '- ' + m.text).join('\n');
-    return [POLICY, persona(prefs), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
+    return [POLICY, persona(prefs), agent && this.team?.brief(agent), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
   }
-  async answer(chat, signal, suggestions) {
+  async answer(chat, signal, suggestions, material = []) {
     const question = chat.messages.at(-1), used = [], steps = [];
     const reply = { id: newId('g'), role: 'assistant', text: '', t: nowIso(), steps, used };
     const run = this.live.get(chat.id), push = () => { run.partial = reply; this.emit({ type: 'delta', chatId: chat.id, message: { ...reply } }); };
@@ -68,7 +70,7 @@ class Chats {
       verifyPolicy();
       const notes = this.memory.recall(question.text, 8);
       for (const m of notes) used.push({ kind: 'memory', title: m.text, ref: m.id });
-      const extra = this.context ? await this.context(question.text, { signal, chat }) : [];
+      const extra = [...(this.context ? await this.context(question.text, { signal, chat }) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true }))];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       const now = this.now();
       // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
@@ -81,9 +83,9 @@ class Chats {
       if (extra.some(x => x.untrusted)) tainted = true;
       const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
-      const talk = [{ role: 'system', content: this.system() }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
+      const talk = [{ role: 'system', content: this.system(chat.agent) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
-      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), base = this.actions.tools('chat'); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found) : [])];
+      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), may = this.team?.allows(chat) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
       push();
       for (let step = 0; ; step++) {
         const before = reply.text ? reply.text + '\n\n' : '';
@@ -99,6 +101,7 @@ class Chats {
           const row = { id: newId('s'), action: call.name, title: spec?.title || call.name, status: 'running', detail: '' }; steps.push(row); push();
           let out;
           try {
+            if (spec && !may(call.name)) throw new Error('This agent may not use that tool.');
             if (spec && !(spec.use || ['chat']).some(u => u === 'chat' || u === 'plugin')) throw new Error('That action is not available in chat.');
             out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
           } catch (e) { if (signal.aborted) throw e; out = { status: 'failed', message: e.message }; }

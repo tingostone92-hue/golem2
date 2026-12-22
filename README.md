@@ -21,6 +21,6 @@ npm run dist       # Windows installer in dist/ (needs Windows and .NET)
 npm run test:live  # tries the real public services; needs the internet
 ```
 
-`src/main` holds all logic and data access. `src/renderer/shell` is the window. `src/renderer/legacy` holds the tabs that came from Golem 2 and runs in a frame without its own access to anything. `src/shared` is used by both sides.
+`src/main` holds all logic and data access. `src/renderer/shell` is the window. `src/shared` is used by both sides.
 
 Rules: never commit keys, tokens, PINs or personal data. The model can only act through registered actions (`src/main/core/actions.cjs`), and every action goes through `permissions.cjs`.

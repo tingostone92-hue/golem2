@@ -1,12 +1,12 @@
-## New in 3.4
-- **Plugins work like in Claude now.** A plugin is one file with skills, commands and connections. Install it, sign in, done.
-- **Upload plugin:** open a plugin or skill made for Claude. You see what is inside before anything is installed.
-- **Create plugin:** say what it should do and Golem writes it, or write it yourself. Save it as a file to share or keep.
-- **Discover:** connect an app with one press, or open Claude's public plugin libraries.
-- **Type / in a chat** to start a skill or command. Golem also uses a skill by itself when it fits.
-- **Google Calendar through Zapier:** a way with sign-ins only. Your events then pass through Zapier.
-- What you had connected is still there.
+## New in 4.0
+- **A new Golem.** Four sections on the left: Chats, Systems, Modules and Email. Claude's look, with your starry sky behind it.
+- **Chats** opens on your inbox: new email from every account and Golem's updates. **Compose** writes to one agent or gives your team a project. **New chat** is next to it, your previous chats are below.
+- **Systems** has every setting in four groups. Your keys, sign-ins and plugins are together.
+- **Usage** shows Gemini for Golem, Gemini for Crew, Tavily and Steel.
+- **Modules:** School, Grades, Planner, Projects, Automations, Knowledge. Projects shows what your agent team is doing now.
+- **Email** is your real email for all your accounts: read, search, write, star, archive.
+- The old Golem screens are gone. Their data was not deleted. Research, Computer and Recruiting are in the search bar.
 
-Parts of a plugin that run programs on your PC do not work in Golem, on purpose.
+To star and archive in an account you connected before, open Systems, Accounts and allow "Labels and read marks".
 
-Installing by hand: run `Golem-Setup-3.4.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-4.0.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.

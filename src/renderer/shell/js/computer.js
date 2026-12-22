@@ -5,7 +5,7 @@ import { addSection } from './settings.js';
 import { approvalCard } from './chat.js';
 import { micButton } from './voice.js';
 let data = null; on('computer', d => { data = { ...d, suggested: d.suggested || data?.suggested || '' }; emit('computer-view'); });
-const WORDS = { idle: ['Ready for a task', ''], planning: ['Making a plan', 'gold'], clarify: ['Has a question', 'warn'], approve: ['Check the plan', 'gold'], working: ['Working', 'gold'], checking: ['Checking the result', 'gold'], waiting: ['Needs your OK', 'warn'], question: ['Has a question', 'warn'], paused: ['Paused, you have control', 'warn'], ended: ['Not running', ''] };
+const WORDS = { idle: ['Ready for a task', ''], planning: ['Making a plan', 'accent'], clarify: ['Has a question', 'warn'], approve: ['Check the plan', 'accent'], working: ['Working', 'accent'], checking: ['Checking the result', 'accent'], waiting: ['Needs your OK', 'warn'], question: ['Has a question', 'warn'], paused: ['Paused, you have control', 'warn'], ended: ['Not running', ''] };
 const live = () => data?.session && data.session.state !== 'ended';
 
 const begin = run(async () => {
@@ -49,9 +49,9 @@ export function computerView(root) {
   call('computer:screens').then(l => { screens = l; if (!live()) draw(); }).catch(() => {}); sc.on('computer-view', draw); sc.on('approvals', draw); sc.on('ai', draw); call('computer:state').then(d => { data = d; draw(); }).catch(e => toast(e.message, { bad: true })); return () => sc.end();
 }
 export function installComputer(addView) {
-  addView('computer', { label: 'Computer', icon: 'computer', view: computerView, after: 'research' });
+  addView('computer', computerView);
   // Visible everywhere in the window while a session is on
-  const sign = () => { const at = document.querySelector('#top .extra'); if (!at) return; at.querySelector('.pc-on')?.remove(); if (live()) at.append(h('button.badge.gold.pc-on', { onclick: () => nav.go('computer') }, icon('eye', 14), 'Golem can see this computer')); }; on('top-ready', sign); on('computer-view', sign);
+  const sign = () => { const at = document.querySelector('#top .extra'); if (!at) return; at.querySelector('.pc-on')?.remove(); if (live()) at.append(h('button.badge.accent.pc-on', { onclick: () => nav.go('computer') }, icon('eye', 14), 'Golem can see this computer')); }; on('top-ready', sign); on('computer-view', sign);
   addSection('computer', 'Computer control', 'computer', root => Promise.all([call('computer:state'), call('computer:screens')]).then(([d, screens]) => {
     data = d; const c = d.config, set = run(async p => { data.config = await call('computer:config', p); }), apps = h('input.input', { value: c.blocked.join(', '), placeholder: 'For example: Discord, Steam', onchange: e => set({ blocked: e.target.value.split(',').map(x => x.trim().replace(/\.exe$/i, '')).filter(Boolean) }) });
     root.append(h('section.group', h('h2', 'How Golem works on this PC'), row('Speed', 'Slow gives you more time to see each step coming', select(c.speed, [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], v => set({ speed: v }), 'Speed')), row('How often it asks', 'Sending, buying, deleting and submitting always ask', select(c.asks, [['plan', 'Once, for the whole plan'], ['step', 'Before every step']], v => set({ asks: v }), 'Asking')), row('Display', 'Golem only looks at one display at a time', displayPick(screens)), row('Most steps in one task', '', select(String(c.maxSteps), [['20', '20'], ['40', '40'], ['80', '80']], v => set({ maxSteps: +v }), 'Steps')), row('Longest task', '', select(String(c.maxMinutes), [['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes']], v => set({ maxMinutes: +v }), 'Time')), row('Apps Golem must not touch', 'Added to the built-in list: command lines, system tools, security settings and password managers', apps)));

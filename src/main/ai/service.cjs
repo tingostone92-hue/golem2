@@ -4,7 +4,7 @@ const { SPECS, ProviderError, chat, models, resolve } = require('./providers.cjs
 const { newId } = require('../core/util.cjs');
 
 class AI {
-  constructor({ store, vault, audit, fetcher }) { this.store = store; this.vault = vault; this.audit = audit; this.fetcher = fetcher || ((...a) => fetch(...a)); this.running = new Map(); }
+  constructor({ store, vault, audit, fetcher }) { this.store = store; this.vault = vault; this.audit = audit; this.fetcher = fetcher || ((...a) => fetch(...a)); this.running = new Map(); this.used = null; }
   settings() { const v = this.store.get('ai', {}); return { provider: SPECS[v.provider] ? v.provider : '', model: v.model || '', base: v.base || '', privateMode: !!v.privateMode }; }
   describe() {
     const st = this.settings();
@@ -29,12 +29,13 @@ class AI {
   }
   models(signal) { return models(this.config(), signal || AbortSignal.timeout(15000), this.fetcher); }
   async chat(messages, { signal, onText, timeout = 180000, ...options } = {}) {
-    if (this.settings().privateMode && !this.isLocal()) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Settings or switch to Ollama.', 'private');
+    if (this.settings().privateMode && !this.isLocal()) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Systems or switch to Ollama.', 'private');
     const id = newId('r'), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(new ProviderError('The AI took too long to answer.', 'timeout')), timeout);
     const stop = () => ctl.abort(signal.reason); if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     this.running.set(id, ctl);
-    try { return await chat(this.config(), messages, { ...options, signal: ctl.signal, onText, fetcher: this.fetcher }); }
-    catch (e) { if (ctl.signal.aborted) throw ctl.signal.reason instanceof Error ? ctl.signal.reason : Object.assign(new Error('Stopped.'), { name: 'AbortError' }); throw e; }
+    const config = this.config();
+    try { const r = await chat(config, messages, { ...options, signal: ctl.signal, onText, fetcher: this.fetcher }); this.used?.(config.provider, r.usage); return r; }
+    catch (e) { if (e.code === 'limit') this.used?.(config.provider, { limited: true }); if (ctl.signal.aborted) throw ctl.signal.reason instanceof Error ? ctl.signal.reason : Object.assign(new Error('Stopped.'), { name: 'AbortError' }); throw e; }
     finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); this.running.delete(id); }
   }
   // One request that must come back as JSON. Retries once when the reply cannot be read.

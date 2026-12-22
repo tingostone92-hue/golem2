@@ -17,7 +17,7 @@ class ProviderError extends Error { constructor(message, code) { super(message);
 const isLoopback = h => /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/.test(h);
 function resolve(config = {}) {
   const spec = SPECS[config.provider];
-  if (!spec) throw new ProviderError('Choose an AI provider in Settings first.', 'no-provider');
+  if (!spec) throw new ProviderError('Choose an AI provider in Systems first.', 'no-provider');
   let base = spec.base;
   if (config.provider === 'custom' || (config.provider === 'ollama' && config.base)) {
     let url; try { url = new URL(config.base); } catch { throw new ProviderError('Enter a valid API address.', 'config'); }
@@ -27,7 +27,7 @@ function resolve(config = {}) {
     base = url.href;
   }
   const key = String(config.key || '');
-  if (spec.needsKey && !key) throw new ProviderError(`Add your ${spec.label} API key in Settings.`, 'no-key');
+  if (spec.needsKey && !key) throw new ProviderError(`Add your ${spec.label} API key in Systems.`, 'no-key');
   const headers = { 'Content-Type': 'application/json' };
   if (key && spec.kind === 'compatible') headers.Authorization = 'Bearer ' + key;
   if (spec.kind === 'anthropic') { headers['x-api-key'] = key; headers['anthropic-version'] = '2023-06-01'; }
@@ -39,8 +39,8 @@ async function checked(response, label) {
   let detail = '';
   try { const t = await response.text(); detail = JSON.parse(t)?.error?.message || ''; } catch { /* body is optional */ }
   const s = response.status, more = detail ? ` (${detail.slice(0, 200)})` : '';
-  if (s === 401 || s === 403 || (s === 400 && /api key/i.test(detail))) throw new ProviderError(`${label} refused the key. Check it in Settings.${more}`, 'auth');
-  if (s === 404) throw new ProviderError(`${label} does not know that model. Pick another one in Settings.${more}`, 'model');
+  if (s === 401 || s === 403 || (s === 400 && /api key/i.test(detail))) throw new ProviderError(`${label} refused the key. Check it in Systems.${more}`, 'auth');
+  if (s === 404) throw new ProviderError(`${label} does not know that model. Pick another one in Systems.${more}`, 'model');
   if (s === 429) throw new ProviderError(`${label} says you have hit its limit. Wait a bit and try again.${more}`, 'limit');
   if (s >= 500) throw new ProviderError(`${label} is having problems right now (error ${s}). Try again shortly.`, 'down');
   throw new ProviderError(`${label} could not handle that request (error ${s}).${more}`, 'request');
@@ -70,7 +70,7 @@ const plainSchema = v => Array.isArray(v) ? v.map(plainSchema) : v && typeof v =
 
 function bodyFor(p, config, messages, options = {}) {
   const model = String(config.model || p.model || '').trim();
-  if (!model) throw new ProviderError('Choose a model in Settings first.', 'config');
+  if (!model) throw new ProviderError('Choose a model in Systems first.', 'config');
   const system = messages.filter(m => m.role === 'system').map(text).join('\n\n'), rest = messages.filter(m => m.role !== 'system');
   if (!rest.length) throw new ProviderError('There is no message to send.', 'request');
   const tools = options.tools?.length ? options.tools : null;
@@ -144,11 +144,12 @@ const safeArgs = v => { if (v && typeof v === 'object') return v; try { const o 
 async function chat(config, messages, { signal, onText, fetcher = fetch, ...options } = {}) {
   const p = resolve(config), req = bodyFor(p, config, messages, options);
   const response = await call(p, req.path, { method: 'POST', body: JSON.stringify(req.body), signal }, fetcher);
-  let out = '', finish = ''; const calls = new Map(), parts = [], sources = [];
+  let out = '', finish = ''; const usage = { input: 0, output: 0 }; const calls = new Map(), parts = [], sources = [];
   const say = t => { if (t) { out += t; onText?.(out); } };
   for await (const x of records(response, req.format)) {
     if (x.error) throw new ProviderError(`${p.label} reported an error${x.error.message ? ': ' + String(x.error.message).slice(0, 200) : '.'}`, 'stream');
     if (p.kind === 'gemini') {
+      if (x.usageMetadata) { usage.input = x.usageMetadata.promptTokenCount || 0; usage.output = (x.usageMetadata.candidatesTokenCount || 0) + (x.usageMetadata.thoughtsTokenCount || 0); }
       if (x.promptFeedback?.blockReason) throw new ProviderError('Gemini declined to answer that.', 'blocked');
       const c = x.candidates?.[0]; if (c?.finishReason) finish = c.finishReason;
       for (const part of c?.content?.parts || []) {
@@ -160,6 +161,7 @@ async function chat(config, messages, { signal, onText, fetcher = fetch, ...opti
       }
       for (const g of c?.groundingMetadata?.groundingChunks || []) if (g.web?.uri) sources.push({ url: g.web.uri, title: g.web.title || '' });
     } else if (p.kind === 'anthropic') {
+      const u = x.message?.usage || x.usage; if (u) { if (u.input_tokens !== undefined) usage.input = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); usage.output = u.output_tokens || usage.output; }
       // Blocks are kept whole: thinking blocks must go back unchanged while a tool loop runs.
       if (x.type === 'content_block_start') { parts[x.index] = { ...x.content_block }; if (x.content_block?.type === 'tool_use') calls.set(x.index, { id: x.content_block.id, name: x.content_block.name, args: '' }); }
       const block = parts[x.index];
@@ -170,10 +172,11 @@ async function chat(config, messages, { signal, onText, fetcher = fetch, ...opti
       if (x.delta?.type === 'input_json_delta' && calls.has(x.index)) calls.get(x.index).args += x.delta.partial_json;
       if (x.delta?.stop_reason) finish = x.delta.stop_reason;
     } else if (p.kind === 'ollama') {
-      say(x.message?.content);
+      say(x.message?.content); if (x.done) { usage.input = x.prompt_eval_count || 0; usage.output = x.eval_count || 0; }
       for (const t of x.message?.tool_calls || []) calls.set(calls.size, { id: `local-${calls.size + 1}`, name: t.function?.name, args: t.function?.arguments || {} });
       if (x.done_reason) finish = x.done_reason;
     } else {
+      if (x.usage) { usage.input = x.usage.prompt_tokens || 0; usage.output = x.usage.completion_tokens || 0; }
       const c = x.choices?.[0]; say(c?.delta?.content); if (c?.finish_reason) finish = c.finish_reason;
       for (const t of c?.delta?.tool_calls || []) {
         const i = t.index ?? calls.size, cur = calls.get(i) || { id: '', name: '', args: '' };
@@ -188,6 +191,6 @@ async function chat(config, messages, { signal, onText, fetcher = fetch, ...opti
   }
   const toolCalls = [...calls.values()].filter(c => c.name).map((c, i) => ({ id: c.id || `local-${i + 1}`, name: c.name, args: safeArgs(c.args) }));
   if (!out && !toolCalls.length) throw new ProviderError(/safety|blocked|prohibited/i.test(finish) ? `${p.label} declined to answer that.` : `${p.label} sent an empty reply. Try again.`, 'empty');
-  return { text: out, toolCalls, raw: p.kind === 'gemini' || p.kind === 'anthropic' ? { kind: p.kind, parts: parts.filter(b => b && (b.type !== 'text' || b.text)) } : null, sources, cut: /max|length/i.test(finish) };
+  return { text: out, toolCalls, raw: p.kind === 'gemini' || p.kind === 'anthropic' ? { kind: p.kind, parts: parts.filter(b => b && (b.type !== 'text' || b.text)) } : null, sources, usage, cut: /max|length/i.test(finish) };
 }
 module.exports = { SPECS, ProviderError, resolve, models, bodyFor, chat, records, isLoopback };

@@ -2,7 +2,7 @@
 // One search over everything the owner keeps in Golem, plus how items relate, duplicates and things that may be out of date.
 const { Index, plain, similarity, snippet, tokens } = require('./search.cjs'), { clip } = require('../core/util.cjs');
 const words = o => Object.entries(o).filter(([k, v]) => typeof v === 'string' && v && !/^(none|normal|todo|done)$/.test(v) && !/^\d{4}-\d\d-\d\d/.test(v) && !/^(id|url|key|tz|kind|created|updated|status|link|src)$/i.test(k)).map(([, v]) => v).join(' · ');
-const LISTS = { plan: ['task', 'tab/planner'], assign: ['school', 'tab/school'], tourn: ['lacrosse', 'tab/lacrosse'], logs: ['training', 'tab/lacrosse'], colleges: ['recruiting', 'recruiting'], highs: ['highlight', 'tab/recruiting'], awards: ['highlight', 'tab/recruiting'], wbaTasks: ['project', 'tab/wba'], wbaIdeas: ['project', 'tab/wba'], recipes: ['food', 'tab/baking'], cars: ['cars', 'tab/cars'] };
+const LISTS = { plan: ['task', 'planner'], assign: ['school', 'school'], tourn: ['lacrosse', ''], logs: ['training', ''], colleges: ['recruiting', 'recruiting'], highs: ['highlight', ''], awards: ['highlight', ''], wbaTasks: ['project', ''], wbaIdeas: ['project', ''], recipes: ['food', ''], cars: ['cars', ''] };
 class Hub {
   constructor({ store, memory, chats, library, records }) { Object.assign(this, { store, memory, chats, library, records }); this.sources = []; this.index = null; store.on('change', n => { if (/^(memory|chats|chat-|library|doc-|app|ext|hub|college|mail-)/.test(n)) this.index = null; }); }
   settings() { return { chats: true, useInChat: true, ...this.store.get('hub', {}) }; }

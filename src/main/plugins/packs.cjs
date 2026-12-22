@@ -30,7 +30,7 @@ class Packs {
   services(id) { const p = this.get(id); return p.servers.map(s => this.service({ ...s, labels: Object.fromEntries(p.config.map(c => [c.id, c.label])) })); }
   wanted(conn) { return this.rows().some(r => r.on && this.services(r.id).some(s => s.conn === conn)); }
   async connect({ id, key, values = {}, secret = '' }) {
-    const s = this.get(id).servers.find(x => x.key === key); if (!s) throw new Error('That plugin does not have this connection.'); const v = this.service(s); if (v.builtin) throw new Error('Connect it under Settings, Accounts.'); if (v.state === 'closed') throw new Error('Only Claude itself may use this address.');
+    const s = this.get(id).servers.find(x => x.key === key); if (!s) throw new Error('That plugin does not have this connection.'); const v = this.service(s); if (v.builtin) throw new Error('Connect it under Systems, Accounts.'); if (v.state === 'closed') throw new Error('Only Claude itself may use this address.');
     if (v.known) return this.links.connect({ id: v.known, key: secret }); if (v.conn) return this.links.connect({ id: v.conn, values }); return this.links.connect({ url: s.url, name: v.name, headers: s.headers, values });
   }
 

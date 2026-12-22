@@ -1,4 +1,4 @@
-// One search for everything: settings, tools, plugins, tabs, chats and Windows' own settings. Used by the bar at the top,
+// One search for everything: settings, tools, plugins, pages, chats and Windows' own settings. Used by the bar at the top,
 // the Search page and the box inside Settings.
 import { h, fill, icon, call, run, dialog, toast, ago, $ } from './lib.js';
 import { state, nav } from './state.js';
@@ -6,7 +6,7 @@ import { SECTIONS } from './settings.js';
 import { SETTINGS } from './settings-list.js';
 const FILLER = new Set('a an the my me i to of for on off in is do how where what can change turn switch set find open show go want'.split(' ')), LEVEL = ['Only looks', 'Only looks', 'Prepares things for you to check', 'Asks first, unless you allow it in Permissions', 'Always asks first'];
 const split = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/wi-fi/g, 'wifi').replace(/colour/g, 'color').split(/[^a-z0-9]+/).filter(Boolean);
-const TAB_WORDS = { inbox: 'email mail gmail', planner: 'calendar tasks schedule', command: 'dashboard today', automations: 'workflows', computer: 'mouse control', knowledge: 'memory notes documents files', school: 'homework assignments canvas', awards: 'awards clips photos', chat: 'new chat', workspace: 'files' };
+const TAB_WORDS = { inbox: 'email mail notifications updates', planner: 'calendar tasks schedule', automations: 'workflows', computer: 'mouse control', knowledge: 'memory notes documents files', school: 'homework assignments canvas', chat: 'new chat', projects: 'agents team tasks', email: 'mail gmail accounts', team: 'orchestrator agents researcher writer' };
 let tabs = () => []; export const tabsFrom = fn => { tabs = fn; };
 
 // Opens a settings page and points at one line of it.
@@ -26,14 +26,14 @@ export async function collect({ settingsOnly = false } = {}) {
   for (const [id, label, ic] of SECTIONS) add('Settings page', label, ic, () => nav.go('settings/' + id), 'system settings');
   for (const [id, label, words] of SETTINGS) add('Setting', label, name[id]?.[2] || 'settings', () => showSetting(id, label), `${words} ${name[id]?.[1]} system settings`, id === 'permissions' && label !== 'Pause Golem' ? 'How much Golem may do by itself' : name[id]?.[1], id === 'permissions' ? 'permission ' + label : label);
   for (const w of t.windows) add('Windows setting', w.label, 'computer', run(async () => { await call('windows:open', { id: w.id }); toast('Opening Windows Settings.'); }), w.words + ' windows system settings pc', 'Opens Windows Settings'); if (settingsOnly) return out;
-  for (const x of tabs()) add('Tab', x[1], x[2], () => nav.go(x[3]), 'page ' + (TAB_WORDS[x[0]] || ''));
+  for (const x of tabs()) add('Page', x[1], x[2], () => nav.go(x[3]), 'page ' + (TAB_WORDS[x[0]] || ''));
   for (const x of t.tools) add('Tool', x.title, 'orb', () => showTool(x), 'tools ' + scopes[x.scope], forYou(x.about));
   for (const x of p.packs) { const go = () => nav.go('plugins/' + x.id); add('Plugin', x.title, 'plugin', go, 'plugins tools installed', x.about); for (const k of [...x.skills, ...x.commands]) add('Skill', `${x.title}: ${k.title}`, 'plugin', () => nav.draft(`/${x.id}:${k.id} `), 'skills commands plugins', k.about.slice(0, 200)); for (const s of x.services) for (const k of p.plugins.find(c => c.id === s.conn)?.tools || []) add('Plugin tool', `${s.name}: ${k.title}`, 'plugin', go, 'tools plugins', k.about.slice(0, 200)); }
   add('Plugin', 'Create a plugin', 'plus', () => nav.go('plugins/make/'), 'make new own plugins skill', 'Teach Golem how you want something done');
   const have = new Set(p.packs.map(x => x.where)); for (const x of p.store) if (!have.has(x.id)) add('Plugin', 'Connect ' + x.name, 'plugin', () => nav.go('plugins/find/' + x.name), 'connect plugins tools store add ' + x.kind, x.about, x.name);
   for (const c of state.chats) add('Chat', c.title, 'edit', () => nav.go('chat/' + c.id), 'chats', ago(c.updated)); return out;
 }
-const RANK = { Tab: 4, Tool: 1, Chat: -1, 'Windows setting': -2 }; // between two equally good hits
+const RANK = { Page: 4, Tool: 1, Chat: -1, 'Windows setting': -2 }; // between two equally good hits
 const has = (list, w) => list.some(x => x.startsWith(w) || (w.length > 4 && w.endsWith('s') && x.startsWith(w.slice(0, -1))));
 export function match(all, query) {
   const typed = split(query), real = typed.filter(w => !FILLER.has(w)), words = real.length ? real : typed; if (!words.length) return [];
@@ -52,11 +52,11 @@ export function finder(input, out, { settingsOnly = false, first = () => [], ext
   find(); collect({ settingsOnly }).then(x => { all = x; if (out.isConnected) find(); }).catch(e => toast(e.message, { bad: true })); return find;
 }
 export function openSearch() {
-  if ($('dialog.palette')) return; const input = h('input.input.big', { placeholder: 'Search settings, tools, tabs and chats', 'aria-label': 'Search Golem' }), out = h('div.list'), d = h('dialog.modal.palette', input, out);
+  if ($('dialog.palette')) return; const input = h('input.input.big', { placeholder: 'Search settings, tools, pages and chats', 'aria-label': 'Search Golem' }), out = h('div.list'), d = h('dialog.modal.palette', input, out);
   d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); document.body.append(d); d.showModal();
-  finder(input, out, { picked: () => d.close(), first: all => all.filter(x => x.kind === 'Tab').slice(0, 20), extra: q => [{ kind: 'Ask', label: `Ask Golem: ${q}`, icon: 'send', go: () => nav.chat(q) }] }); input.focus();
+  finder(input, out, { picked: () => d.close(), first: all => all.filter(x => x.kind === 'Page').slice(0, 20), extra: q => [{ kind: 'Ask', label: `Ask Golem: ${q}`, icon: 'send', go: () => nav.chat(q) }] }); input.focus();
 }
 export function searchView(root) {
-  const input = h('input.input.big', { placeholder: 'Search settings, tools, tabs and chats', 'aria-label': 'Search everything' }), out = h('div.list');
+  const input = h('input.input.big', { placeholder: 'Search settings, tools, pages and chats', 'aria-label': 'Search everything' }), out = h('div.list');
   root.append(h('div.page', h('div.page-head', h('h1', 'Search')), input, out)); finder(input, out, { max: 40, first: all => all.filter(x => x.kind === 'Chat') }); setTimeout(() => input.focus(), 30);
 }

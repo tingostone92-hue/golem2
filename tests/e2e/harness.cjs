@@ -43,8 +43,9 @@ async function launch({ dir = folder(), env = {}, app: entry = ROOT, exe } = {})
 }
 async function ready(g, ai) { // skips first-run questions
   if (ai) await g.call('ai:save', { provider: 'ollama', base: ai.url, model: 'test-model' });
-  await g.call('app:setup-done'); await g.page.reload(); await g.page.waitForSelector('.composer');
+  await g.call('app:setup-done'); await g.page.reload(); await g.page.waitForSelector('#rail button');
 }
+const open = (g, to) => g.page.evaluate(async t => (await import('/shell/js/state.js')).nav.go(t), to); // opens a page of the app by its name
 function seed22(dir, seed) { const f = path.join(dir, 'seed.json'); fs.writeFileSync(f, JSON.stringify(seed)); execFileSync(ELECTRON, [...extra, path.join(__dirname, 'seed22'), `--user-data-dir=${dir}`], { env: { ...process.env, GOLEM_SEED: f }, stdio: 'ignore', timeout: 30000 }); fs.rmSync(f); }
 // Buttons under a part of the window that drags it. Windows moves the window there instead of clicking, and pretend clicks do not notice.
 const undraggable = page => page.evaluate(() => {
@@ -59,4 +60,4 @@ async function windowsSees(g, selector) {
   const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); [W]::SendMessageW([IntPtr]${at.hwnd}, 0x84, [IntPtr]::Zero, [IntPtr]${((at.y & 0xffff) * 65536) + (at.x & 0xffff)}).ToInt64()`;
   return Number(await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 30000 }, (e, out) => e ? no(e) : ok(out.trim()))));
 }
-module.exports = { undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };
+module.exports = { open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };

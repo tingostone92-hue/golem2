@@ -1,13 +1,13 @@
-# Golem 3: how to use it
+# Golem: how to use it
 
 ## Install
 
-1. Run `Golem-Setup-3.4.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.0.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
-3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
+3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
 
-Golem keeps running by the clock when you close the window, so reminders arrive. Quit it from its icon there, or switch that off in **Settings, General**. It starts with Windows only if you turn that on.
+Golem keeps running by the clock when you close the window, so reminders arrive. Quit it from its icon there, or switch that off in **Systems, General**. It starts with Windows only if you turn that on.
 
 ## Updates
 
@@ -15,7 +15,7 @@ Golem looks for a new version when it starts and every 4 hours, and downloads it
 
 The repository is private, so Golem needs a key once:
 
-1. Open **Settings, Updates** and press **Open the GitHub page**. Sign in.
+1. Open **Systems, Updates** and press **Open the GitHub page**. Sign in.
 2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
 3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
 
@@ -23,7 +23,27 @@ The key can only read that one repository. You can remove it in Golem, or delete
 
 ## The window
 
-The left side has Golem's own pages (Command Center, Inbox, Research, Computer, Automations, Recruiting, Knowledge), then your tabs from Golem 2, then your chats. Hide, show and reorder tabs in **Settings, Look and sidebar**. That page also has the colours, light and dark, and the text size.
+Four big sections sit on the far left. What belongs to the open section is listed next to them.
+
+- **Chats** opens on the **Inbox**: new email from every connected account and everything Golem has to tell you, in one list. **Compose** writes to one agent of your team, or gives the orchestrator a project. **New chat** starts an empty chat. Your previous chats are below.
+- **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
+- **Modules** holds School, Grades, Planner, Projects, Automations and Knowledge.
+- **Email** is your real email: read, search, write, star and archive, for all accounts together or one at a time.
+
+Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, the text size and the page Golem opens on.
+
+## Agent team and projects
+
+Press **Compose**, pick **Orchestrator** and say what you want done. It splits the work into tasks, hands each one to the agent that suits it, and writes the result. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
+
+## Usage
+
+**Systems, Usage** shows how much of each service you have used.
+
+- **Gemini for Golem:** counted by Golem. Google does not let apps look this up with a key, so the official number is on [Google's page](https://aistudio.google.com/usage).
+- **Gemini for Crew:** Golem can only check that the key works, for the same reason. The button opens Google's page.
+- **Tavily:** credits used and left, from Tavily itself.
+- **Steel:** browser hours this month, added up from your sessions. What is left of your credit is only on Steel's own page.
 
 | Keys | What happens |
 | --- | --- |
@@ -37,17 +57,17 @@ The left side has Golem's own pages (Command Center, Inbox, Research, Computer, 
 
 ## Choose an AI
 
-**Settings, AI provider.** Keys are locked with Windows and never shown again.
+**Systems, AI provider.** Keys are locked with Windows and never shown again.
 
 - **Google Gemini** has a free tier and can also listen to your voice. Google's terms say you must be 18 or older to use the API, and text sent on the free tier may be read by people at Google and used to improve its products. Decide this with a parent.
 - **Anthropic, OpenAI, OpenRouter** cost money per use and have their own age rules.
 - **Ollama** runs on your PC and sends nothing out. It needs a model on the PC and is slow without a graphics card.
 
-Without an AI, the lists, planner, reminders, Canvas link, inbox, Command Center and phone sync still work. Chat, research summaries and drafts do not.
+Without an AI, the lists, planner, reminders, Canvas link, email and phone sync still work. Chat, research summaries and drafts do not.
 
 ## What Golem may do
 
-**Settings, Permissions** has one level per area. Everything starts at "read" or lower.
+**Systems, Permissions** has one level per area. Everything starts at "read" or lower.
 
 - Changes to your own lists can be undone from the message or the activity log.
 - Sending an email, removing an event and anything else that cannot be taken back always asks, and shows exactly what will happen. No setting turns that off.
@@ -55,7 +75,7 @@ Without an AI, the lists, planner, reminders, Canvas link, inbox, Command Center
 - **Pause Golem** stops all of it at once.
 - The **Activity log** shows what happened, when and why.
 
-## Connect Google
+## Connect Google and your email
 
 You do every sign-in yourself, on Google's own page. Never give Golem, or anyone helping you, your password or a code.
 
@@ -64,14 +84,15 @@ You do every sign-in yourself, on Google's own page. Never give Golem, or anyone
 3. Follow that page. It makes a free project, switches on what Golem needs and makes a "client" of the type **Desktop app**. Call it Golem.
 4. Copy the **Client ID** and the **Client secret** into the two boxes in Golem and press **Save**.
 5. Tick what Golem may see, press **Open Google**, and allow it in your browser.
+6. For the Email section, do this for each of your accounts in **Systems, Accounts, My own account**. Leave **Labels and read marks** ticked, or Golem cannot star, archive or mark email as read.
 
-Good to know: the details work for the account that made them. For a second account, such as a mailbox of Golem's own, go to **Settings, Accounts**, press **Replace** and repeat the steps signed in to that account. The first one keeps working. A school account may not allow this; the school decides. If Google's one-page setup does not open for you, the longer way still works: make a project in the [Google Cloud console](https://console.cloud.google.com/), switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), choose **External** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) and add your address as a test user, then make a **Desktop app** client under [Clients](https://console.cloud.google.com/auth/clients). Made that way, Google ends each sign-in after 7 days.
+Good to know: the details work for the account that made them. For a second account, such as a mailbox of Golem's own, go to **Systems, Accounts**, press **Replace** and repeat the steps signed in to that account. The first one keeps working. A school account may not allow this; the school decides. If Google's one-page setup does not open for you, the longer way still works: make a project in the [Google Cloud console](https://console.cloud.google.com/), switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), choose **External** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) and add your address as a test user, then make a **Desktop app** client under [Clients](https://console.cloud.google.com/auth/clients). Made that way, Google ends each sign-in after 7 days.
 
 Google has no permission for drafts alone: "Save drafts" also covers sending, but Golem asks you every time before anything is sent.
 
 ### Google Calendar without a sign-in
 
-Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, or **Settings, Accounts**.
+Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, or **Systems, Accounts**.
 
 - **Your own private calendars: the secret link.** On a computer, open [Google Calendar's settings](https://calendar.google.com/calendar/u/0/r/settings), choose the calendar on the left, scroll to **Integrate calendar** and copy **Secret address in iCal format**. Paste it in Golem. Do this once for each calendar. Anyone with the link can read the calendar; **Reset** next to it in Google makes the old link useless. School and work accounts may hide it.
 - **Public calendars: an API key.** Google only opens public calendars to a key. Switch on the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), make an API key under [Credentials](https://console.cloud.google.com/apis/credentials), limit it to the Google Calendar API, and paste it in Golem. Then add the calendar's ID. Do not make a private calendar public just for this: everybody could then read it.
@@ -99,7 +120,7 @@ A plugin is one package with **skills** (instructions Golem follows), **commands
 
 ## Connect Canvas
 
-- **Calendar link (works at most schools):** in Canvas open Calendar, press **Calendar Feed**, copy the link, and paste it in **Settings, Accounts, Canvas**. Golem then knows assignments and due dates.
+- **Calendar link (works at most schools):** in Canvas open Calendar, press **Calendar Feed**, copy the link, and paste it in **Systems, Accounts, Canvas**. Golem then knows assignments and due dates.
 - **Canvas emails:** if your Canvas emails arrive in a mailbox that is connected, Golem reads new, changed and graded assignments from them.
 - **Access token:** only if your school allows it (Canvas, Account, Settings, New access token). Many schools have switched this off.
 
@@ -119,7 +140,7 @@ Pick a ready-made one or build your own from blocks. **Test** runs it with sampl
 
 ## Phone
 
-**Settings, Phone.** It is off until you switch it on.
+**Systems, Phone.** It is off until you switch it on.
 
 1. Switch on **Phone access** and choose **Your own relay**.
 2. Make a free [Cloudflare account](https://dash.cloudflare.com/sign-up). No card is needed.
@@ -135,7 +156,7 @@ It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on 
 ## Backups
 
 - Golem makes a locked backup every day and before big changes. These open only on this PC, in your Windows account.
-- **Settings, Backups, Export** makes a file with your own passphrase that opens anywhere. Do this now and then and keep it on a USB stick. If Windows is reinstalled, this file is the only way back. Nobody can recover a forgotten passphrase.
+- **Systems, Backups, Export** makes a file with your own passphrase that opens anywhere. Do this now and then and keep it on a USB stick. If Windows is reinstalled, this file is the only way back. Nobody can recover a forgotten passphrase.
 - Backups never hold account sign-ins, API keys or phone keys. You add those again.
 
 ## When something is wrong
@@ -144,7 +165,7 @@ It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on 
 | --- | --- |
 | "Golem cannot unlock its data" | Your Windows account changed. Choose "Put it aside and start fresh", then restore an exported backup. Nothing is deleted. |
 | Google says "Access blocked: Golem has not completed the Google verification process" | Your Google project is in testing mode. Open its [Audience page](https://console.cloud.google.com/auth/audience), press **Add users** under **Test users** and add the address you sign in with. Then connect again. |
-| A Google account or plugin says "Sign in again" | Press it and sign in. If Google does this every week, press **Replace** under Google app details in Settings, Accounts and make new ones. |
+| A Google account or plugin says "Sign in again" | Press it and sign in. If Google does this every week, press **Replace** under Google app details in Systems, Accounts and make new ones. |
 | The phone says it is not connected | Check that the PC is awake and Golem is open. |
 | You want Golem 2.2 back | See [CHANGELOG.md](CHANGELOG.md#going-back). |
 | You want Golem gone | Windows Settings, Apps, Golem, Uninstall. Your data stays in `%APPDATA%\golem-desktop`. Delete that folder to remove it too. |

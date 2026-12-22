@@ -40,7 +40,8 @@ flowchart LR
 | `src/main/automation`, `proactive` | Workflows; background checks |
 | `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
 | `src/main/phone`, `src/phone` | Pairing, sealed messages, links; the phone app |
-| `src/renderer/shell`, `legacy` | The window; the Golem 2 tabs |
+| `src/main/school`, `agents`, `usage` | School, grades and planner; the agent team and its projects; how much of each service is used |
+| `src/renderer/shell` | The window. `app.js` holds the four sections, `sky.js` the starry sky behind them |
 
 A new part plugs in with one line in `src/main/features.cjs` and one in `src/renderer/shell/js/features.js`.
 

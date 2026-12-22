@@ -25,7 +25,7 @@ function show(view) { if (!win) createWindow(); if (win.isMinimized()) win.resto
 
 function guard(contents) {
   contents.setWindowOpenHandler(({ url }) => { if (url.startsWith('golem://app/_blob/')) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, preload: undefined } } }; openLink(url); return { action: 'deny' }; });
-  contents.on('will-frame-navigate', e => { const ok = e.isMainFrame ? e.url === HOME : e.url.startsWith('golem://app/legacy/index.html'); if (!ok) { e.preventDefault(); openLink(e.url); } });
+  contents.on('will-frame-navigate', e => { if (!e.isMainFrame || e.url !== HOME) { e.preventDefault(); openLink(e.url); } });
   contents.on('will-attach-webview', e => e.preventDefault());
 }
 function lockSession() {
@@ -36,11 +36,12 @@ function lockSession() {
   ses.setPermissionRequestHandler((c, kind, cb, details) => cb(allowed(c, kind, details)));
   ses.setPermissionCheckHandler((c, kind, _o, details) => kind === 'clipboard-sanitized-write' ? c === win?.webContents : allowed(c, kind, details));
 }
-const colors = () => { const light = core.prefs.get().theme === 'light' || (core.prefs.get().theme === 'system' && !nativeTheme.shouldUseDarkColors); return light ? { color: '#f5f3ee', symbolColor: '#3d3a33', back: '#faf9f5' } : { color: '#1a1917', symbolColor: '#c9c5bb', back: '#1f1e1c' }; };
+// The bar at the top always shows the dark sky through it, in the light theme too, so the window buttons are always light.
+const titleBar = { color: '#00000000', symbolColor: '#d6d3ca', height: 56 };
 function createWindow() {
-  const c = colors(), saved = core.store.get('window', {});
-  win = new BrowserWindow({ width: saved.width || 1440, height: saved.height || 920, minWidth: 760, minHeight: 560, title: 'Golem', icon: ICON, show: false, backgroundColor: c.back, autoHideMenuBar: true,
-    titleBarStyle: 'hidden', titleBarOverlay: { color: c.color, symbolColor: c.symbolColor, height: 40 },
+  const saved = core.store.get('window', {});
+  win = new BrowserWindow({ width: saved.width || 1440, height: saved.height || 920, minWidth: 760, minHeight: 560, title: 'Golem', icon: ICON, show: false, backgroundColor: '#0b0a0a', autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: titleBar,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: false, spellcheck: false, devTools: !app.isPackaged || core.prefs.get().developer } });
   if (saved.maximized) win.maximize();
   guard(win.webContents);
@@ -69,8 +70,7 @@ const ui = {
   removeOldCopies: () => removeOld(core)
 };
 function applyPrefs(p) {
-  nativeTheme.themeSource = p.theme; const c = colors();
-  if (win && process.platform === 'win32') win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 40 });
+  nativeTheme.themeSource = p.theme;
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: p.startWithWindows, args: ['--hidden'] });
   globalShortcut.unregisterAll();
   const bind = (keys, fn) => { if (!keys) return; try { if (!globalShortcut.register(keys, fn)) send('toast', `Another app already uses ${keys}.`); } catch { send('toast', `${keys} is not a valid shortcut.`); } };
@@ -91,7 +91,7 @@ function openCore() {
       if (e.name !== 'KeyringError') throw e;
       const canReset = e.code !== 'no-protection';
       if (canReset && e.code !== 'missing' && onlyFirstSeconds(dir)) { putAside(dir); continue; }
-      const pick = dialog.showMessageBoxSync({ type: 'warning', title: 'Golem', message: 'Golem cannot unlock its data', detail: e.message + (canReset ? '\n\nYou can put the locked data aside and start fresh. Nothing is deleted, and you can then restore an exported backup in Settings.' : ''), buttons: canReset ? ['Quit', 'Put it aside and start fresh'] : ['Quit'], defaultId: 0, cancelId: 0 });
+      const pick = dialog.showMessageBoxSync({ type: 'warning', title: 'Golem', message: 'Golem cannot unlock its data', detail: e.message + (canReset ? '\n\nYou can put the locked data aside and start fresh. Nothing is deleted, and you can then restore an exported backup in Systems.' : ''), buttons: canReset ? ['Quit', 'Put it aside and start fresh'] : ['Quit'], defaultId: 0, cancelId: 0 });
       if (pick !== 1) return null;
       putAside(dir);
     }

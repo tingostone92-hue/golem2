@@ -1,11 +1,21 @@
-// Settings: one page per subject, picked from a short list on the left.
+// Systems: the settings, in four big groups with a page for each subject.
 import { h, fill, icon, call, run, toast, row, toggle, select, badge, dialog, confirmBox, promptBox, empty, size, ago, plural, safeLink } from './lib.js';
 import { state, nav, scope, emit } from './state.js';
 import { auditRow } from './panel.js';
 import { finder } from './finder.js';
-export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look and sidebar', 'eye'], ['ai', 'AI provider', 'orb'], ['permissions', 'Permissions', 'shield'], ['privacy', 'Privacy and lock', 'lock'], ['backups', 'Backups', 'download'], ['activity', 'Activity log', 'clock'], ['about', 'About', 'medal']];
+export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look', 'eye'], ['ai', 'AI provider', 'orb'], ['permissions', 'Permissions', 'shield'], ['privacy', 'Privacy and lock', 'lock'], ['backups', 'Backups', 'download'], ['activity', 'Activity log', 'clock'], ['about', 'About', 'medal']];
+// The big groups. An entry with a slash in front is a page of its own instead of a settings page.
+export const SYSTEMS = [
+  { label: 'Connections', about: 'Keys, sign-ins, plugins and how much you use', icon: 'link', pages: ['keys', '/plugins', '/usage', 'accounts', 'ai', 'research'] },
+  { label: 'How Golem works', about: 'Name, look, voice, phone and this computer', icon: 'settings', pages: ['general', 'look', 'voice', 'phone', 'computer'] },
+  { label: 'Safety', about: 'What Golem may do, and what it did', icon: 'shield', pages: ['permissions', 'privacy', 'activity'] },
+  { label: 'Data and updates', about: 'Backups, new versions and details', icon: 'download', pages: ['backups', 'updates', 'about'] }
+];
+const PAGES = { '/plugins': ['plugins', 'Plugins', 'plugin'], '/usage': ['usage', 'Usage', 'usage'] };
+const ABOUT = { keys: 'Every key and account in one list', '/plugins': 'Install, make and share plugins', '/usage': 'Gemini, Tavily and Steel', accounts: 'Email, calendars and Canvas', ai: 'Which AI answers, and its key', research: 'Web search and its limits', general: 'Name, window, notifications', look: 'Theme, colour, text size', voice: 'Microphone and reading aloud', phone: 'Golem on your phone', computer: 'Mouse and keyboard control', permissions: 'What needs your OK', privacy: 'PIN, memory, where data is', activity: 'Everything Golem did', backups: 'Copies of your data', updates: 'New versions', about: 'Version and details' };
+export const sectionOf = id => PAGES[id] || (([to, label, ic]) => ['settings/' + to, label, ic])(SECTIONS.find(x => x[0] === id) || [id, id, 'settings']);
 const DRAW = {};
-export const addSection = (id, label, ic, draw, before = 'privacy') => { SECTIONS.splice(SECTIONS.findIndex(x => x[0] === before), 0, [id, label, ic]); DRAW[id] = draw; };
+export const addSection = (id, label, ic, draw) => { SECTIONS.push([id, label, ic]); DRAW[id] = draw; };
 export const setPref = run(async patch => { state.prefs = await call('prefs:set', patch); emit('prefs', state.prefs); });
 const group = (title, ...kids) => h('section.group', title && h('h2', title), ...kids);
 
@@ -23,9 +33,8 @@ export function shortcut(key) {
 }
 DRAW.look = root => {
   const p = state.prefs;
-  root.append(group('Look', row('Theme', '', select(p.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Same as Windows']], v => setPref({ theme: v }), 'Theme')), row('Accent colour', '', h('div.swatches', [['gold', 'Gold'], ['ice', 'Ice blue'], ['green', 'Green'], ['red', 'Red'], ['violet', 'Violet']].map(([id, name]) => h('button.swatch', { class: id + (p.accent === id ? ' on' : ''), title: name, 'aria-label': name, onclick: () => setPref({ accent: id }).then(() => nav.go('settings/look')) })))), row('Text size', '', select(String(p.textSize), [['0.9', 'Small'], ['1', 'Normal'], ['1.1', 'Large'], ['1.2', 'Larger']], v => setPref({ textSize: +v }), 'Text size')), row('Less movement', 'Turns off animations', toggle(p.reduceMotion, v => setPref({ reduceMotion: v }), 'Less movement'))),
-    group('Sidebar', row('Tabs', 'Choose which tabs show, and their order', h('button.btn.sm', { onclick: () => emit('edit-sidebar') }, 'Edit sidebar')), row('Open Golem on', '', select(p.startPage, [['chat', 'New chat'], ['command', 'Command Center'], ['tab/home', 'Golem Home'], ['tab/planner', 'Planner']], v => setPref({ startPage: v }), 'Start page'))),
-    group('Classic tabs', row('Colours and calendars for the Golem 2 tabs', '', h('button.btn.sm', { onclick: () => nav.go('tab/golem-settings') }, 'Open'))));
+  root.append(group('Colours and text', row('Theme', '', select(p.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Same as Windows']], v => setPref({ theme: v }), 'Theme')), row('Accent colour', '', h('div.swatches', [['clay', 'Clay'], ['ice', 'Ice blue'], ['green', 'Green'], ['red', 'Red'], ['violet', 'Violet']].map(([id, name]) => h('button.swatch', { class: id + (p.accent === id ? ' on' : ''), title: name, 'aria-label': name, onclick: () => setPref({ accent: id }).then(() => nav.go('settings/look')) })))), row('Text size', '', select(String(p.textSize), [['0.9', 'Small'], ['1', 'Normal'], ['1.1', 'Large'], ['1.2', 'Larger']], v => setPref({ textSize: +v }), 'Text size')), row('Less movement', 'Turns off animations', toggle(p.reduceMotion, v => setPref({ reduceMotion: v }), 'Less movement'))),
+    group('Start', row('Open Golem on', '', select(p.startPage, [['inbox', 'Inbox'], ['chat', 'New chat'], ['school', 'School'], ['planner', 'Planner'], ['projects', 'Projects'], ['email', 'Email']], v => setPref({ startPage: v }), 'Start page'))));
 };
 DRAW.ai = root => {
   const a = state.ai, spec = a.providers.find(x => x.id === a.provider), out = h('div'), save = run(async v => { state.ai = await call('ai:save', v); emit('ai', state.ai); nav.go('settings/ai'); });
@@ -71,11 +80,14 @@ DRAW.activity = async root => {
   const undo = await call('undo:list');
   root.append(undo.length > 0 && group('Changes you can undo', undo.slice(0, 15).map(u => h('div.item', h('div', u.label, h('div.muted.small', ago(u.at))), h('button.btn.sm', { onclick: run(async () => { await call('undo:run', { id: u.id }); toast('Undone.'); nav.go('settings/activity'); }) }, 'Undo')))) || '', group('Everything Golem did', h('div.row', q, select('', [['', 'Everyone'], ['owner', 'You'], ['chat', 'Chat'], ['automation', 'Automations'], ['computer', 'Computer'], ['proactive', 'Background'], ['golem', 'Golem']], v => { who = v; find(); }, 'Who')), out)); find();
 };
-DRAW.about = root => root.append(group('', h('div.about', h('div.ball'), h('div', h('h2', 'Golem ' + state.app.version), h('p.muted', 'Your own assistant, on your own PC.')))), group('Details', row('Data problems', '', state.problems.length ? h('span.badtext', plural(state.problems.length, 'file') + ' needed repair: ' + state.problems.map(p => p.name).join(', ')) : badge('None', 'ok')), row('Built on', '', 'Electron ' + state.app.electron), row('Source code', '', safeLink('https://github.com/geegolem1-droid/golem2', 'GitHub')), row('Developer tools', 'For fixing Golem itself. Works after a restart.', toggle(state.prefs.developer, v => setPref({ developer: v }), 'Developer tools'))));
+DRAW.about = root => root.append(group('', h('div.about', h('span.mark', icon('orb', 40)), h('div', h('h2', 'Golem ' + state.app.version), h('p.muted', 'Your own assistant, on your own PC.')))), group('Details', row('Data problems', '', state.problems.length ? h('span.badtext', plural(state.problems.length, 'file') + ' needed repair: ' + state.problems.map(p => p.name).join(', ')) : badge('None', 'ok')), row('Built on', '', 'Electron ' + state.app.electron), row('Source code', '', safeLink('https://github.com/geegolem1-droid/golem2', 'GitHub')), row('Developer tools', 'For fixing Golem itself. Works after a restart.', toggle(state.prefs.developer, v => setPref({ developer: v }), 'Developer tools'))));
 
-export function settingsView(root, section = 'general') {
-  const sc = scope(), body = h('div.settings-body'), known = SECTIONS.find(x => x[0] === section) || SECTIONS[0];
-  const page = h('div.page.narrow', h('h1', known[1]), body), hits = h('div.page.narrow', { hidden: true }), find = h('input.input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings', oninput: () => { const q = !!find.value.trim(); page.hidden = q; hits.hidden = !q; } });
-  root.append(h('div.settings', h('nav.settings-nav', { 'aria-label': 'Settings' }, SECTIONS.map(([id, label, ic]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('settings/' + id) }, icon(ic, 16), label))), h('div.settings-scroll', h('div.page.narrow.findbox', find), page, hits))); finder(find, hits, { settingsOnly: true, max: 30 });
-  run(DRAW[known[0]])(body, sc); return () => sc.end();
+const card = id => { const [to, label, ic] = sectionOf(id); return h('button.syspage', { onclick: () => nav.go(to) }, icon(ic, 18), h('span', h('b', label), h('span.muted.small', ABOUT[id]))); };
+// Without a section this is the overview with the big groups.
+export function settingsView(root, section) {
+  const sc = scope(), known = SECTIONS.find(x => x[0] === section), hits = h('div', { hidden: true }), body = h('div.settings-body'), group = known && SYSTEMS.find(g => g.pages.includes(section));
+  const page = known ? h('div', h('p.muted.small', h('button.link', { onclick: () => nav.go('settings') }, 'Systems'), ' / ' + group.label), h('h1', known[1]), body) : h('div', h('h1', 'Systems'), h('div.systems', SYSTEMS.map(g => h('section.card', h('div.row', h('span.node-ic', icon(g.icon, 18)), h('div', h('h2', g.label), h('p.muted.small', g.about))), h('div', g.pages.map(card))))));
+  const find = h('input.input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings', oninput: () => { const q = !!find.value.trim(); page.hidden = q; hits.hidden = !q; } });
+  root.append(h('div.page', { class: known ? 'narrow' : '' }, h('div.findbox', find), page, hits)); finder(find, hits, { settingsOnly: true, max: 30 });
+  if (known) run(DRAW[known[0]])(body, sc); return () => sc.end();
 }

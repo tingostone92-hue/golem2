@@ -7,7 +7,6 @@ const { PAGES } = require('./core/windows-pages.cjs');
 const pdf = require('./knowledge/pdf-text.cjs');
 const IMAGE = s.str({ max: 12_000_000, pattern: /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/ });
 const bytes = max => ({ kind: 'bytes', optional: false, check(v, p) { if (!(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) throw new Error(p + ' must be a file'); if (v.byteLength > max) throw new Error('That file is too large.'); return v instanceof ArrayBuffer ? Buffer.from(v) : Buffer.from(v.buffer, v.byteOffset, v.byteLength); }, json: () => ({}) });
-const TEXT_KEYS = ['golem.memory', 'golem.system.memory', 'golem.device', 'golem.studio.v1', 'golem.studio.prefs.v1'];
 
 function register(ipc, core, ui) {
   const { prefs, ai, permissions, chats, notices, sentry, store, audit, memory, records, files, backups } = core;
@@ -27,7 +26,7 @@ function register(ipc, core, ui) {
 
   on('chats:list', none, () => chats.list());
   on('chats:get', byId, ({ id }) => chats.get(id));
-  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }) }), input => { const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
+  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }), agent: id({ optional: true }) }), input => { const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
   on('chats:retry', byId, ({ id }) => { const r = chats.retry(id); r.done.catch(() => {}); return r.chat; });
   on('chats:stop', byId, ({ id }) => chats.stop(id));
   on('chats:rename', s.obj({ id: id(), title: s.str({ min: 1, max: 80 }) }), ({ id, title }) => chats.rename(id, title));
@@ -40,7 +39,7 @@ function register(ipc, core, ui) {
   on('ai:key', s.obj({ provider: s.str({ max: 20 }), key: s.str({ max: 400 }) }), ({ provider, key }) => { ai.setKey(provider, key); return ai.describe(); });
   on('ai:models', none, () => ai.models());
   on('ai:test', none, async () => { const r = await ai.chat([{ role: 'user', content: 'Reply with the single word: ready' }], { timeout: 45000 }); return { text: r.text.slice(0, 200) }; });
-  // One-off requests from the Golem 2 screens (Krillion, Workspace). No tools, nothing saved.
+  // One-off requests from Golem's own screens, such as rewriting a draft. No tools, nothing saved.
   on('ai:ask', s.obj({ id: id(), prompt: s.str({ max: 200000 }), system: s.str({ max: 20000, optional: true }), image: s.str({ max: 12_000_000, optional: true }), json: s.bool({ optional: true }) }), async ({ id, prompt, system, image, json }) => {
     const ctl = new AbortController(); asks.set(id, ctl);
     try {
@@ -65,11 +64,6 @@ function register(ipc, core, ui) {
   on('memory:edit', s.obj({ id: id(), text: s.str({ min: 1, max: 500, optional: true }), kind: s.str({ enum: ['personal', 'system'], optional: true }), importance: s.num({ int: true, min: 1, max: 3, optional: true }), expires: s.str({ max: 10, pattern: /^\d{4}-\d{2}-\d{2}$/, optional: true }) }), ({ id, ...patch }) => memory.edit(id, patch));
   on('memory:act', s.obj({ id: id(), act: s.str({ enum: ['accept', 'reject', 'archive', 'remove', 'restore'] }), text: s.str({ max: 500, optional: true }) }), ({ id, act, text }) => memory[act](id, act === 'accept' ? text : undefined));
   on('memory:revert', s.obj({ id: id(), at: s.str({ max: 40 }) }), ({ id, at }) => memory.revert(id, at));
-
-  on('legacy:load', none, () => ({ app: store.get('app', null), texts: { ...store.get('legacy', {}), 'golem.memory': memory.text('personal'), 'golem.system.memory': memory.text('system') }, ext: store.get('ext', {}) }));
-  on('legacy:save', s.any({ maxJson: 30_000_000 }), part => { records.save(part); });
-  on('legacy:text', s.obj({ key: s.str({ enum: TEXT_KEYS }), value: s.str({ max: 20_000_000, trim: false }) }), ({ key, value }) => { if (key === 'golem.memory') memory.saveLines('personal', value); else if (key === 'golem.system.memory') memory.saveLines('system', value); else store.update('legacy', {}, l => { l[key] = value; }); });
-  on('legacy:today', s.any({ maxJson: 400_000 }), snap => { store.set('today', snap); });
 
   on('files:add', s.obj({ name: s.str({ max: 260 }), type: s.str({ max: 120, optional: true }), data: bytes(200 * 1024 * 1024) }), f => files.add(f));
   on('files:save-as', byId, ({ id }) => ui.save(files.info(id).name, files.read(id)));

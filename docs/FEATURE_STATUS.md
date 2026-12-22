@@ -6,7 +6,11 @@
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Command Center | Works | Eleven parts that move, hide and come back. A part without a source says so. |
+| Inbox | Works | Email of all accounts and Golem's own updates in one list. |
+| Agent team and projects | Works, needs an AI key | Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
+| Email | Needs you | Your Google sign-in for each account. Reading, searching, folders, star, archive, drafts and sending were tested against a pretend Google with three accounts. A list shows the newest 200 emails; search reaches the rest. A school can block its account. |
+| School, Grades, Planner | Works | Rebuilt from Golem 2 with the same data. |
+| Usage | Needs you | Your keys. Tavily and Steel answer Golem, but no real key has been tried. Google offers no way to look up Gemini usage with a key, so Golem counts its own requests and links to Google. |
 | Chat that can act | Works | Needs an AI key. Shows each step, asks first, can be stopped and undone. |
 | Visual automation builder | Works | Mail, calendar and Canvas triggers need those accounts. "App launch" is one of the triggers; free browser events are not. |
 | Knowledge Hub | Works | Full text search on the PC. "Search by meaning" asks the AI for related words; there is no vector index. |
@@ -32,9 +36,9 @@
 | Updates by itself | Needs you | Tested on Windows from an old version to a new one. Needs a read-only GitHub key once. Each update downloads the whole app, about 140 MB. |
 | Signed installer | Not built | Needs a paid certificate. |
 
-## Tabs from Golem 2
+## Screens from Golem 2
 
-Golem Home, Lacrosse HQ, Basketball, School, Grades, Planner, WBA Investor, Food, Cars, Krillion, Projects and Highlights are all there and save encrypted. Highlights keeps links; it does not store videos.
+Version 4.0 removed them. School, Grades and Planner were rebuilt. Golem Home, Lacrosse HQ, Basketball, WBA Investor, Food, Cars, Krillion, Highlights and the old Projects and Workspace have no page any more. **Their data was not deleted:** it stays encrypted on the PC and in backups, and Golem still uses the training and tournament lists in chats and reminders.
 
 ## Known limits
 

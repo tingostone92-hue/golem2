@@ -4,7 +4,7 @@ import { state, nav, scope } from './state.js';
 import { approvalCard } from './chat.js';
 import { dayPicker } from './background.js';
 const GIVES = { list_tasks: ['text', 'results'], list_deadlines: ['text', 'results'], read_mail: ['text', 'messages'], search_mail: ['results'], web_search: ['results'], read_page: ['text', 'title', 'url'], start_research: ['report'], list_events: ['results'], look_at_canvas: ['results', 'announcements'], briefing: ['text'], search_knowledge: ['results'], save_note: ['id'], draft_mail: ['id'], find_colleges: ['results'] };
-const STATUS = { done: ['Done', 'ok'], failed: ['Failed', 'bad'], stopped: ['Stopped', 'warn'], working: ['Running', 'gold'], waiting: ['Waiting', 'gold'], asking: ['Needs your OK', 'warn'], missed: ['Missed', 'warn'], skipped: ['Skipped', 'warn'] };
+const STATUS = { done: ['Done', 'ok'], failed: ['Failed', 'bad'], stopped: ['Stopped', 'warn'], working: ['Running', 'accent'], waiting: ['Waiting', 'accent'], asking: ['Needs your OK', 'warn'], missed: ['Missed', 'warn'], skipped: ['Skipped', 'warn'] };
 const stat = r => { const [t, c] = STATUS[r.status] || [r.status, '']; return badge(r.preview && r.status === 'done' ? 'Tested' : t, c); };
 const words = k => k.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, c => c.toUpperCase()), FIELD = { threadId: 'Conversation', q: 'Search for', repeat: 'Repeat', remind: 'Remind me', minutes: 'Minutes', at: 'Time', account: 'Mailbox', calendarId: 'Calendar', cc: 'Cc' };
 let kit = null; const loadKit = async () => { kit ||= await call('auto:kit'); return kit; };
@@ -74,4 +74,4 @@ export function automationsView(root, rest = '') {
   }).catch(e => toast(e.message, { bad: true })); return () => sc.end();
 }
 export const automationTabs = tabs;
-export function installAutomations(addView) { addView('automations', { label: 'Automations', icon: 'automations', view: automationsView, after: 'computer' }); }
+export function installAutomations(addView) { addView('automations', automationsView); }

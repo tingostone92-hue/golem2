@@ -1,7 +1,6 @@
-// Larger parts of the window plug in here, in the order they appear in the sidebar.
+// Every page and settings section plugs in here.
 import { installVoice } from './voice.js';
 import { installComputer } from './computer.js';
-import { installCommand } from './command.js';
 import { installResearch } from './research.js';
 import { installLibrary } from './library.js';
 import { installRecruiting } from './recruiting.js';
@@ -9,8 +8,18 @@ import { installAccounts, loadAccounts } from './accounts.js';
 import { installPlugins } from './plugins.js';
 import { installSlash } from './slash.js';
 import { installInbox } from './inbox.js';
+import { installMail } from './mail.js';
+import { installTeam } from './team.js';
+import { installSchool } from './school.js';
+import { installPlanner } from './planner.js';
+import { installUsage } from './usage.js';
+import { installKeys } from './keys.js';
 import { installAutomations } from './automations.js';
 import { installPhone } from './phone.js';
 import { installUpdates } from './updates.js';
 import { installBackground } from './background.js';
-export function installFeatures(add) { installVoice(); installSlash(); installCommand(add.view); installInbox(add.view); installResearch(add.view); installRecruiting(add.view); installComputer(add.view); installAutomations(add.view); installPlugins(add.view); installBackground(add.view); installLibrary(); installAccounts(); installPhone(); installUpdates(); loadAccounts(); }
+export function installFeatures(addView) {
+  installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground]) install(addView);
+  loadAccounts();
+}

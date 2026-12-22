@@ -54,7 +54,7 @@ class ComputerSession {
     if (image) { x.image = v.image ? 'data:image/jpeg;base64,' + v.image : ''; x.shot = (x.shot || 0) + 1; } // lives in memory only and is replaced each time
     this.emit(); return v;
   }
-  aiReady() { if (!this.ai.ready()) throw new Error('Choose an AI provider in Settings first.'); }
+  aiReady() { if (!this.ai.ready()) throw new Error('Choose an AI provider in Systems first.'); }
   // A task or a correction, typed or spoken.
   async tell(text) {
     const x = this.s; if (!x || x.state === 'ended') throw new Error('Start a session first.'); text = clip(String(text).trim(), 2000); if (!text) return;

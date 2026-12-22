@@ -8,7 +8,7 @@ export const restart = run(async () => {
   const yes = await dialog({ title: `Golem ${data.version} is ready`, body: [data.notes && h('div.scrollbox', markdown(data.notes)), h('p.muted', 'Golem closes, updates and opens again by itself. That takes about a minute. A backup is made first.')], actions: [{ label: 'Later', value: false }, { label: 'Restart now', primary: true, value: true }] });
   if (yes) { await call('updates:restart'); toast('Updating. Golem opens again by itself.', { ms: 20000 }); }
 });
-const WORDS = { idle: ['Not checked yet', ''], checking: ['Checking', ''], current: ['Up to date', 'ok'], downloading: ['Downloading', ''], ready: ['Ready', 'gold'], installing: ['Installing', 'gold'], key: ['Needs a key', 'warn'], error: ['Did not work', 'warn'] };
+const WORDS = { idle: ['Not checked yet', ''], checking: ['Checking', ''], current: ['Up to date', 'ok'], downloading: ['Downloading', ''], ready: ['Ready', 'accent'], installing: ['Installing', 'accent'], key: ['Needs a key', 'warn'], error: ['Did not work', 'warn'] };
 function draw(root, sc) {
   const box = h('div'); root.append(box);
   const show = () => {
@@ -24,6 +24,6 @@ function draw(root, sc) {
 }
 export function installUpdates() {
   addSection('updates', 'Updates', 'download', draw, 'about');
-  const sign = () => { const at = document.querySelector('#top .extra'); if (!at) return; at.querySelector('.up-ready')?.remove(); if (data.status === 'ready') at.append(h('button.badge.gold.up-ready', { onclick: restart }, icon('download', 14), 'Update ready, restart')); };
+  const sign = () => { const at = document.querySelector('#top .extra'); if (!at) return; at.querySelector('.up-ready')?.remove(); if (data.status === 'ready') at.append(h('button.badge.accent.up-ready', { onclick: restart }, icon('download', 14), 'Update ready, restart')); };
   on('updates', d => { data = d; sign(); }); on('top-ready', sign); call('updates:state').then(d => { data = d; sign(); }).catch(() => {});
 }

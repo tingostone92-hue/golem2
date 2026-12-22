@@ -1,5 +1,5 @@
-/* Golem on the phone: the same black and gold as the window on the PC, laid out like the Claude phone app. */
-:root{--side:#1a1917;--bg:#1f1e1c;--card:#262522;--field:#2c2a27;--raise:#33312d;--line:#ffffff14;--line2:#ffffff24;--ink:#f0ede6;--mute:#a8a398;--bubble:#33291a;--bad:#f0907f;--ok:#7fc79a;--accent:#d4b072;--on:#1c150a;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+/* Golem on the phone: the same colours as the window on the PC, laid out like the Claude phone app. */
+:root{--side:#1f1e1d;--bg:#262624;--card:#30302e;--field:#30302e;--raise:#3d3d3a;--line:#ffffff14;--line2:#ffffff24;--ink:#faf9f5;--mute:#b0aea5;--bubble:#1f1e1d;--bad:#f0907f;--ok:#7fc79a;--accent:#d97757;--on:#1f110b;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,Inter,"Segoe UI",Roboto,system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;text-align:left;cursor:pointer}button:disabled{opacity:.5}h1,h2,h3,p{margin:0}svg{flex:none;display:block}a{color:var(--accent);overflow-wrap:anywhere}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}

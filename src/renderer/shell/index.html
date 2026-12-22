@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-accent="gold">
+<html lang="en" data-theme="dark" data-accent="clay">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,16 +9,18 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
 <div id="app" hidden>
-  <aside id="sidebar" aria-label="Menu"></aside>
+  <header id="top" class="night"></header>
+  <nav id="rail" class="night" aria-label="Sections"></nav>
+  <aside id="sidebar" class="night" aria-label="Menu"></aside>
   <div id="stage">
-    <header id="top"></header>
+    <header id="head" hidden></header>
     <main id="main" tabindex="-1"></main>
-    <div id="frames"></div>
   </div>
   <aside id="panel" aria-label="Details" hidden></aside>
 </div>
-<div id="lock" hidden></div>
+<div id="lock" class="night" hidden></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 </body>
 </html>

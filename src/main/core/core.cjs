@@ -14,7 +14,7 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
   const audit = new Audit(store), vault = new Vault(store, protector), permissions = new Permissions({ store, audit, now: () => +now() }), actions = new Actions({ permissions, audit });
   const files = new Files({ store, key, dir }), backups = new Backups({ store, key, dir, files }), prefs = new Prefs(store), records = new Records({ store, audit }), sentry = new Sentry({ store, audit });
   const memory = new Memory(store, audit), ai = new AI({ store, vault, audit, fetcher }), notices = new Notices({ store, prefs: () => prefs.get(), show: showNotice, now });
-  for (const a of golemActions({ records, store, memory })) actions.add(a);
+  for (const a of golemActions({ records, store, memory, now })) actions.add(a);
   const chats = new Chats({ store, ai, actions, memory, audit, prefs: () => prefs.get(), now });
   const reminders = new Reminders({ records, notify: n => notices.add(n), now: () => +now() });
   const jobs = [], core = { dir, key, store, audit, vault, permissions, actions, files, backups, prefs, records, sentry, memory, ai, notices, chats, reminders, now, jobs, fetcher };
@@ -28,9 +28,9 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
     await Promise.all(jobs.map(async j => { if (j.busy || t - j.last < j.every - 500) return; j.busy = true; j.last = t; try { await j.run(); } catch (e) { audit.add({ actor: 'golem', action: 'Background job failed', target: j.name, outcome: 'failed', detail: e.message }); } finally { j.busy = false; } }));
   };
   // Pause, lock and the tray all stop the same things.
-  core.stopEverything = why => { chats.stopAll(); core.research?.stopAll(); core.automations?.stopAll(); core.computer?.stop(why); };
+  core.stopEverything = why => { core.team?.stopAll(); chats.stopAll(); core.research?.stopAll(); core.automations?.stopAll(); core.computer?.stop(why); };
   // Sentry hides the screen, so what the owner was watching stops. Background work they switched on carries on.
-  core.stopForLock = () => { chats.stopAll(); core.computer?.stop('Golem was locked'); };
+  core.stopForLock = () => { core.team?.stopAll('Golem was locked.'); chats.stopAll(); core.computer?.stop('Golem was locked'); };
   // Answers an approval. If the task that asked is gone (Golem was restarted), the action runs now.
   core.answerApproval = async (id, yes) => {
     const row = permissions.answer(id, yes);

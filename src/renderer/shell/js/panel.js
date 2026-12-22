@@ -4,7 +4,7 @@ import { state, on, nav, emit } from './state.js';
 import { approvalCard, current } from './chat.js';
 let tab = 'context', open = false, last = null, rows = null;
 const OUT = { done: 'ok', failed: 'bad', blocked: 'warn', denied: 'warn', waiting: 'warn', stopped: 'warn', expired: 'warn' };
-const WHO = { chat: 'Chat', owner: 'You', golem: 'Golem', automation: 'Automation', computer: 'Computer', proactive: 'Background', phone: 'Phone' };
+const WHO = { chat: 'Chat', owner: 'You', golem: 'Golem', automation: 'Automation', computer: 'Computer', proactive: 'Background', agent: 'Agent team', phone: 'Phone' };
 export const auditRow = r => h('div.log', h('i.dot', { class: OUT[r.outcome] || '' }), h('div', h('div', r.action, r.target && h('span.muted', ' · ' + r.target)), h('div.muted.small', `${WHO[r.actor] || r.actor} · ${ago(r.t)}${r.outcome !== 'done' ? ' · ' + r.outcome : ''}`), r.detail && h('div.muted.small', r.detail), r.why && r.actor !== 'owner' && h('div.muted.small', 'Why it was allowed: ' + r.why)));
 const KIND = { memory: ['memory', 'From memory'], document: ['file', 'From your documents'], web: ['research', 'From the web'], college: ['recruiting', 'From recruiting'], mail: ['mail', 'From email'], day: ['planner', 'Your day'] };
 function contextTab() {

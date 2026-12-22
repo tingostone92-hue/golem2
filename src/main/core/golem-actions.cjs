@@ -18,14 +18,14 @@ function openTasks(records, days = 14, from = new Date()) {
 }
 // Merges typed-in assignments with whatever the school screen worked out from Canvas and calendars.
 function openAssignments(records, store) {
-  const snap = store.get('today', null), seen = new Set(), out = [];
-  for (const a of [...records.list('assign').filter(a => !a.done && !a.sample).map(a => ({ id: a.id, title: a.title, course: a.course || '', due: a.due || '', manual: true })), ...(snap?.assignments || [])]) {
+  const snap = store.get('today', null), seen = new Set(), typed = new Set(records.list('assign').map(a => a.id)), out = [];
+  for (const a of [...records.list('assign').filter(a => !a.done && !a.sample).map(a => ({ id: a.id, title: a.title, course: a.course || '', due: a.due || '', manual: true })), ...(snap?.assignments || []).filter(a => !typed.has(a.id))]) {
     const k = (a.title + '|' + String(a.due).slice(0, 10)).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(a); }
   }
   return out.sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 }
 
-function golemActions({ records, store, memory }) {
+function golemActions({ records, store, memory, now: clock = () => new Date() }) {
   const L3 = { scope: 'golem', level: 3 }, L1 = { scope: 'golem', level: 1 };
   const changed = (r, note, more = {}) => ({ ok: true, note, undo: r.undo, ...more });
   const setting = (label, fn) => { const st = records.settings(), r = fn(st); records.save({ settings: st }); records.emit(); return { ok: true, note: label, ...r }; };
@@ -60,16 +60,14 @@ function golemActions({ records, store, memory }) {
       summary: i => `${i.title}, due ${nice(i.due, i.time)}`, run: i => changed(records.change('assign', 'Added assignment: ' + i.title, l => { l.push({ id: newId(), title: i.title, course: i.course || '', due: i.due + 'T' + (i.time || '23:59'), done: false }); }), 'Added to School') },
     { id: 'finish_assignment', title: 'Tick off an assignment', about: 'Mark an assignment the owner typed in as done or not done in Golem. This never submits anything to Canvas.', ...L3, input: s.obj({ id: id(), done: s.bool({ default: true }) }),
       summary: i => `${records.list('assign').find(a => a.id === i.id)?.title || i.id}: ${i.done ? 'done' : 'not done'}`,
-      run: i => { const a = records.list('assign').find(x => x.id === i.id); if (!a) throw new Error('Only assignments typed into Golem can be ticked off here. Canvas ones are ticked on the School page.'); return changed(records.change('assign', 'Assignment: ' + a.title, l => { l.find(x => x.id === i.id).done = i.done; }), i.done ? 'Marked done' : 'Marked not done'); } },
+      run: i => { const a = records.list('assign').find(x => x.id === i.id); if (!a) throw new Error('Only assignments typed into Golem can be ticked off here. Canvas ones are ticked in School.'); return changed(records.change('assign', 'Assignment: ' + a.title, l => { l.find(x => x.id === i.id).done = i.done; }), i.done ? 'Marked done' : 'Marked not done'); } },
     { id: 'log_training', title: 'Log training', about: 'Log a finished training session. kind: wallball, faceoff, shooting, gym, practice, game or other.', ...L3, input: s.obj({ kind: s.str({ enum: KINDS }), what: s.str({ min: 1, max: 160 }), amount: s.num({ min: 0, max: 100000, optional: true, description: 'Reps, shots or minutes' }), date: date({ optional: true }) }),
       summary: i => `${i.what}${i.amount ? ' (' + i.amount + ')' : ''}`, run: i => changed(records.change('logs', 'Logged training: ' + i.what, l => { l.push({ id: newId(), date: i.date || localDate(), kind: i.kind, what: i.what, amount: i.amount ?? '', note: 'Added by Golem' }); }), 'Logged') },
     { id: 'add_tournament', title: 'Add a tournament', about: 'Add a lacrosse tournament. Golem builds a three week training ramp before it.', ...L3, input: s.obj({ name: s.str({ min: 1, max: 120 }), date: date(), place: s.str({ max: 160, optional: true }) }),
       summary: i => `${i.name}, ${nice(i.date)}`, run: i => changed(records.change('tourn', 'Added tournament: ' + i.name, l => { l.push({ id: newId(), name: i.name, date: i.date, loc: i.place || '', note: '' }); }), 'Tournament added') },
-    { id: 'add_food', title: 'Add food you made', about: 'Add something the owner cooked or baked to the Food page.', ...L3, input: s.obj({ name: s.str({ min: 1, max: 120 }), kind: s.str({ enum: ['Meal', 'Snack', 'Dessert'] }), date: date({ optional: true }), note: s.str({ max: 300, optional: true }) }),
-      summary: i => i.name, run: i => changed(records.change('food' + i.kind, 'Added food: ' + i.name, l => { l.push({ id: newId(), name: i.name, date: i.date || localDate(), note: i.note || '' }); }), 'Added to Food') },
     { id: 'study_timer', title: 'Study timer', about: 'Start, pause, resume or stop the study timer. Stopping logs the minutes.', ...L3, input: s.obj({ do: s.str({ enum: ['start', 'pause', 'resume', 'stop'] }), class: s.str({ max: 80, optional: true }), minutes: s.num({ min: 1, max: 600, optional: true }) }), summary: i => i.do + (i.class ? ' ' + i.class : ''),
       run(i) {
-        const now = Date.now(), done = r => (r.acc || 0) + (r.paused ? 0 : now - (r.runAt || r.start));
+        const now = +clock(), done = r => (r.acc || 0) + (r.paused ? 0 : now - (r.runAt || r.start));
         const run = records.settings().studyRun; if (i.do !== 'start' && !run) throw new Error('No study timer is running.'); if (i.do === 'start' && run) throw new Error('A study timer is already running.');
         if (i.do === 'stop') { const mins = Math.min(run.plan || 1e9, Math.round(done(run) / 6e4)); setting('', st => { delete st.studyRun; }); if (mins >= 1) return changed(records.change('study', 'Logged study time', l => { l.unshift({ id: newId(), start: new Date(run.start).toISOString(), mins, cls: run.cls || '' }); }), `Logged ${mins} minutes`); return { ok: true, note: 'Under a minute, so nothing was logged' }; }
         return setting({ start: 'Study timer started', pause: 'Paused', resume: 'Resumed' }[i.do], st => { if (i.do === 'start') st.studyRun = { start: now, cls: i.class || '', plan: i.minutes || 0 }; else if (i.do === 'pause') { st.studyRun.acc = done(run); st.studyRun.paused = true; } else { st.studyRun.paused = false; st.studyRun.runAt = now; } });

@@ -81,7 +81,7 @@ class Google {
     const job = (async () => {
       const client = this.client(id), refresh = this.vault.get('google-' + id); if (!client || !refresh) { this.patch(id, { status: 'reconnect', error: 'Sign in again' }); throw problem('Sign in to this Google account again.', 'reconnect'); }
       try { const t = await this.post(this.at.token, { client_id: client.id, client_secret: client.secret, refresh_token: refresh, grant_type: 'refresh_token' }); this.tokens.set(id, { token: t.access_token, until: Date.now() + (t.expires_in - 90) * 1000 }); return t.access_token; }
-      catch (e) { if (e.code === 'invalid_grant') { this.patch(id, { status: 'reconnect', error: 'Google ended the sign-in. If this happens every week, press Replace under Google app details to make new ones.' }); throw problem('Google ended this sign-in. Connect the account again in Settings.', 'reconnect'); } throw e; }
+      catch (e) { if (e.code === 'invalid_grant') { this.patch(id, { status: 'reconnect', error: 'Google ended the sign-in. If this happens every week, press Replace under Google app details to make new ones.' }); throw problem('Google ended this sign-in. Connect the account again in Systems.', 'reconnect'); } throw e; }
     })().finally(() => this.refreshing.delete(id)); this.refreshing.set(id, job); return job;
   }
   // service: gmail or calendar. Tries again when Google is busy, but never repeats something that writes.
@@ -95,7 +95,7 @@ class Google {
       if (r.ok) return r.status === 204 ? {} : r.json().catch(() => ({})); const j = await r.json().catch(() => ({})), why = j.error?.errors?.[0]?.reason || j.error?.status || '';
       if (r.status === 401 && !fresh) { fresh = true; this.tokens.delete(id); continue; }
       if ((r.status === 429 || r.status >= 500 || /rateLimit/i.test(why)) && method === 'GET' && i < 3) { await new Promise(k => setTimeout(k, 800 * 2 ** i)); continue; }
-      if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(why + JSON.stringify(j))) { const off = this.account(id).off || []; if (!off.includes(service)) this.patch(id, { off: [...off, service] }); throw problem(`The ${service === 'gmail' ? 'Gmail' : 'Google Calendar'} API is still switched off in your Google project. Settings, Accounts shows the way there.`, 'api-off'); }
+      if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(why + JSON.stringify(j))) { const off = this.account(id).off || []; if (!off.includes(service)) this.patch(id, { off: [...off, service] }); throw problem(`The ${service === 'gmail' ? 'Gmail' : 'Google Calendar'} API is still switched off in your Google project. Systems, Accounts shows the way there.`, 'api-off'); }
       throw problem(r.status === 403 ? 'Golem does not have permission for that. Connect the account again and tick it.' : r.status === 404 ? 'Google could not find that.' : `Google answered with a problem (${r.status}): ${clip(j.error?.message || '', 160)}`, String(r.status));
     }
   }

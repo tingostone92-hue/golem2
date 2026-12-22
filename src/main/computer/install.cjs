@@ -10,7 +10,7 @@ function install({ core, on, ui, app, getWindow }) {
   actions.add({ id: 'hand_to_computer', title: 'Prepare a computer task', about: 'When the owner asks you to do something in an app or website on their own PC, write the goal here. It opens the Computer tab with the goal filled in. The owner then starts the session. This does not control anything by itself.', scope: 'computer', level: 0, use: ['chat'], input: s.obj({ goal: s.str({ min: 3, max: 1500 }) }), summary: a => a.goal, run: ({ goal }) => { pc.suggested = goal; ui.send('computer', pc.view()); return { note: 'Ready in the Computer tab. Press Start there.', open: 'computer' }; } });
   on('computer:state', none, () => ({ ...pc.view(), suggested: pc.suggested || '' }));
   on('computer:start', s.obj({ screen: s.str({ max: 60, optional: true }) }), v => { pc.suggested = ''; return pc.start(v); });
-  on('computer:tell', s.obj({ text: s.str({ min: 1, max: 2000 }) }), ({ text }) => { pc.tell(text).catch(e => ui.send('toast', e.message)); if (!ai.ready()) throw new Error('Choose an AI provider in Settings first.'); });
+  on('computer:tell', s.obj({ text: s.str({ min: 1, max: 2000 }) }), ({ text }) => { pc.tell(text).catch(e => ui.send('toast', e.message)); if (!ai.ready()) throw new Error('Choose an AI provider in Systems first.'); });
   on('computer:plan-answer', s.obj({ text: s.str({ min: 1, max: 1000 }) }), ({ text }) => { pc.answerPlan(text).catch(e => ui.send('toast', e.message)); });
   on('computer:go', s.obj({ steps: s.arr(s.str({ min: 1, max: 300 }), { max: 14 }) }), ({ steps }) => { pc.go(steps); });
   on('computer:replan', none, () => { if (pc.s?.state === 'approve') { pc.set('idle'); } });

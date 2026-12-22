@@ -1,5 +1,24 @@
 # Change log
 
+## 4.0.0
+
+New
+- New layout: Chats, Systems, Modules and Email on the far left, a list next to them, and the starry sky behind it all. Colours and shapes follow Claude.
+- Inbox: email from all accounts and Golem's updates in one list. Golem opens on it.
+- Agent team: an orchestrator, a researcher, a writer, a planner, a study coach and a reviewer, plus agents of your own. Compose writes to one of them or starts a project.
+- Projects shows the tasks the team is working on, what each agent did, and the result.
+- Email as its own section: folders, search, star, archive, read and unread, drafts and sending, for all accounts or one.
+- Systems: the settings in four groups. Keys and sign-ins has every key and account on one page.
+- Usage: Gemini for Golem, Gemini for Crew, Tavily and Steel.
+
+Changed
+- School, Grades and Planner were rebuilt for the new window and use the same data.
+- Research, Computer and Recruiting are reached with the search bar.
+
+Removed
+- The Command Center and every screen from Golem 2. Their data stays encrypted on the PC and in backups.
+- The gold accent colour. Golem is clay now; the other four colours stay.
+
 ## 3.4.0
 
 Changed

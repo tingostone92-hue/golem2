@@ -27,7 +27,7 @@ class Plugins {
   // ---- talking to a plugin ----
   session(row) { return new Session({ vault: this.vault, name: 'plugin-' + row.id, label: row.name }); }
   signer(row, session) {
-    if (row.sign === 'google') return { token: async () => { const a = this.google.find(row.need); if (!a) throw problem('Connect your Google account in Settings, Accounts first.', 'signin'); return this.google.token(a.id); } };
+    if (row.sign === 'google') return { token: async () => { const a = this.google.find(row.need); if (!a) throw problem('Connect your Google account in Systems, Accounts first.', 'signin'); return this.google.token(a.id); } };
     if (row.sign === 'key') return { token: async () => session.data.key }; session.local = !!this.pretend; return session;
   }
   // Headers a package asks for. ${NAME} is filled in with what the owner typed, which stays in the vault.
@@ -49,7 +49,7 @@ class Plugins {
   words(row, e) {
     const raw = clip(String(e?.message || ''), 200), http = e?.status || e?.data?.status;
     if (e?.code === 'reconnect' || e?.code === 'signin') return e.message; if (e?.code === 'denied' || e?.code === 'timeout' && e.transport === undefined) return e.message;
-    if (UnauthorizedError.isInstance(e) || http === 401 || (['key', 'headers'].includes(row.sign) && /authori[sz]ation|credential/i.test(raw))) return row.sign === 'google' ? 'Google did not accept Golem\'s app details. Make them again with the one-page setup in Settings, Accounts.' : ['key', 'headers'].includes(row.sign) ? `${row.name} did not accept that key.` : `Sign in to ${row.name} again.`;
+    if (UnauthorizedError.isInstance(e) || http === 401 || (['key', 'headers'].includes(row.sign) && /authori[sz]ation|credential/i.test(raw))) return row.sign === 'google' ? 'Google did not accept Golem\'s app details. Make them again with the one-page setup in Systems, Accounts.' : ['key', 'headers'].includes(row.sign) ? `${row.name} did not accept that key.` : `Sign in to ${row.name} again.`;
     if (/registration|register|client id metadata/i.test(raw)) return `${row.name} does not let a new app connect by itself, so Golem cannot use it.`; if (http === 403) return `${row.name} says this account may not do that.`; if (http === 429) return `${row.name} says it is too busy. Try again later.`;
     if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|fetch failed|EAI_AGAIN/.test(raw + e?.cause?.code)) return `${row.name} could not be reached.`; return `${row.name} did not answer the way Golem expected.`;
   }

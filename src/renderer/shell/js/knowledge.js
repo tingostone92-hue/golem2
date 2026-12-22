@@ -13,7 +13,7 @@ function item(m, again) {
     { label: m.kind === 'system' ? 'Move to facts about you' : 'Move to how Golem should work', icon: 'forward', run: run(async () => { await call('memory:edit', { id: m.id, kind: m.kind === 'system' ? 'personal' : 'system' }); again(); }) },
     m.versions?.length > 0 && { label: 'Earlier versions', icon: 'clock', run: run(async () => { const at = await dialog({ title: 'Earlier versions', body: close => m.versions.map(v => h('div.item', h('div', v.text, h('div.muted.small', ago(v.at))), h('button.btn.sm', { onclick: () => close(v.at) }, 'Use this'))) }); if (at) { await call('memory:revert', { id: m.id, at }); again(); } }) },
     { label: 'Archive', icon: 'projects', run: run(async () => { await act(m.id, 'archive'); again(); nudge('Archived. Golem no longer uses it.', m.id); }) }, '-', { label: 'Delete', icon: 'trash', danger: true, run: run(async () => { await act(m.id, 'remove'); again(); nudge('Deleted.', m.id); }) }]);
-  return h('div.item', h('div', m.text, h('div.muted.small', `${FROM[m.source?.type] || 'Added'} · ${ago(m.updated)}`, m.source?.type === 'chat' && m.source.ref?.startsWith?.('c') && [' · ', h('button.link', { onclick: () => nav.go('chat/' + m.source.ref) }, 'open chat')]), m.expires && h('div.muted.small', 'Until ' + m.expires)), m.importance === 3 && badge('Important', 'gold'), iconBtn('more', 'More', more));
+  return h('div.item', h('div', m.text, h('div.muted.small', `${FROM[m.source?.type] || 'Added'} · ${ago(m.updated)}`, m.source?.type === 'chat' && m.source.ref?.startsWith?.('c') && [' · ', h('button.link', { onclick: () => nav.go('chat/' + m.source.ref) }, 'open chat')]), m.expires && h('div.muted.small', 'Until ' + m.expires)), m.importance === 3 && badge('Important', 'accent'), iconBtn('more', 'More', more));
 }
 async function memoryTab(root, sc) {
   const inbox = h('div'), lists = h('div'), q = h('input.input', { placeholder: 'Search memory', oninput: () => paint() }); let data = { items: [], review: [] }, view = 'active';
@@ -28,7 +28,7 @@ async function memoryTab(root, sc) {
   };
   const load = run(async () => { data = await call('memory:list'); state.pendingMemories = data.items.filter(m => m.status === 'pending').length; paint(); });
   const views = h('div.seg', [['active', 'In use'], ['archived', 'Archived'], ['deleted', 'Deleted']].map(([id, t]) => h('button', { class: id === view ? 'on' : '', onclick: e => { view = id; views.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); paint(); } }, t)));
-  root.append(h('div.row', q, views, h('button.btn', { onclick: () => nav.go('tab/memory-tree') }, 'Memory Tree')), inbox, lists); sc.on('memory', load); await load();
+  root.append(h('div.row', q, views, h('button.btn', { onclick: () => nav.go('knowledge/map') }, 'Map')), inbox, lists); sc.on('memory', load); await load();
 }
 export function knowledgeView(root, tab = 'memory') {
   const sc = scope(), body = h('div'), [head, ...rest] = tab.split('/'), known = TABS.find(t => t[0] === head) || TABS[0];

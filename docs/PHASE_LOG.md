@@ -96,3 +96,4 @@ Changed on purpose
 - 3.2.0: search bar. Two app tests, one of which compares its list with every settings page.
 - 3.3.0: Google Calendar by API key or secret link. 6 unit tests, 1 app test, and an online check that reads Google's public holiday calendar and sends a wrong key.
 - 3.4.0: plugins as packages in Claude's format. 8 unit tests and 2 more app tests with pretend packages, libraries and services.
+- 4.0.0: new layout with four sections, school, grades and planner rebuilt, agent team with projects, email for several accounts, Usage page. The Golem 2 screens are gone, their data is kept. 10 new unit tests and 4 new app tests with a pretend AI, Google, Tavily and Steel.
