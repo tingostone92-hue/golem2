@@ -51,7 +51,7 @@ jobs:
       - name: Build the installer
         run: npm run dist
       - name: Build an old version that looks for updates on this machine, for the update test
-        run: npx electron-builder --win nsis --publish never -c.directories.output=dist-old -c.extraMetadata.version=3.0.0 -c.extraMetadata.golemUpdates=http://127.0.0.1:47831
+        run: npm run dist:old
       - name: Install, use, kill, upgrade and remove it
         timeout-minutes: 10
         run: npm run test:installed
