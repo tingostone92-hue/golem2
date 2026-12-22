@@ -2,12 +2,24 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.0.1.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.0.2.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
 
 Golem keeps running by the clock when you close the window, so reminders arrive. Quit it from its icon there, or switch that off in **Settings, General**. It starts with Windows only if you turn that on.
+
+## Updates
+
+Golem looks for a new version when it starts and every 4 hours, and downloads it in the background. Then **Update ready, restart** shows at the top. Press it when it suits you. Golem closes, updates and opens again.
+
+The repository is private, so Golem needs a key once:
+
+1. Open **Settings, Updates** and press **Open the GitHub page**. Sign in.
+2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
+3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
+
+The key can only read that one repository. You can remove it in Golem, or delete it on GitHub, at any time.
 
 ## The window
 

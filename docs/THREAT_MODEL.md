@@ -20,7 +20,7 @@ Personal data (memories, chats, school, training, recruiting), account sign-ins 
 | A stranger on the relay or the Wi-Fi | Everything is sealed end to end. Pairing needs the code, a matching number and Allow. Copied messages are refused. The relay takes only the PC with its token. | They can see that messages pass, when and how large, and can block them |
 | Someone guesses a pairing code | 12 characters out of 30, 5 minutes, 5 tries, one phone | |
 | A page sends Golem to the home network | Private addresses are refused at the moment of connecting, on every redirect | |
-| A malicious update or package | Versions pinned with checksums, `npm audit` on every push for what ships, app file integrity check, no automatic updates | The installer is unsigned. Compare SHA-256. |
+| A malicious update or package | Versions pinned with checksums, `npm audit` on every push for what ships, app file integrity check. Updates come only from this repository's releases over HTTPS, must match the SHA-256 GitHub lists, are checked again before they start, and start only when the owner presses Restart | The installer is unsigned, so whoever controls the GitHub account controls the updates. Use 2-step verification there. The update key can only read this one repository; broader keys are refused. |
 | Computer control does the wrong thing | Plan first, heavy words on a button always ask, terminals and password managers refused, stop key, stops on your own mouse or keyboard | A button without a clear name can fool it. Watch it. |
 | Data loss | Previous copy of each file, daily locked backups, exports with a passphrase, backup before big changes | If Windows is reinstalled and there is no export, the data cannot be opened |
 

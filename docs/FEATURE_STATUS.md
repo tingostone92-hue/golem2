@@ -25,6 +25,7 @@
 | Encrypted storage, vault, move from 2.2 | Works | Also tested with the installed app and the real Windows key store. |
 | Backups, restore, crash and upgrade | Works | Tested on Windows with the installed app: killed, installed over, removed. |
 | Installer | Works | For one user, no administrator rights. |
+| Updates by itself | Needs you | Tested on Windows from an old version to a new one. Needs a read-only GitHub key once. Each update downloads the whole app, about 140 MB. |
 | Signed installer | Not built | Needs a paid certificate. |
 | Automatic updates | Not built | Needs a signed app and a public place for updates. Install a newer version over the old one; data stays. |
 

@@ -1,5 +1,10 @@
 # Change log
 
+## 3.0.2
+
+New
+- Golem updates itself. It downloads a new version in the background, checks it, and shows "Update ready, restart". Nothing is installed before you press Restart, and a backup is made first. Add the update key once in Settings, Updates.
+
 ## 3.0.1
 
 Fixed

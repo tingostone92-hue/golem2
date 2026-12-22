@@ -99,3 +99,4 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .item .grow{text-align:left}.grid3{align-items:end}.group>.field{margin-top:12px}
 .qr{width:210px;height:210px;border-radius:10px;display:block;margin:6px 0 12px;image-rendering:pixelated}.checknumber{font:600 1.5rem/1.4 var(--mono);letter-spacing:.08em;color:var(--accent);margin:4px 0;user-select:text}.steps-list{margin:8px 0;padding-left:20px;display:grid;gap:6px}.wayrow{display:block}.wayrow.on{border-color:var(--accent)}.wayrow p{margin-top:4px}.sharing{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px;margin:10px 0}.pickrow{flex-wrap:nowrap;align-items:flex-start;padding:5px 0}.pickrow input{margin-top:4px}
 .subhead{font-size:.95rem;font-weight:600;margin:22px 0 8px}input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+.setrow+.row{margin-top:12px}

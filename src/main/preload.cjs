@@ -28,6 +28,7 @@ const CHANNELS = new Set([
   'research:delete', 'research:get', 'research:key', 'research:list', 'research:save-as', 'research:settings', 'research:start', 'research:stop',
   'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock',
   'undo:list', 'undo:run',
+  'updates:auto', 'updates:check', 'updates:key', 'updates:restart', 'updates:state',
   'upgrade:remove-old',
   'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe',
   'phone:state', 'phone:set', 'phone:relay', 'phone:relay-remove', 'phone:offer', 'phone:cancel', 'phone:answer', 'phone:shares', 'phone:revoke'
