@@ -33,7 +33,9 @@ jobs:
         timeout-minutes: 3
         run: npm run test:live
   # Put [installer] in a commit message to build and test the installer, or [release] to publish it too.
+  # It waits for the whole check above, so nothing that failed a test is ever published.
   installer:
+    needs: windows
     if: contains(github.event.head_commit.message, '[installer]') || contains(github.event.head_commit.message, '[release]')
     runs-on: windows-latest
     timeout-minutes: 25

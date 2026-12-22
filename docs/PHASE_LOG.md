@@ -78,6 +78,8 @@ Changed on purpose
 ## Phase 7: Hardening and release
 
 - Security review with fixes: Electron 45 instead of the unsupported 40, app file integrity and no Node mode in the installed app, a safer robots.txt reader, a time limit for slow websites. See [THREAT_MODEL.md](THREAT_MODEL.md).
+- The installer test caught a real fault: with one Electron fuse off, the installed app could not read Golem 2.2 data. Fixed, and that step is now part of every installer build.
+- On Windows, covered test windows stop drawing, which made some app tests hang. The test setup now prevents that, and a release is only published after every test passes.
 - Installer built by GitHub Actions on Windows and tested there: install without administrator rights, take over 2.2 data with the real Windows key store, kill, install again over it, remove. The data survives each step.
 - Speed with 5,000 tasks and 2,000 notes: store opens in under 0.1 s, first search 0.3 s, later ones 0.02 s, backup 0.07 s.
 - Licences and known problems of every shipped package checked: 0 known problems.
