@@ -1,0 +1,18 @@
+'use strict';
+// The only bridge between the window and the main process: a fixed list of channels, nothing else.
+const { contextBridge, ipcRenderer } = require('electron');
+const CHANNELS = new Set([
+  'ai:ask', 'ai:ask-stop', 'ai:describe', 'ai:key', 'ai:models', 'ai:save', 'ai:test',
+  'app:folder', 'app:open', 'app:setup-done', 'app:state', 'approvals:answer', 'audit:list',
+  'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
+  'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
+  'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
+  'legacy:load', 'legacy:save', 'legacy:text', 'legacy:today',
+  'memory:act', 'memory:add', 'memory:edit', 'memory:list', 'memory:revert',
+  'notices:act', 'notices:clear', 'notices:read', 'permissions:level', 'permissions:pause', 'prefs:set',
+  'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock', 'undo:list', 'undo:run', 'upgrade:remove-old'
+]);
+contextBridge.exposeInMainWorld('golem', {
+  call: (channel, input) => CHANNELS.has(channel) ? ipcRenderer.invoke(channel, input) : Promise.reject(new Error('Unknown channel')),
+  on: fn => { ipcRenderer.on('golem:event', (_e, type, data) => fn(String(type), data)); }
+});

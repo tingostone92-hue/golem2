@@ -1,80 +1,37 @@
 {
   "name": "golem-desktop",
-  "version": "2.2.0",
-  "description": "Golem personal command center",
-  "main": "electron-main.cjs",
+  "productName": "Golem",
+  "version": "3.0.0",
+  "description": "Golem, a personal command center for Windows",
+  "private": true,
+  "main": "src/main/main.cjs",
   "author": "Golem",
   "license": "UNLICENSED",
-  "dependencies": {
-    "pdfjs-dist": "6.5.438"
-  },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis",
-    "test": "node tests/run.cjs"
+    "test": "node --test --test-reporter=spec tests/unit/*.test.cjs",
+    "test:e2e": "node tests/e2e/run.cjs",
+    "dist": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
-    "electron": "^40.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "^40.10.6",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.63.0"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "linkedom": "^0.18.15",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode-generator": "^2.0.4",
+    "selfsigned": "^5.5.0"
   },
   "build": {
     "appId": "com.golem.commandcenter",
     "productName": "Golem",
-    "directories": {
-      "output": "outputs"
-    },
-    "files": [
-      "index.html",
-      "app.js",
-      "planner-core.js",
-      "calendar-core.js",
-      "noir.css",
-      "noir.js",
-      "penthouse.css",
-      "penthouse.js",
-      "sentry-boot.js",
-      "electron-main.cjs",
-      "ai-providers.cjs",
-      "research-search.cjs",
-      "pdf-text.cjs",
-      "packaged-check.cjs",
-      "GOLEM-2-ARCHITECTURE.md",
-      "studio-core.js",
-      "document-tools.js",
-      "studio.js",
-      "studio.css",
-      "package.json",
-      "memory-view.js",
-      "memory-recall.js",
-      "experience.css",
-      "penthouse-tools.js",
-      "electron-preload.cjs",
-      "room-views/**",
-      "tests/**",
-      "penthouse-photo.js",
-      "penthouse-photo.css",
-      "penthouse-photos/**",
-      "gemini-config.js"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
-    }
-  },
-  "allowScripts": {
-    "electron@40.10.6": true,
-    "electron-winstaller@5.4.0": true
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**", "package.json", "!**/*.{md,map,ts}"],
+    "icon": "src/renderer/assets/icon.png",
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "deleteAppDataOnUninstall": false, "artifactName": "Golem-Setup-${version}.${ext}" }
   }
 }

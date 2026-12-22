@@ -1,0 +1,11 @@
+/* The window around this frame has its own menu, so the old one stays hidden. */
+.embedded #nav,.embedded #hot,.embedded #nedge,.embedded #ntip{display:none!important}
+.embedded .app{grid-template-columns:minmax(0,1fr)!important}
+.embedded main{padding-top:28px}
+.embedded body.workspace .app,.embedded body.workspace #noirsky{display:none}
+.embedded .gs-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+.embedded .gs-shell{height:100%;max-height:none;border-radius:0;border:0}
+.embedded ::-webkit-scrollbar{width:10px;height:10px}
+.embedded ::-webkit-scrollbar-thumb{background:#ffffff1f;border-radius:6px;border:2px solid transparent;background-clip:content-box}
+.embedded [hidden]{display:none!important}
+.embedded .gs-body>*{flex:none}
