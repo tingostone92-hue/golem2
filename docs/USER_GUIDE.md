@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.1.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.2.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -32,6 +32,8 @@ The left side has Golem's own pages (Command Center, Inbox, Research, Computer, 
 | Ctrl + Alt + S | Stop everything Golem is doing on the computer |
 | Ctrl + K | Find a page, chat or setting |
 | Ctrl + Shift + L | Lock Golem with your PIN |
+
+**Search:** click the bar at the top or press Ctrl+K. It finds settings, tools, plugins, tabs, chats and Windows' own settings pages.
 
 ## Choose an AI
 

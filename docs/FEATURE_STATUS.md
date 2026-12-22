@@ -18,6 +18,7 @@
 | Recruiting Center | Works | Live college sites and the live Scorecard answer in the online check, but no full research on real colleges has been reviewed by a person. |
 | Reminders, briefings, checks | Works | Runs while Golem is open or by the clock. Not when the PC is off. |
 | Gmail and Google Calendar | Needs you | Your Google project and sign-in. Tested against a pretend Google. |
+| Search bar | Works | Finds settings, tools, plugins, tabs, chats and Windows Settings pages. It matches words, not meaning. A school can block some Windows pages. |
 | Plugins | Needs you | Your sign-in at each service. Tested end to end against a pretend service. A live check used the real ones without an account: the open ones answered, and the ones with a sign-in showed their sign-in page for Golem. What each one does after you sign in has not been tried. |
 | Google Drive, Docs, Sheets, Slides, Tasks | Needs you | Your Google account. Google's servers answer Golem, but no real account has been connected yet. |
 | Canvas | Needs you | Calendar link and Canvas emails. The access token way is built too, but many schools block tokens. |

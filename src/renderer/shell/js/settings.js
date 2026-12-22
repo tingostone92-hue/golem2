@@ -2,6 +2,7 @@
 import { h, fill, icon, call, run, toast, row, toggle, select, badge, dialog, confirmBox, promptBox, empty, size, ago, plural, safeLink } from './lib.js';
 import { state, nav, scope, emit } from './state.js';
 import { auditRow } from './panel.js';
+import { finder } from './finder.js';
 export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look and sidebar', 'eye'], ['ai', 'AI provider', 'orb'], ['permissions', 'Permissions', 'shield'], ['privacy', 'Privacy and lock', 'lock'], ['backups', 'Backups', 'download'], ['activity', 'Activity log', 'clock'], ['about', 'About', 'medal']];
 const DRAW = {};
 export const addSection = (id, label, ic, draw, before = 'privacy') => { SECTIONS.splice(SECTIONS.findIndex(x => x[0] === before), 0, [id, label, ic]); DRAW[id] = draw; };
@@ -74,6 +75,7 @@ DRAW.about = root => root.append(group('', h('div.about', h('div.ball'), h('div'
 
 export function settingsView(root, section = 'general') {
   const sc = scope(), body = h('div.settings-body'), known = SECTIONS.find(x => x[0] === section) || SECTIONS[0];
-  root.append(h('div.settings', h('nav.settings-nav', { 'aria-label': 'Settings' }, SECTIONS.map(([id, label, ic]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('settings/' + id) }, icon(ic, 16), label))), h('div.settings-scroll', h('div.page.narrow', h('h1', known[1]), body))));
+  const page = h('div.page.narrow', h('h1', known[1]), body), hits = h('div.page.narrow', { hidden: true }), find = h('input.input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings', oninput: () => { const q = !!find.value.trim(); page.hidden = q; hits.hidden = !q; } });
+  root.append(h('div.settings', h('nav.settings-nav', { 'aria-label': 'Settings' }, find, SECTIONS.map(([id, label, ic]) => h('button', { class: id === known[0] ? 'on' : '', onclick: () => nav.go('settings/' + id) }, icon(ic, 16), label))), h('div.settings-scroll', page, hits))); finder(find, hits, { settingsOnly: true, max: 30 });
   run(DRAW[known[0]])(body, sc); return () => sc.end();
 }

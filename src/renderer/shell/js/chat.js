@@ -111,8 +111,3 @@ export function chatView(root, id) {
   setTimeout(() => box?.input.focus(), 30);
   return () => { sc.end(); list = scroller = box = liveEl = null; pics = []; };
 }
-export function searchView(root) {
-  const out = h('div.list'), input = h('input.input.big', { placeholder: 'Search your chats', oninput: () => find() });
-  const find = async () => { const q = input.value.trim(), rows = q ? await call('chats:search', { query: q }) : state.chats; fill(out, ...(rows.length ? rows.map(c => h('button.item', { onclick: () => nav.go('chat/' + c.id) }, h('div', h('b', c.title), c.snippet && h('div.muted.small', c.snippet)), h('span.muted.small', ago(c.updated)))) : [h('p.muted', q ? 'No chat contains that.' : 'No chats yet.')])); };
-  root.append(h('div.page', h('div.page-head', h('h1', 'Search')), input, out)); find(); setTimeout(() => input.focus(), 30);
-}

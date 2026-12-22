@@ -1,5 +1,10 @@
 # Change log
 
+## 3.2.0
+
+New
+- One search bar at the top (Ctrl+K) for settings, tools, plugins, tabs, chats and pages of Windows' own Settings. A setting opens at the right line. The Search tab and a box inside Settings use the same search. A test compares the list with the settings pages, so nothing goes missing from it.
+
 ## 3.1.0
 
 New

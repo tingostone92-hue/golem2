@@ -47,8 +47,8 @@ const browse = run(async first => {
   const x = await dialog({ title: 'Search the public list', wide: true, body: close => { shut = close; return [h('p.muted', 'Everyone can put a plugin on this list and nobody checks them. Golem asks you before every step until you allow more.'), h('div.row', q, h('button.btn.primary', { onclick: find }, 'Search')), out]; }, onopen: () => { q.focus(); if (first) find(); } }); if (!x) return;
   if (x.key) await connect({ name: x.name, sign: 'key', keyHint: `${x.name} needs a key that you make on its own site.` }, { url: x.url, name: x.name }); else await connect({ name: x.name, sign: 'oauth' }, { url: x.url, name: x.name });
 });
-function store(root) {
-  const sc = scope(), out = h('div'), q = h('input.input.big', { placeholder: 'Search plugins', 'aria-label': 'Search plugins', oninput: () => draw() }); let d = null, g = null;
+function store(root, word = '') {
+  const sc = scope(), out = h('div'), q = h('input.input.big', { value: word, placeholder: 'Search plugins', 'aria-label': 'Search plugins', oninput: () => draw() }); let d = null, g = null;
   root.append(h('div.page', h('div.page-head', h('div', h('h1', 'Plugins'), h('p.muted', 'Let Golem use your other apps directly. You sign in once per app, on its own page.')), h('div.row', h('button.btn.sm', { onclick: () => browse(q.value.trim()) }, icon('search', 15), 'Public list'), h('button.btn.sm', { onclick: addOwn }, icon('plus', 15), 'Add by address'))), q, out));
   const card = (p, on, go, note) => h('div.card.plugcard', h('div.row', letter(p.name), h('b.grow', p.name)), h('div.muted.small.grow', p.about), h('div.row.between', on ? badge('Connected', 'ok') : h('span.muted.small', note || ''), h('button.btn.sm', { class: on ? '' : 'primary', 'aria-label': `${on ? 'Open' : 'Connect'} ${p.name}`, onclick: go }, on ? 'Open' : 'Connect')));
   const draw = () => {
@@ -61,4 +61,4 @@ function store(root) {
   };
   const load = run(async () => { [d, g] = await Promise.all([call('plugins:state'), call('google:state')]); if (out.isConnected) draw(); }); load(); sc.on('plugins', load); sc.on('connections', load); return () => sc.end();
 }
-export function installPlugins(addView) { addView('plugins', { label: 'Plugins', icon: 'plugin', view: (root, id) => id ? detail(root, id) : store(root), after: 'automations' }); }
+export function installPlugins(addView) { addView('plugins', { label: 'Plugins', icon: 'plugin', view: (root, id) => id && !id.startsWith('find/') ? detail(root, id) : store(root, id?.slice(5)), after: 'automations' }); }

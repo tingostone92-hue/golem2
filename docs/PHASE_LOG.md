@@ -93,3 +93,4 @@ Changed on purpose
 - 3.0.1: chat with Gemini. Every action is now checked against Gemini's rules.
 - 3.0.2: updates by itself. Tested on Windows with the installed app: an old version finds the new one, downloads it, restarts into it after one click, and the data is still there. After each release a check downloads the published version from the private repository with a key.
 - 3.1.0: plugins. 10 unit tests and 2 app tests against pretend services, and a live check with Golem's own code against every real service in the store, without an account.
+- 3.2.0: search bar. Two app tests, one of which compares its list with every settings page.

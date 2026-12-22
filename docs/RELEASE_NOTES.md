@@ -1,6 +1,6 @@
-## New in 3.1.0
-- **Plugins.** A new page in the side menu connects Golem to your other apps: Google Drive, Docs, Sheets, Slides and Tasks, Notion, Todoist, Canva, GitHub and about 25 more. You can also add one by its address.
-- Golem can look things up in them by itself. Anything that changes something waits for your yes, every time.
-- Connecting Gmail and Google Calendar is now one page instead of five steps.
+## New in 3.2.0
+- **A search bar at the top.** Type what you want, like "dark mode", "quiet hours" or "send email", and it finds Golem's settings, tools, plugins, tabs and chats. It takes you straight to the right line. Ctrl+K opens it too.
+- It also finds pages of Windows' own Settings, like Wi-Fi, Bluetooth and sound, and opens them.
+- Settings has its own search box.
 
-Installing by hand: run `Golem-Setup-3.1.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-3.2.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.

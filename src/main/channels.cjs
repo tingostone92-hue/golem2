@@ -3,6 +3,7 @@
 const { s, id } = require('./core/schema.cjs');
 const { SHAPE } = require('./core/prefs.cjs');
 const { SCOPES } = require('./core/permissions.cjs');
+const { PAGES } = require('./core/windows-pages.cjs');
 const pdf = require('./knowledge/pdf-text.cjs');
 const IMAGE = s.str({ max: 12_000_000, pattern: /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/ });
 const bytes = max => ({ kind: 'bytes', optional: false, check(v, p) { if (!(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) throw new Error(p + ' must be a file'); if (v.byteLength > max) throw new Error('That file is too large.'); return v instanceof ArrayBuffer ? Buffer.from(v) : Buffer.from(v.buffer, v.byteOffset, v.byteLength); }, json: () => ({}) });
@@ -18,6 +19,8 @@ function register(ipc, core, ui) {
   on('app:state', none, () => sentry.locked ? { locked: true, sentry: sentry.describe(), app: ui.about(), look: (({ theme, accent, textSize, reduceMotion }) => ({ theme, accent, textSize, reduceMotion }))(prefs.get()) }
     : { locked: false, sentry: sentry.describe(), app: ui.about(), prefs: prefs.get(), ai: ai.describe(), permissions: permissions.describe(), approvals: permissions.pending(), chats: chats.list(), notices: notices.list().slice(0, 100), meta: meta(), problems: store.problems, today: store.get('today', null), pendingMemories: memory.list({ status: 'pending' }).length }, true);
   on('app:open', s.obj({ url: s.str({ max: 2000, pattern: /^https:\/\// }) }), ({ url }) => ui.openLink(url));
+  on('tools:list', none, () => ({ tools: core.actions.list().filter(a => a.use.includes('chat')).map(({ id, title, about, scope, level }) => ({ id, title, about, scope, level })), windows: ui.windowsPages ? PAGES : [] }));
+  on('windows:open', s.obj({ id: s.str({ enum: PAGES.map(p => p.id) }) }), ({ id }) => ui.windowsPages?.(id));
   on('app:setup-done', none, () => prefs.set({ setupDone: true }));
   on('app:folder', none, () => ui.openFolder());
   on('prefs:set', SHAPE, patch => prefs.set(patch));

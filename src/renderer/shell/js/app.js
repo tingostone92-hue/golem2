@@ -8,8 +8,9 @@ import { settingsView, setPref, removeOld } from './settings.js';
 import { knowledgeView } from './knowledge.js';
 import { setupView } from './setup.js';
 import { installFeatures } from './features.js';
+import { openSearch, searchView, tabsFrom } from './finder.js';
 
-const VIEWS = { chat: chat.chatView, search: chat.searchView, settings: settingsView, knowledge: knowledgeView, notices: noticesView, approvals: approvalsView };
+const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView, notices: noticesView, approvals: approvalsView };
 // id, label, icon, where it leads, group
 export const TABS = [
   ['chat', 'New', 'plus', 'chat', 'main'], ['search', 'Search', 'search', 'search', 'main'], ['knowledge', 'Knowledge', 'knowledge', 'knowledge', 'main'],
@@ -34,6 +35,7 @@ nav.go = (to, { quiet = false, back = false } = {}) => {
   sidebar();
 };
 nav.chat = text => { chat.show(null); nav.go('chat'); setTimeout(() => { if (state.ai.ready) chat.send(text); else chat.focusBox(text); }, 0); };
+nav.draft = text => { chat.show(null); nav.go('chat'); setTimeout(() => chat.focusBox(text), 0); };
 nav.voice = () => emit('voice');
 const go = dir => { const from = dir < 0 ? past : ahead, to = from.pop(); if (!to) return; (dir < 0 ? ahead : past).push(route); nav.go(to, { back: true }); };
 
@@ -41,7 +43,7 @@ const go = dir => { const from = dir < 0 ? past : ahead, to = from.pop(); if (!t
 let topInfo = {};
 function top(info) {
   topInfo = info; const n = state.notices.filter(x => !x.read).length;
-  fill($('#top'), info.icon && icon(info.icon, 17), h('b.title', info.title), info.actions && iconBtn('more', 'More', info.actions), h('span.grow'), h('div.extra'),
+  fill($('#top'), info.icon && icon(info.icon, 17), h('b.title', info.title), info.actions && iconBtn('more', 'More', info.actions), h('span.grow'), h('button.searchbar', { 'aria-label': 'Search settings, tools and chats', title: 'Search (Ctrl+K)', onclick: openSearch }, icon('search', 15), h('span', 'Search settings and tools'), h('kbd', 'Ctrl K')), h('span.grow'), h('div.extra'),
     state.permissions.paused && h('button.badge.warn', { onclick: () => nav.go('settings/permissions') }, 'Paused'),
     state.approvals.length > 0 && h('button.badge.gold', { onclick: () => panel.toggle(true, 'approvals') }, icon('shield', 14), `${state.approvals.length} to approve`),
     h('span.belled', iconBtn('bell', 'Notifications', () => nav.go('notices')), n > 0 && h('i')), iconBtn('panel', 'Details', () => panel.toggle(), panel.isOpen() ? 'on' : ''));
@@ -87,20 +89,11 @@ function lockScreen() {
 function look(p) { const r = document.documentElement, light = p.theme === 'light' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches); r.dataset.theme = light ? 'light' : 'dark'; r.dataset.accent = p.accent; r.style.fontSize = (p.textSize || 1) * 100 + '%'; r.classList.toggle('still', !!p.reduceMotion); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => look(state.prefs));
 
-// ---- quick switcher (Ctrl+K) and shortcuts ----
-function palette() {
-  if ($('dialog.palette')) return; let at = 0, rows = [];
-  const input = h('input.input.big', { placeholder: 'Go to a tab or chat, or ask Golem' }), out = h('div.list'), d = h('dialog.modal.palette', input, out);
-  const all = [...TABS.map(t => [t[1], t[2], () => nav.go(t[3])]), ...['general:General settings:settings', 'ai:AI provider:orb', 'permissions:Permissions:shield', 'phone:Phone:phone', 'backups:Backups:download', 'activity:Activity log:clock'].map(x => { const [s, l, i] = x.split(':'); return [l, i, () => nav.go('settings/' + s)]; })];
-  const draw = () => { const q = input.value.trim().toLowerCase(); rows = [...all.filter(x => x[0].toLowerCase().includes(q)).slice(0, q ? 8 : 20), ...state.chats.filter(c => q && c.title.toLowerCase().includes(q)).slice(0, 6).map(c => [c.title, 'edit', () => nav.go('chat/' + c.id)]), ...(q ? [[`Ask Golem: ${input.value.trim()}`, 'send', () => nav.chat(input.value.trim())]] : [])]; at = Math.min(at, rows.length - 1); fill(out, ...rows.map((r, i) => h('button.item', { class: i === at ? 'on' : '', onclick: () => pick(i) }, icon(r[1], 17), h('span.grow', r[0])))); out.children[at]?.scrollIntoView({ block: 'nearest' }); };
-  const pick = i => { d.close(); rows[i]?.[2](); };
-  input.oninput = () => { at = 0; draw(); }; input.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; draw(); } else if (e.key === 'Enter') { e.preventDefault(); pick(at); } };
-  d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); document.body.append(d); d.showModal(); draw(); input.focus();
-}
+// ---- shortcuts ----
 function keys(e) {
   if (state.locked || !state.prefs.setupDone) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; let hit = true;
   if (c && e.shiftKey && k === 'l') { if (state.sentry.set) run(() => call('sentry:lock'))(); else { nav.go('settings/privacy'); toast('Set a PIN first.'); } }
-  else if (c && !e.shiftKey && k === 'k') palette(); else if (c && !e.shiftKey && k === 'n') { chat.show(null); nav.go('chat'); } else if (c && !e.shiftKey && k === 'b') toggleSidebar(); else if (c && k === ',') nav.go('settings'); else if (c && k === '.') panel.toggle();
+  else if (c && !e.shiftKey && k === 'k') openSearch(); else if (c && !e.shiftKey && k === 'n') { chat.show(null); nav.go('chat'); } else if (c && !e.shiftKey && k === 'b') toggleSidebar(); else if (c && k === ',') nav.go('settings'); else if (c && k === '.') panel.toggle();
   else if (e.altKey && e.key === 'ArrowLeft') go(-1); else if (e.altKey && e.key === 'ArrowRight') go(1); else hit = false;
   if (hit) e.preventDefault();
 }
@@ -118,7 +111,7 @@ on('notices', () => { const n = state.notices[0]; if (n && !n.read && Date.now()
 async function start() {
   Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs);
   if (state.locked) { lockScreen(); return; }
-  installFeatures({ view: addView }); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage || 'chat'); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
+  installFeatures({ view: addView }); tabsFrom(() => TABS.filter(t => t[0] !== 'search')); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage || 'chat'); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
   if (!state.prefs.setupDone) setupView(open); else open();
   startFrame().catch(e => toast('The classic tabs did not load: ' + e.message, { bad: true }));
 }
