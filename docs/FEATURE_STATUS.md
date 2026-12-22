@@ -11,7 +11,7 @@
 | Visual automation builder | Works | Mail, calendar and Canvas triggers need those accounts. "App launch" is one of the triggers; free browser events are not. |
 | Knowledge Hub | Works | Full text search on the PC. "Search by meaning" asks the AI for related words; there is no vector index. |
 | Memory review, versions, conflicts | Works | |
-| Research assistant | Works | Quotes are checked against the page. Does not run pages that need JavaScript, and does not pass sign-ins, paywalls or robots rules. |
+| Research assistant | Works, add a free search key | Web search itself has not been confirmed live: the online check hit Tavily's limit without a key. Quotes are checked against the page. Does not run pages that need JavaScript, and does not pass sign-ins, paywalls or robots rules. |
 | Computer control | Works, one check open | The real helper is tested on Windows with Notepad. Taking over with a real mouse has not been tried by a person. |
 | Voice, push to talk | Needs you | Tested with pretend sound. A real microphone has not been tried. |
 | "Hey Golem" | Experimental, off | Not tested with a real voice. |
@@ -35,7 +35,7 @@ Golem Home, Lacrosse HQ, Basketball, School, Grades, Planner, WBA Investor, Food
 ## Known limits
 
 - Everything outside the PC depends on somebody else's service: limits, prices and rules can change.
-- Search without a key uses Tavily's free access, which is limited. Your search words go to Tavily. A free key raises the limit. Brave and SearXNG are other choices.
+- Search without a key uses Tavily's free access, which is limited. In the last online check Tavily answered that the limit was reached, so expect to add a free key for research to work reliably. Your search words go to Tavily. A free key raises the limit. Brave and SearXNG are other choices.
 - The College Scorecard allows a few dozen searches an hour without a free key of your own.
 - Golem is a privacy-minded app, not a safe. Someone who can use your unlocked Windows account can get at what you can get at.
 - AI answers can be wrong. Research shows its sources so you can check.

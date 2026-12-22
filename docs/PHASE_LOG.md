@@ -86,3 +86,4 @@ Changed on purpose
 - Licences and known problems of every shipped package checked: 0 known problems.
 - Guides, feature status, architecture, threat model, change log and the way back written.
 - Not done: signed installer (needs a paid certificate), automatic updates, a review by somebody independent, a test on a real phone and by hand on the owner's PC.
+- Release run: every Windows test and the installer test passed, and v3.0.0 was published as a pre-release. Online check: reading a web page and official college data worked; web search without a key was refused by Tavily (limit reached), so live search is not confirmed.
