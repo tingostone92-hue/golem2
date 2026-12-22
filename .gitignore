@@ -7,3 +7,5 @@ dist/
 *.p12
 golem-local.js
 test-results/
+helper/bin/
+helper/obj/

@@ -21,7 +21,7 @@ async function fakeAI(reply) {
 }
 async function launch({ dir = folder(), env = {}, app: entry = ROOT, exe } = {}) {
   const app = await _electron.launch({ executablePath: exe || ELECTRON, args: [...extra, ...(exe ? [] : [entry]), `--user-data-dir=${dir}`], env: { ...process.env, GOLEM_TEST_KEY: 'e2e', ...env } });
-  let page = null; for (let i = 0; i < 100 && !page; i++) { page = app.windows().find(w => w.url().startsWith('golem://')); if (!page) await new Promise(r => setTimeout(r, 100)); }
+  let page = null; for (let i = 0; i < 100 && !page; i++) { page = app.windows().find(w => w.url() === 'golem://app/shell/index.html'); if (!page) await new Promise(r => setTimeout(r, 100)); }
   if (!page) throw new Error('The Golem window did not open.');
   const errors = []; page.on('pageerror', e => errors.push('page: ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.waitForSelector('#app:not([hidden]), #lock:not([hidden]), .setup', { state: 'attached' });

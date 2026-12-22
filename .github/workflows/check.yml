@@ -1,0 +1,24 @@
+name: Check
+on:
+  push:
+    branches: ['**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Build the Windows helper
+        run: npm run helper
+      - name: Unit tests
+        run: npm test
+      - name: Helper on real Windows
+        run: npm run test:windows
+      - name: Whole app on real Windows
+        run: npm run test:e2e
+        env: { E2E_AT_ONCE: 2 }

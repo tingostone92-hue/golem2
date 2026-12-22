@@ -12,6 +12,7 @@ class AI {
   }
   config() { const st = this.settings(); return { provider: st.provider, model: st.model || SPECS[st.provider]?.model || '', base: st.base, key: st.provider ? this.vault.get(st.provider) : '' }; }
   ready() { try { const c = this.config(); resolve(c); return !!c.model; } catch { return false; } }
+  hears() { const st = this.settings(); return !!SPECS[st.provider]?.audio && this.ready() && !(st.privateMode && !this.isLocal()); }
   isLocal() { return !!SPECS[this.settings().provider]?.local; }
   save({ provider, model, base, privateMode }) {
     if (provider && !SPECS[provider]) throw new Error('Unknown provider.');

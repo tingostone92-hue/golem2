@@ -110,11 +110,11 @@ async function start() {
   core = openCore(); if (!core) { quitting = true; return app.quit(); }
   protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; } }));
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
-  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
+  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());
   setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.computer?.stop?.('Golem was locked'); signal('locked'); } }, 15000);
   setTimeout(() => core.tick(), 1500);
-  powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); signal('locked'); } });
+  powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); core.computer?.stop?.('Golem was locked'); signal('locked'); } });
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

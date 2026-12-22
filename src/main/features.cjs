@@ -1,4 +1,10 @@
 'use strict';
 // Larger parts of Golem plug in here, one line each.
-function install(env) { void env; }
+function install({ core, ipc, ui, app, getWindow }) {
+  core.shortcuts = []; core.extraShortcuts = (bind, prefs) => { for (const fn of core.shortcuts) fn(bind, prefs); };
+  // Same rule as channels.cjs: while Sentry is up, nothing private leaves the main process.
+  const on = (channel, schema, fn) => ipc.on(channel, schema, (input, event) => { if (core.sentry.locked) throw Object.assign(new Error('Golem is locked.'), { code: 'locked' }); return fn(input, event); });
+  const env = { core, on, ui, app, getWindow };
+  require('./computer/install.cjs').install(env);
+}
 module.exports = { install };

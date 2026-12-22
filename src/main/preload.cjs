@@ -6,11 +6,13 @@ const CHANNELS = new Set([
   'app:folder', 'app:open', 'app:setup-done', 'app:state', 'approvals:answer', 'audit:list',
   'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
   'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
+  'computer:config', 'computer:end', 'computer:go', 'computer:pause', 'computer:picture', 'computer:plan-answer', 'computer:replan', 'computer:resume', 'computer:screens', 'computer:start', 'computer:state', 'computer:stop', 'computer:tell',
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
   'legacy:load', 'legacy:save', 'legacy:text', 'legacy:today',
   'memory:act', 'memory:add', 'memory:edit', 'memory:list', 'memory:revert',
   'notices:act', 'notices:clear', 'notices:read', 'permissions:level', 'permissions:pause', 'prefs:set',
-  'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock', 'undo:list', 'undo:run', 'upgrade:remove-old'
+  'sentry:auto', 'sentry:lock', 'sentry:pin', 'sentry:unlock', 'undo:list', 'undo:run', 'upgrade:remove-old',
+  'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe'
 ]);
 contextBridge.exposeInMainWorld('golem', {
   call: (channel, input) => CHANNELS.has(channel) ? ipcRenderer.invoke(channel, input) : Promise.reject(new Error('Unknown channel')),

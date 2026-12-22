@@ -118,7 +118,7 @@ on('notices', () => { const n = state.notices[0]; if (n && !n.read && Date.now()
 async function start() {
   Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs);
   if (state.locked) { lockScreen(); return; }
-  installFeatures(); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage || 'chat'); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
+  installFeatures({ view: addView }); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage || 'chat'); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
   if (!state.prefs.setupDone) setupView(open); else open();
   startFrame().catch(e => toast('The classic tabs did not load: ' + e.message, { bad: true }));
 }

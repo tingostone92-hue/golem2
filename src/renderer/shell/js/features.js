@@ -1,2 +1,4 @@
 // Larger parts of the window plug in here.
-export function installFeatures() {}
+import { installVoice } from './voice.js';
+import { installComputer } from './computer.js';
+export function installFeatures(add) { installVoice(); installComputer(add.view); }

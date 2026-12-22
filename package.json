@@ -11,7 +11,9 @@
     "start": "electron .",
     "test": "node --test --test-reporter=spec tests/unit/*.test.cjs",
     "test:e2e": "node tests/e2e/run.cjs",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "npm run helper && electron-builder --win nsis --publish never",
+    "helper": "dotnet build helper/GolemControl.csproj -c Release -o helper/bin",
+    "test:windows": "node --test --test-reporter=spec tests/windows/helper.test.cjs"
   },
   "devDependencies": {
     "electron": "^40.10.6",
@@ -28,10 +30,41 @@
   "build": {
     "appId": "com.golem.commandcenter",
     "productName": "Golem",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["src/**", "package.json", "!**/*.{md,map,ts}"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "package.json",
+      "!**/*.{md,map,ts}"
+    ],
     "icon": "src/renderer/assets/icon.png",
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "deleteAppDataOnUninstall": false, "artifactName": "Golem-Setup-${version}.${ext}" }
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Golem-Setup-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "helper/bin/GolemControl.exe",
+        "to": "helper/GolemControl.exe"
+      }
+    ]
   }
 }

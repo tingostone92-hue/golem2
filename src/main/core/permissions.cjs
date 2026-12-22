@@ -50,8 +50,10 @@ class Permissions {
     if (st.paused) return { verdict: 'deny', reason: 'Golem is paused' };
     const cap = Math.min(st.levels[action.scope] ?? 0, ctx.levels?.[action.scope] ?? 4);
     if (action.level >= 4) return { verdict: 'ask', reason: 'This reaches outside Golem or cannot be undone' };
+    // Inside a computer session the owner started, after they approved the plan on screen.
+    if (ctx.grant === true && ctx.actor === 'computer' && action.scope === 'computer' && action.level <= 3) return { verdict: 'allow', reason: 'You approved this plan' };
     if (action.level === 0) return { verdict: 'allow', reason: 'Suggestion only' };
-    if (cap === 0) return { verdict: ctx.actor === 'chat' ? 'ask' : 'deny', reason: `${SCOPES[action.scope]?.label || action.scope} is set to suggest only` };
+    if (cap === 0) return { verdict: ['chat', 'computer'].includes(ctx.actor) ? 'ask' : 'deny', reason: `${SCOPES[action.scope]?.label || action.scope} is set to suggest only` };
     // Reading outside text can carry hidden instructions, so any change after that needs a person.
     if (ctx.tainted && action.level >= 3) return { verdict: 'ask', reason: 'Golem read outside content in this task, so changes need your OK' };
     if (action.level <= cap) return { verdict: 'allow', reason: LEVELS[cap] };
