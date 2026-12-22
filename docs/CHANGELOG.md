@@ -1,5 +1,10 @@
 # Change log
 
+## 3.0.1
+
+Fixed
+- Chat with Google Gemini failed with "error 400 ... cannot be empty". Two Recruiting actions offered an empty choice, and Gemini then refuses the whole message. A test now checks every action against Gemini's rules.
+
 ## 3.0.0
 
 New

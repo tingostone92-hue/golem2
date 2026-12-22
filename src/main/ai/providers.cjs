@@ -65,7 +65,7 @@ function dataPart(url, kinds) {
 }
 const pics = m => (m.images || []).map(i => dataPart(i, /^image\/(png|jpeg|webp)$/)).filter(Boolean);
 const text = m => String(m.content ?? '').slice(0, 120000);
-// Gemini accepts a subset of JSON Schema.
+// Gemini accepts a subset of JSON Schema, and one bad tool makes it refuse the whole message.
 const plainSchema = v => Array.isArray(v) ? v.map(plainSchema) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !['additionalProperties', '$schema', 'default'].includes(k)).map(([k, x]) => [k, plainSchema(x)])) : v;
 
 function bodyFor(p, config, messages, options = {}) {
@@ -87,7 +87,7 @@ function bodyFor(p, config, messages, options = {}) {
     }
     const body = { contents };
     if (system) body.systemInstruction = { parts: [{ text: system }] };
-    if (tools) body.tools = [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, parameters: plainSchema(t.parameters) })) }];
+    if (tools) body.tools = [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, ...(Object.keys(t.parameters?.properties || {}).length ? { parameters: plainSchema(t.parameters) } : {}) })) }];
     if (options.searchWeb && !tools) body.tools = [{ google_search: {} }];
     body.generationConfig = { ...(options.json ? { responseMimeType: 'application/json' } : {}), ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}) };
     return { path: `/models/${encodeURIComponent(model.replace(/^models\//, ''))}:streamGenerateContent?alt=sse`, body, format: 'sse' };

@@ -25,3 +25,17 @@ test('exports carry files but never secrets', async () => {
 test('an approval answered after a restart still runs exactly once', async () => {
   const { core } = build(), r = await core.actions.execute('add_task', { title: 'Later', date: '2031-01-01' }, { actor: 'automation', defer: true }); assert.equal(r.status, 'waiting'); assert.equal((await core.answerApproval(r.approvalId, true)).status, 'done'); assert.equal(core.records.list('plan').length, 1); await assert.rejects(core.answerApproval(r.approvalId, true));
 });
+test('every action Golem offers is one Gemini accepts', () => {
+  const { core } = build(), { bodyFor, resolve } = require('../../src/main/ai/providers.cjs'), KEYS = new Set(['type', 'description', 'enum', 'properties', 'required', 'items']);
+  const walk = (v, at) => {
+    for (const k of Object.keys(v)) assert.ok(KEYS.has(k), `${at} uses ${k}`); assert.ok(['string', 'number', 'integer', 'boolean', 'array', 'object'].includes(v.type), at);
+    if (v.enum) { assert.equal(v.type, 'string', at); assert.ok(v.enum.length && v.enum.every(x => typeof x === 'string' && x), `${at} has an empty choice`); }
+    if (v.type === 'array') walk(v.items, at + '[]');
+    if (v.type === 'object') { const names = Object.keys(v.properties || {}); assert.ok(names.length, `${at} has no fields`); for (const r of v.required || []) assert.ok(names.includes(r), at); for (const n of names) walk(v.properties[n], `${at}.${n}`); }
+  };
+  for (const use of ['chat', 'automation']) {
+    const tools = core.actions.tools(use), sent = bodyFor(resolve({ provider: 'gemini', key: 'k' }), {}, [{ role: 'user', content: 'hi' }], { tools }).body.tools[0].functionDeclarations;
+    assert.ok(sent.length > 30); assert.equal(new Set(sent.map(t => t.name)).size, sent.length);
+    for (const t of sent) { assert.match(t.name, /^[A-Za-z_][A-Za-z0-9_]{0,62}$/); assert.ok(t.description, t.name); if (t.parameters) walk(t.parameters, t.name); }
+  }
+});

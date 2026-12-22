@@ -28,7 +28,7 @@ const s = {
     if (opts.enum && !opts.enum.includes(out)) throw new ValidationError(p, `must be one of: ${opts.enum.join(', ')}`);
     if (opts.pattern && out && !opts.pattern.test(out)) throw new ValidationError(p, 'has the wrong format');
     return out;
-  }, () => ({ type: 'string', ...(opts.enum ? { enum: opts.enum } : {}) })),
+  }, () => ({ type: 'string', ...(opts.enum ? { enum: opts.enum.filter(Boolean) } : {}) })), // Gemini refuses every tool when one choice is empty; leaving the field out means the same
   num: (opts = {}) => node('number', opts, (v, p) => {
     if (typeof v !== 'number' || !Number.isFinite(v)) throw new ValidationError(p, 'must be a number');
     if (opts.int && !Number.isInteger(v)) throw new ValidationError(p, 'must be a whole number');
