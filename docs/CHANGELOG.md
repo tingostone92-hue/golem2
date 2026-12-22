@@ -1,5 +1,10 @@
 # Change log
 
+## 3.3.1
+
+New
+- The Google setup and sign-in windows explain Google's "Access blocked" page: add your address as a test user of your own project.
+
 ## 3.3.0
 
 New

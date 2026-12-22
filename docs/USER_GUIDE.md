@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.3.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.3.1.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -136,6 +136,7 @@ It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on 
 | What you see | What to do |
 | --- | --- |
 | "Golem cannot unlock its data" | Your Windows account changed. Choose "Put it aside and start fresh", then restore an exported backup. Nothing is deleted. |
+| Google says "Access blocked: Golem has not completed the Google verification process" | Your Google project is in testing mode. Open its [Audience page](https://console.cloud.google.com/auth/audience), press **Add users** under **Test users** and add the address you sign in with. Then connect again. |
 | A Google account or plugin says "Sign in again" | Press it and sign in. If Google does this every week, press **Replace** under Google app details in Settings, Accounts and make new ones. |
 | The phone says it is not connected | Check that the PC is awake and Golem is open. |
 | You want Golem 2.2 back | See [CHANGELOG.md](CHANGELOG.md#going-back). |
