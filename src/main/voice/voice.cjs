@@ -9,8 +9,8 @@ class Voice {
     const engine = want === 'windows' ? (windows ? 'windows' : '') : want === 'ai' ? (aiOk ? 'ai' : '') : aiOk ? 'ai' : windows ? 'windows' : '';
     return { engine, windows, ai: aiOk, provider: p?.label || '', why: engine ? '' : want === 'ai' ? 'Your AI provider cannot listen to sound. Pick Google Gemini, or switch to Windows speech recognition.' : 'Speech needs Windows, or an AI provider that can listen, such as Google Gemini.' };
   }
-  async start(mode) { if (this.info().engine !== 'windows' && mode !== 'wake') throw new Error('Windows speech recognition is not selected.'); const i = await this.helper.start(); if (!i.speech) throw new Error('Windows has no English speech recognition installed. Add it in Windows Settings under Time and language, Speech.'); this.mode = mode; try { await this.helper.call('listen', { mode }); } catch (e) { this.mode = ''; throw e; } }
-  async stop() { if (!this.mode) return; this.mode = ''; await this.helper.call('listen_stop').catch(() => {}); if (!this.busy()) this.helper.stop(); }
+  async start(mode) { if (this.info().engine !== 'windows' && mode !== 'wake') throw new Error('Windows speech recognition is not selected.'); return this.helper.use(async i => { if (!i.speech) throw new Error('Windows has no English speech recognition installed. Add it in Windows Settings under Time and language, Speech.'); this.mode = mode; try { await this.helper.call('listen', { mode }); } catch (e) { this.mode = ''; throw e; } }); }
+  async stop() { if (!this.mode) return; this.mode = ''; await this.helper.call('listen_stop').catch(() => {}); this.helper.rest(); }
   async transcribe(data) { if (this.info().engine !== 'ai') throw new Error(this.info().why || 'Speech recognition is set to Windows.'); if (data.length < 3000) return ''; const r = await this.ai.chat([{ role: 'system', content: SPOKEN }, { role: 'user', content: 'The recording:', audio: { mime: 'audio/wav', data: data.toString('base64') } }], { timeout: 45000 }); return r.text.trim().slice(0, 6000); }
 }
 module.exports = { Voice };

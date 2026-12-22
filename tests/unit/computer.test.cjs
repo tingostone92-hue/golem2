@@ -61,3 +61,9 @@ test('steps only accept what is on the list', () => {
 test('no session means no control, and the level cannot be raised past reversible', async () => {
   const b = build([]); assert.throws(() => b.permissions.setLevel('computer', 4)); const r = await b.actions.execute('computer_scroll', { amount: 1 }, { actor: 'chat' , defer: true}); assert.equal(r.status, 'waiting'); assert.equal((await b.actions.execute('computer_scroll', { amount: 1 }, { actor: 'automation' })).status, 'blocked'); assert.ok(!b.actions.tools('chat').some(x => x.name.startsWith('computer_')));
 });
+test('the helper can be asked for again while it is starting or closing', async t => {
+  const h = new Helper({ file: process.execPath, args: [path.join(__dirname, '../fake-helper.cjs')] }); t.after(() => h.stop()); let gone = 0; h.on('gone', () => gone++);
+  const [a, b] = await Promise.all([h.start(), h.start()]); assert.equal(a.speech, true); assert.equal(b, a, 'both wait for the same start');
+  h.stop(); assert.equal((await h.use(() => h.call('screens'))).length, 1, 'a closing helper is never reused'); assert.equal(h.proc, null, 'closed when nothing needs it');
+  let on = false; h.keep = () => on; await Promise.all([h.use(async () => { await h.call('screens'); on = true; }), h.use(() => h.call('screens'))]); assert.equal((await h.call('screens')).length, 1, 'one user finishing does not close it for another'); assert.equal(gone, 0);
+});

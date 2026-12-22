@@ -15,7 +15,7 @@ function install({ core, on, ui, app, getWindow }) {
   on('computer:go', s.obj({ steps: s.arr(s.str({ min: 1, max: 300 }), { max: 14 }) }), ({ steps }) => { pc.go(steps); });
   on('computer:replan', none, () => { if (pc.s?.state === 'approve') { pc.set('idle'); } });
   on('computer:pause', none, () => pc.pause('You paused it.')); on('computer:resume', none, () => pc.resume()); on('computer:stop', none, () => pc.stopTask()); on('computer:end', none, () => pc.end());
-  on('computer:screens', none, async () => { if (!helper.available) return []; await helper.start(); const list = await helper.call('screens'); if (!voice.mode && !voice.busy()) helper.stop(); return list; }); // sizes only, no picture
+  on('computer:screens', none, () => helper.available ? helper.use(() => helper.call('screens')) : []); // sizes only, no picture
   on('computer:picture', none, () => pc.picture());
   on('computer:config', s.obj({ speed: s.str({ enum: ['slow', 'normal', 'fast'], optional: true }), asks: s.str({ enum: ['plan', 'step'], optional: true }), screen: s.str({ max: 60, optional: true }), maxSteps: s.num({ int: true, min: 5, max: 120, optional: true }), maxMinutes: s.num({ int: true, min: 1, max: 60, optional: true }), blocked: s.arr(s.str({ min: 1, max: 80 }), { max: 100, optional: true }) }), patch => { audit.add({ actor: 'owner', action: 'Computer settings changed', detail: Object.keys(patch).join(', ') }); return pc.setConfig(patch); });
 

@@ -23,6 +23,7 @@ open_app {name} · open_url {url: "https://..."} · switch_window {window: "<id>
 class ComputerSession {
   constructor({ helper, ai, actions, permissions, audit, store, prefs, overlay = null, notify = () => {}, now = Date.now }) {
     Object.assign(this, { helper, ai, permissions, audit, store, prefs, overlay, notify, now }); this.listeners = new Set(); this.s = null; this.grant = false;
+    helper.keep = () => (!!this.s && this.s.state !== 'ended') || !!this.listening;
     helper.on('input', e => this.takeover(e)); helper.on('gone', () => { if (this.s) this.end('The computer helper stopped.', 'failed'); });
     // Each step is a normal action, so the permission check, approvals and the activity log all apply.
     for (const kind of Object.keys(STEPS).filter(k => !['wait', 'ask', 'done', 'give_up'].includes(k))) for (const level of kind === 'click' || kind === 'drag' || kind === 'type' || kind === 'keys' ? [3, 4] : [3])
@@ -40,10 +41,12 @@ class ComputerSession {
   async start({ screen } = {}) {
     if (this.s && this.s.state !== 'ended') throw new Error('A session is already running.');
     if (this.permissions.settings().paused) throw new Error('Golem is paused. Resume it first.');
-    await this.helper.start(); await this.helper.call('block', { apps: this.config().blocked });
+    return this.helper.use(async () => {
+    await this.helper.call('block', { apps: this.config().blocked });
     const screens = await this.helper.call('screens'), pick = screens.find(x => x.id === (screen || this.config().screen)) || screens.find(x => x.primary) || screens[0]; if (!pick) throw new Error('No display found.');
     this.s = { id: newId('pc'), state: 'idle', goal: '', plan: null, at: 0, log: [], question: '', note: '', image: '', screen: pick, screens, front: null, started: nowIso(), result: null, history: [], says: [], asking: null, stop: new AbortController(), run: null };
     this.audit.add({ actor: 'owner', action: 'Computer session started', target: pick.id }); this.row('Session started. Golem can see this display.'); await this.look(); return this.view();
+    });
   }
   picture() { return this.s?.image || ''; }
   async look({ image = true } = {}) {
@@ -148,7 +151,7 @@ class ComputerSession {
   resume() { const x = this.s; if (x?.state !== 'paused') return; x.history.push('The owner used the PC themselves for a moment. The screen may be different.'); this.helper.call('ready').catch(() => {}); this.row('Going on'); this.set('working', 'Looking again'); x.wake?.(); }
   finish(ok, text, evidence = '') { const x = this.s; this.grant = false; this.overlay?.working(false); this.helper.call('watch', { on: false }).catch(() => {}); x.result = { ok, text, evidence, t: nowIso() }; x.at = ok ? (x.plan?.steps.length || 0) + 1 : x.at; this.row(ok ? 'Finished: ' + text : 'Not finished: ' + text, ok ? 'done' : 'failed', evidence); this.audit.add({ actor: 'computer', action: ok ? 'Computer task finished' : 'Computer task not finished', target: x.goal, outcome: ok ? 'done' : 'failed', detail: text }); this.set('idle'); this.notify(ok ? 'Done: ' + text : 'Golem could not finish: ' + text); }
   stopTask(why = 'You stopped it.') { const x = this.s; if (!x) return; this.helper.call('halt').catch(() => {}); if (x.task && !x.task.signal.aborted && !['idle', 'ended'].includes(x.state)) { x.task.abort(new Error('Stopped.')); this.grant = false; this.overlay?.working(false); this.helper.call('watch', { on: false }).catch(() => {}); x.wake?.(); x.asking = null; this.row(why, 'stopped'); this.audit.add({ actor: 'owner', action: 'Computer task stopped', target: x.goal, outcome: 'stopped' }); this.set('idle'); } }
-  end(why = 'Session ended.', status = 'done') { const x = this.s; if (!x || x.state === 'ended') return; this.stopTask(why); x.stop.abort(); x.image = ''; x.elements = []; x.front = null; this.row(why, status); x.state = 'ended'; this.audit.add({ actor: 'owner', action: 'Computer session ended', detail: why }); this.emit(); if (!this.listening) this.helper.stop(); }
+  end(why = 'Session ended.', status = 'done') { const x = this.s; if (!x || x.state === 'ended') return; this.stopTask(why); x.stop.abort(); x.image = ''; x.elements = []; x.front = null; this.row(why, status); x.state = 'ended'; this.audit.add({ actor: 'owner', action: 'Computer session ended', detail: why }); this.emit(); this.helper.rest(); }
   stop(why) { this.end(why); this.onStop?.(); } // lock, pause and quit
   dispose() { if (this.s) this.end('Golem closed.'); this.helper.stop(); }
 }
