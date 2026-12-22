@@ -33,6 +33,18 @@ test('store: encrypted, survives restart, recovers from a damaged file, runs upg
   assert.throws(() => new Store({ dir: w.dir, key: w.key }).get('notes'), /newer/);
   assert.throws(() => w.store.get('../x'), /Bad collection/);
 });
+test('store: a file Windows holds for a moment is still saved at once, and a stuck one never loses the newest copy', () => {
+  const w = world(), real = fs.renameSync, held = code => Object.assign(new Error(code), { code }); w.store.set('notes', ['old']); w.store.flush();
+  try {
+    let n = 0; fs.renameSync = (a, b) => { if (n++ % 3 !== 2) throw held('EPERM'); return real(a, b); };
+    w.store.set('notes', ['new']); assert.equal(w.store.flush(), true); assert.deepEqual(world({ dir: w.dir, key: w.key }).store.get('notes'), ['new']);
+    // The last move never works, and then Golem is killed.
+    fs.renameSync = (a, b) => { if (a.endsWith('.tmp')) throw held('EBUSY'); return real(a, b); };
+    w.store.set('notes', ['newest']); assert.equal(w.store.flush(), false);
+  } finally { fs.renameSync = real; clearTimeout(w.store.timer); }
+  const again = world({ dir: w.dir, key: w.key }); assert.deepEqual(again.store.get('notes'), ['newest']); assert.equal(again.store.flush(), true); assert.deepEqual(world({ dir: w.dir, key: w.key }).store.get('notes'), ['newest']);
+  again.store.delete('notes'); assert.deepEqual(fs.readdirSync(path.join(w.dir, 'data')).filter(f => f.startsWith('notes')), []);
+});
 test('store: a file cannot be swapped for another collection', () => {
   const w = world(); w.store.set('a', 1); w.store.set('b', 2); w.store.flush();
   fs.copyFileSync(path.join(w.dir, 'data', 'a.gdb'), path.join(w.dir, 'data', 'b.gdb'));

@@ -15,6 +15,9 @@ Changed
 - School, Grades and Planner were rebuilt for the new window and use the same data.
 - Research, Computer and Recruiting are reached with the search bar.
 
+Fixed
+- A change could be lost if Golem was killed while Windows held a data file, for example during a virus scan. Golem now tries again at once and also finishes an interrupted save when it opens.
+
 Removed
 - The Command Center and every screen from Golem 2. Their data stays encrypted on the PC and in backups.
 - The gold accent colour. Golem is clay now; the other four colours stay.
