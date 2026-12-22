@@ -5,6 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
+  # Do the services in the plugin store still work the way Golem expects? For information: they can change any day.
+  # Put [plugins] in a commit message to also try registering, as the Connect button does.
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node tests/live/plugins.cjs
+        env: { REGISTER: "${{ contains(github.event.head_commit.message, '[plugins]') && '1' || '' }}" }
   windows:
     if: ${{ !contains(github.event.head_commit.message, '[update-test]') }}
     runs-on: windows-latest
