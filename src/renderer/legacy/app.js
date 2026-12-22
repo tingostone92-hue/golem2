@@ -346,7 +346,7 @@ function mod(key, host, o) { MODS[key] = Object.assign({key, host}, o); }
 function fieldHtml(f, v) {
   const a = `name="${f[0]}"${f[3] ? ' required' : ''}`, val = esc(v ?? '');
   let inp;
-  if (f[2] === 'select') inp = `<select ${a}>${f[4].map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  if (f[2] === 'select') inp = `<select ${a}>${(v && !f[4].includes(v) ? [v, ...f[4]] : f[4]).map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (f[2] === 'textarea') inp = `<textarea ${a}>${val}</textarea>`;
   else inp = `<input ${a} type="${f[2] || 'text'}" value="${val}"${f[2] === 'url' ? ' placeholder="https://…"' : ''}>`;
   return `<label${f[2] === 'textarea' ? ' class="wide"' : ''}>${esc(f[1])}${inp}</label>`;
@@ -506,7 +506,7 @@ mod('assign', '#c-assign', {title: 'Assignments', add: 'Add assignment', empty: 
   row: r => { const h = hoursTo(r.due); return `<div class="t">${r.done ? '<s>' : ''}${esc(r.title)}${r.done ? '</s>' : ''}${sTag(r)}</div><div class="m">${esc(r.course)}${r.due ? ' · due ' + esc(new Date(r.due).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : ''}${!r.done && h < 0 ? ' · <span style="color:var(--red)">overdue</span>' : ''}${safeUrl(r.link) ? ` · <a href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">Open</a>` : ''}${r.note ? ' · ' + esc(r.note) : ''}</div>`; },
   extra: r => `<button class="btn sm" data-tog="assign:${esc(r.id)}">${r.done ? 'Undo' : 'Done ✓'}</button>`});
 mod('colleges', '#c-colleges', {title: 'Target colleges', add: 'Add college', empty: 'No target colleges yet.',
-  fields: [['name', 'College', 'text', 1], ['div', 'Division', 'select', 0, ['D1', 'D2', 'D3', 'NAIA', 'JUCO', 'Club']], ['status', 'Status', 'select', 0, ['Researching', 'Emailed coach', 'Coach replied', 'Camp/visit booked', 'Visited', 'Offer', 'Not a fit']], ['coach', 'Coach contact', 'text'], ['url', 'Program link', 'url'], ['note', 'Notes', 'textarea']],
+  fields: [['name', 'College', 'text', 1], ['div', 'Division', 'select', 0, ['D1', 'D2', 'D3', 'NAIA', 'JUCO', 'Club']], ['status', 'Status', 'select', 0, ['Discovered', 'Researching', 'Target', 'Contacted', 'Camp or visit planned', 'Coach replied', 'Follow-up needed', 'Offer', 'Not pursuing']], ['coach', 'Coach contact', 'text'], ['url', 'Program link', 'url'], ['note', 'Notes', 'textarea']],
   row: r => `<div class="t">${esc(r.name)}${sTag(r)} <span class="pill ice">${esc(r.div)}</span> <span class="pill">${esc(r.status)}</span></div><div class="m">${esc(r.coach)}${safeUrl(r.url) ? ` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">Program</a>` : ''}${r.note ? ' · ' + esc(r.note) : ''}</div>`});
 mod('awards', '#c-awards', {title: 'Awards', add: 'Add award', empty: 'No awards logged yet. They are coming.',
   fields: [['name', 'Award', 'text', 1], ['date', 'Date', 'date'], ['sport', 'Sport', 'select', 0, ['Lacrosse', 'Basketball', 'School', 'Other']], ['note', 'Details', 'text']],
@@ -826,7 +826,7 @@ function renderHome() {
   $('#h-due').innerHTML = due5.length ? due5.map(a => { const hh = hoursTo(a.due); return `<div class="it"><div><div class="t">${esc(a.title)}${sTag(a)}${newTag(a)}${mathTests().some(t => t.id === a.id) ? ' <span class="pill red">Study</span>' : ''}</div><div class="m">${esc(a.course)}${spotted(a) ? ' · ' + esc(spotted(a)) : ''}</div></div><div class="due ${hh < 24 ? 'hot' : hh < 72 ? 'warm' : 'ok'}">${a.due ? (hh < 0 ? 'OVERDUE' : esc(new Date(a.due).toLocaleDateString(undefined, {weekday: 'short'}).toUpperCase()) + '<br>' + esc(fmtTime(new Date(a.due)))) : 'NO DATE'}</div></div>`; }).join('') + (allOpen.length > 6 ? `<a class="link" href="#school" style="margin-top:8px">+ ${allOpen.length - 6} more in School</a>` : '') : '<div class="empty">Nothing to do. Enjoy it while it lasts.</div>';
   const nextE = cal.events.filter(e => e.allDay ? e.day >= today() : e.at > now).slice(0, 1)[0];
   $('#h-next').innerHTML = nextE ? `<div class="next"><div class="w">${esc(nextE.day === today() ? 'Today' : fmtDate(nextE.day))} · ${esc(nextE.time)}</div><div class="x">${esc(nextE.title)}</div>${nextE.loc ? `<div class="muted" style="font-size:13px">${esc(nextE.loc)}</div>` : ''}<div class="dim" style="font-size:12px;margin-top:4px">● Google Calendar</div></div>` : `<div class="empty">${cal.state === 'ok' ? 'No upcoming calendar events.' : cal.state === 'loading' ? 'Checking your calendars…' : 'Calendar not connected. <button class="link" data-act="calSync">Try sync</button>'}</div>`;
-  const tc = S.colleges.length, emailed = S.colleges.filter(c => c.status !== 'Researching' && c.status !== 'Not a fit').length;
+  const tc = S.colleges.length, emailed = S.colleges.filter(c => !['Discovered', 'Researching', 'Target', 'Not pursuing'].includes(c.status)).length;
   $('#h-rec').innerHTML = `<div class="it"><div><div class="t">Target colleges</div><div class="m">${emailed} in contact</div></div><div class="due ok">${tc} ${tc === 1 ? 'school' : 'schools'}</div></div><div class="it"><div><div class="t">Highlights · awards</div><div class="m">Add from Instagram or upload</div></div><div class="due ok">${S.highs.length} · ${S.awards.length}</div></div>`;
   $('#h-ins').innerHTML = insights().map(p => `<p>${esc(p)}</p>`).join('');
 }

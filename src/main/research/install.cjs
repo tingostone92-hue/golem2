@@ -9,7 +9,7 @@ function install({ core, on, ui, app }) {
   const { store, vault, audit, ai, actions, memory, chats, records, files } = core;
   const pretend = !app?.isPackaged && process.env.GOLEM_TEST_WEB ? require(process.env.GOLEM_TEST_WEB) : null; // automated tests only
   const web = core.web = new Web(pretend ? { transport: pretend.get, gap: 0 } : {}), search = core.search = new Search({ store, vault, fetcher: pretend?.fetcher || core.fetcher }), library = core.library = new Library({ store, audit, files }), hub = core.hub = new Hub({ store, memory, chats, library, records }), research = core.research = new Research({ store, ai, web, search, audit, library });
-  hub.addSource(() => research.list().filter(r => r.status === 'done' && !library.list().some(d => d.source.ref === r.id)).map(r => ({ id: r.id, type: 'research', title: r.question, text: r.question, date: r.created, source: `${r.sources} pages`, open: 'research/' + r.id, private: false })));
+  hub.addSource(() => research.list().filter(r => r.status === 'done' && !['college', 'discover'].includes(r.kind) && !library.list().some(d => d.source.ref === r.id)).map(r => ({ id: r.id, type: 'research', title: r.question, text: r.question, date: r.created, source: `${r.sources} pages`, open: 'research/' + r.id, private: false })));
   research.listeners.add(j => ui.send('research', j)); chats.context = q => hub.forChat(q); core.addJob('tidy knowledge', 720, () => library.purge());
   const savePage = async (url, { project, signal } = {}) => { const p = await read(await web.page(url, { signal })); return library.add({ type: 'page', title: p.title, text: p.text, project, source: { kind: 'web', url: p.url, name: p.publisher, checked: nowIso(), published: p.published } }); };
 

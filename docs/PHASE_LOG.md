@@ -52,3 +52,13 @@ Changed on purpose
 - Background checks: briefings, deadlines, math tests, bedtime, calendar, inbox, follow-ups and Canvas. Each shows what it looks at, when it last ran and why it told you something.
 - Checks: 14 new unit tests and 2 new whole-app tests against a pretend Google and Canvas, plus screenshots.
 - Not checked here: real Google and Canvas accounts. They need the owner's sign-in.
+
+## Phase 5: Recruiting Center
+
+- Schools with status (your own ones too), next step, contacts, history, notes, fit with reasons, and side by side comparison.
+- Two ways to find colleges: official College Scorecard data, and a web search that lists a school only with the exact words that prove it has the team.
+- Research per school: team, coaches, contacts, roster, needs, camps, admissions, cost, aid, deadlines, news. Each fact keeps its quote, page and check date. Pages about the other team or another school are left out. Missing things are listed as missing.
+- Weekly page check: each saved quote is looked up again without an AI. A quote that is gone is marked, logged and reported.
+- Athlete profile: only what the owner types or accepts. Emails use only the profile and sourced facts, addresses come only from a page or the owner, and any number or link that is in neither is pointed out. Sending goes through the same exact-message check as other mail.
+- Checks: 5 new unit tests, 1 new whole-app test, screenshots.
+- Not checked here: live college sites and the live Scorecard, because the build machine has no open internet.
