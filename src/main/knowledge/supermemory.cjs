@@ -12,17 +12,17 @@ class Supermemory {
   sent() { return this.store.get('supermemory-sent', {}); }
   get on() { return this.state().on && this.vault.has(KEY); }
 
-  async request(path, { method = 'POST', body, signal, key = this.vault.get(KEY), timeout = 30000 } = {}) {
+  async request(path, { method = 'POST', query, body, signal, key = this.vault.get(KEY), timeout = 30000 } = {}) {
     if (!key) throw new Error('Supermemory is not connected.');
     for (let turn = 0; ; turn++) {
       let r, data; try {
-        r = await this.fetcher(`${this.base}/ns${path}`, { method, headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout) }); data = await r.json().catch(() => ({}));
+        r = await this.fetcher(`${this.base}/ns${path}${query ? '?' + new URLSearchParams(query) : ''}`, { method, headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout) }); data = await r.json().catch(() => ({}));
       } catch (e) { if (signal?.aborted) throw e; throw Object.assign(new Error('Supermemory could not be reached. Golem uses the copy on this PC and tries again later.'), { code: 'offline' }); }
       if (r.ok) return data; if (r.status === 429 && turn < 2 && timeout > 5000) { await this.wait(Math.min(30, Math.max(1, Number(r.headers.get('retry-after')) || 2)) * 1000); continue; }
       const fail = (text, code) => { throw Object.assign(new Error(text), { code, status: r.status }); };
       if (r.status === 401) fail('Supermemory did not accept the key. Make a new one in its console and paste it in Golem.', 'key'); if (r.status === 402) fail('This month\'s free Supermemory credit is used up. Golem uses the copy on this PC until there is credit again.', 'credit');
       if (r.status === 403) fail('This Supermemory key may not do that. Use a normal key that can read and write.', 'key'); if (r.status === 404) fail('Supermemory does not have this.', 'missing'); if (r.status === 429) fail('Supermemory says to wait a little.', 'wait');
-      fail(`Supermemory could not do that (error ${r.status}): ${redact(clip(String(data.error || data.message || data.details || 'no reason given'), 200))}`, r.status === 409 ? 'later' : r.status >= 500 ? 'offline' : 'refused');
+      fail(`Supermemory could not do that (error ${r.status}): ${redact(clip([data.error || data.message || data.details || 'no reason given'].flat().map(x => typeof x === 'string' ? x : `${(x.path || []).join('.')} ${x.message || ''}`.trim()).join(', '), 200))}`, r.status === 409 ? 'later' : r.status >= 500 ? 'offline' : 'refused');
     }
   }
 
@@ -35,7 +35,7 @@ class Supermemory {
     this.vault.set(KEY, key, { label: 'Supermemory' }); this.store.set('supermemory-sent', sent); this.change({ on: true, error: '', refused: false, pause: 0, extra }); this.audit.add({ actor: 'owner', action: 'Supermemory connected' }); return this.describe();
   }
   async remote({ key, content = false } = {}) {
-    const out = []; let cursor; for (let n = 0; n < 200; n++) { let d; try { d = await this.request(`/${NS}/list/documents`, { key, body: { limit: 100, ...(cursor ? { cursor } : {}), ...(content ? { include: { content: true } } : {}) } }); } catch (e) { if (e.code === 'missing' && !n) return out; throw e; } out.push(...(d.documents || [])); cursor = d.pagination?.nextCursor; if (!cursor) break; } return out;
+    const out = []; let cursor; for (let n = 0; n < 200; n++) { let d; try { d = await this.request(`/${NS}/list/documents`, { key, query: { limit: 100, ...(cursor ? { cursor } : {}) }, body: content ? { include: { content: true } } : {} }); } catch (e) { if (e.code === 'missing' && !n) return out; throw e; } out.push(...(d.documents || [])); cursor = d.pagination?.nextCursor; if (!cursor) break; } return out;
   }
   kindOf(g) { return g === 'memory' ? 'memory' : g === 'chat' ? 'chats' : 'library'; }
   known() { return new Set([...this.memory.all(), ...this.library.all(), ...this.chats.index()].map(x => 'g-' + x.id)); }
@@ -96,7 +96,7 @@ class Supermemory {
     return { facts: facts.slice(0, limit), passages: passages.slice(0, 3) };
   }
   // What it worked out by itself, for the owner to check.
-  async learned() { let d; try { d = await this.request(`/${NS}/list/memories`, { body: { limit: 100, sort: 'updatedAt', order: 'desc' } }); } catch (e) { if (e.code === 'missing') return { items: [], total: 0 }; throw e; } const items = (d.memories || []).filter(m => m.isLatest !== false && !m.isForgotten).map(m => ({ id: String(m.id), text: clip(redact(m.memory), 500), guess: !!m.isInference, fixed: !!m.isStatic, updated: m.system?.updatedAt || '' })); return { items, total: d.pagination?.totalItems ?? items.length }; }
+  async learned() { let d; try { d = await this.request(`/${NS}/list/memories`, { query: { limit: 100, sort: 'updatedAt', order: 'desc' }, body: {} }); } catch (e) { if (e.code === 'missing') return { items: [], total: 0 }; throw e; } const items = (d.memories || []).filter(m => m.isLatest !== false && !m.isForgotten).map(m => ({ id: String(m.id), text: clip(redact(m.memory), 500), guess: !!m.isInference, fixed: !!m.isStatic, updated: m.system?.updatedAt || '' })); return { items, total: d.pagination?.totalItems ?? items.length }; }
   async forget(mid) { const r = await this.request(`/${NS}/memories`, { method: 'DELETE', body: { ids: [mid] } }); if (r.errors?.length) throw new Error('Supermemory could not forget that: ' + redact(clip(r.errors[0].error || '', 160))); this.change({ about: this.state().about.filter(x => x.id !== mid) }); this.audit.add({ actor: 'owner', action: 'Forgotten in Supermemory' }); }
 
   // ---- bringing back, and leaving ----

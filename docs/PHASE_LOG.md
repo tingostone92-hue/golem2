@@ -98,4 +98,5 @@ Changed on purpose
 - 3.4.0: plugins as packages in Claude's format. 8 unit tests and 2 more app tests with pretend packages, libraries and services.
 - 4.0.0: new layout with four sections, school, grades and planner rebuilt, agent team with projects, email for several accounts, Usage page. The Golem 2 screens are gone, their data is kept. 10 new unit tests and 4 new app tests with a pretend AI, Google, Tavily and Steel.
 - 4.1.0: AgentMail accounts, files in email, reply to all, forward. 9 unit tests and 2 app tests with a pretend AgentMail, and an online check that the real service answers and refuses a wrong key.
-- 4.2.0: Supermemory. 6 unit tests and 1 app test with a pretend Supermemory, and an online check that the real service answers at every address Golem uses and refuses a wrong key.
+- 4.2.0: Supermemory. 6 unit tests and 1 app test with a pretend Supermemory, and an online check that sends every kind of request Golem makes to the real service with a wrong key. The service checks a request before the key, so this proves the requests are written correctly.
+- 4.1.0 was tested on Windows but never published: a push during its run seems to have blocked the release. 4.2.0 contains it.
