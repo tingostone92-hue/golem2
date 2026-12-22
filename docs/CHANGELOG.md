@@ -1,5 +1,10 @@
 # Change log
 
+## 3.3.2
+
+Fixed
+- Google sign-in stopped with "Golem could not see which account this is" when the Calendar or Gmail API was still off in the owner's project. Golem now learns the account from the sign-in itself, then names each switch that is off, links to it and checks again.
+
 ## 3.3.1
 
 New

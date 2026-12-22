@@ -16,7 +16,7 @@ const CHANNELS = new Set([
   'command:add-task', 'command:done', 'command:get', 'command:layout',
   'computer:config', 'computer:end', 'computer:go', 'computer:pause', 'computer:picture', 'computer:plan-answer', 'computer:replan', 'computer:resume', 'computer:screens', 'computer:start', 'computer:state', 'computer:stop', 'computer:tell',
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
-  'google:cancel', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:tool',
+  'google:cancel', 'google:check', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:switches', 'google:tool',
   'hub:graph', 'hub:info', 'hub:related', 'hub:search', 'hub:settings',
   'legacy:load', 'legacy:save', 'legacy:text', 'legacy:today',
   'library:add', 'library:add-file', 'library:add-page', 'library:check-page', 'library:edit', 'library:get', 'library:link', 'library:list', 'library:save-as', 'library:status',

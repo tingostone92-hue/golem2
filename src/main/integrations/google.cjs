@@ -48,20 +48,28 @@ class Google {
         res.end(PAGE('Connected', 'You can close this tab and go back to Golem.')); resolve(u.searchParams.get('code') || '');
       }); });
       await new Promise((ok, no) => { server.once('error', no); server.listen(0, '127.0.0.1', ok); });
-      const named = caps.some(c => /^(mail|calendar)\./.test(c)), redirect = `http://127.0.0.1:${server.address().port}/done`, q = new URLSearchParams({ client_id: client.id, redirect_uri: redirect, response_type: 'code', scope: [...caps.flatMap(scopes), ...(named ? [] : ['openid', 'email'])].join(' '), code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, access_type: 'offline', prompt: 'consent select_account' });
+      const redirect = `http://127.0.0.1:${server.address().port}/done`, q = new URLSearchParams({ client_id: client.id, redirect_uri: redirect, response_type: 'code', scope: ['openid', 'email', ...caps.flatMap(scopes)].join(' '), code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, access_type: 'offline', prompt: 'consent select_account' });
       const timer = setTimeout(() => stop(problem('The sign-in took too long. Try again.', 'timeout')), 5 * 60e3); this.openLink(this.at.auth + '?' + q); let got; try { got = await Promise.race([code, wait]); } finally { clearTimeout(timer); }
       const t = await this.post(this.at.token, { client_id: client.id, client_secret: client.secret, code: got, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirect });
       if (!t.refresh_token) throw new Error('Google did not give Golem lasting access. Remove Golem under your Google account\'s third-party access, then connect again.');
       // Google lets people untick permissions, so only count what was really given.
       const given = new Set(String(t.scope || '').split(' ')), real = Object.keys(CAPS).filter(c => scopes(c).every(x => given.has(x))); if (!real.length) throw new Error('No permission was ticked on Google\'s page, so nothing was connected.');
-      const get = async u => { const r = await this.fetch(u, { headers: { Authorization: 'Bearer ' + t.access_token } }); return r.ok ? r.json() : null; }, email = String((real.some(c => c.startsWith('mail.')) ? (await get(this.at.gmail + '/profile'))?.emailAddress : real.some(c => c.startsWith('calendar.')) ? (await get(this.at.calendar + '/calendars/primary'))?.id : (await get(this.at.who))?.email) || '').toLowerCase(); if (!email) throw new Error('Golem could not see which account this is.');
-      const old = this.accounts().find(a => a.email === email); if (accountId && old?.id !== accountId) { await this.drop(t.refresh_token); throw new Error(`You signed in as ${email}, which is a different account. Nothing was changed.`); }
-      const row = { id: old?.id || newId('ga'), email, role: old && accountId ? old.role : role, caps: real, status: 'ok', paused: false, connected: nowIso(), checked: '', error: '' };
+      const email = await this.whoIs(t.access_token, real); const old = this.accounts().find(a => a.email === email); if (accountId && old?.id !== accountId) { await this.drop(t.refresh_token); throw new Error(`You signed in as ${email}, which is a different account. Nothing was changed.`); }
+      const row = { id: old?.id || newId('ga'), email, role: old && accountId ? old.role : role, caps: real, status: 'ok', paused: false, connected: nowIso(), checked: '', error: '', off: [] };
       this.vault.set('google-' + row.id, t.refresh_token, { label: email }); this.vault.set('google-app-' + row.id, JSON.stringify(client), { label: email }); this.tokens.set(row.id, { token: t.access_token, until: Date.now() + (t.expires_in - 90) * 1000 });
       this.store.update('google', [], rows => { const i = rows.findIndex(a => a.id === row.id); if (i < 0) rows.push(row); else rows[i] = { ...rows[i], ...row }; });
-      this.audit.add({ actor: 'owner', action: 'Google account connected', target: email, detail: real.map(c => CAPS[c].label).join(', ') }); this.emit(); return row;
+      this.audit.add({ actor: 'owner', action: 'Google account connected', target: email, detail: real.map(c => CAPS[c].label).join(', ') }); this.emit(); await this.check(row.id); return this.account(row.id);
     } finally { server?.close(); this.flow = null; this.emit(); }
   }
+  // The sign-in itself says who it is. Gmail and Calendar are only asked when Google leaves that out.
+  async whoIs(token, caps) {
+    const ask = async u => { const r = await this.fetch(u, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) }).catch(() => null), j = await r?.json().catch(() => null); return r?.ok ? j : null; };
+    const email = String((await ask(this.at.who))?.email || (caps.some(c => c.startsWith('mail.')) && (await ask(this.at.gmail + '/profile'))?.emailAddress) || (caps.includes('calendar.read') && (await ask(this.at.calendar + '/calendars/primary'))?.id) || '').toLowerCase();
+    if (!email.includes('@')) throw new Error('Golem could not see which account this is. Check your internet and connect again, and leave every box on Google\'s page ticked.'); return email;
+  }
+  // A Google project has a switch for each service. Finds the ones that are still off; api() notes them on the account.
+  async check(id) { const caps = this.account(id).caps; for (const [service, need, path] of [['gmail', c => c.startsWith('mail.'), '/profile'], ['calendar', c => c === 'calendar.read', '/users/me/calendarList?maxResults=1']]) if (caps.some(need)) await this.api(id, service, path).catch(() => {}); return this.switches(id); }
+  switches(id) { const project = /^\d+/.exec(this.client(id)?.id || '')?.[0]; return (this.account(id).off || []).map(service => ({ service, label: service === 'gmail' ? 'Gmail API' : 'Google Calendar API', url: `https://console.cloud.google.com/apis/library/${service === 'gmail' ? 'gmail' : 'calendar-json'}.googleapis.com${project ? '?project=' + project : ''}` })); }
   async drop(token) { try { await this.fetch(this.at.revoke, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token }) }); return true; } catch { return false; } }
   async disconnect(id) { const a = this.account(id), token = this.vault.get('google-' + id), told = token ? await this.drop(token) : false; this.vault.delete('google-' + id); this.vault.delete('google-app-' + id); this.tokens.delete(id); this.store.update('google', [], rows => rows.filter(x => x.id !== id)); this.store.delete('mail-' + id); this.audit.add({ actor: 'owner', action: 'Google account disconnected', target: a.email, detail: told ? 'Access was also withdrawn at Google' : 'Google could not be reached, so also remove Golem in your Google account' }); this.emit(); return { told }; }
   async post(url, form) {
@@ -83,10 +91,11 @@ class Google {
       const token = await this.token(id), limit = AbortSignal.timeout(30000); let r;
       try { r = await this.fetch(url, { method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: signal ? AbortSignal.any([signal, limit]) : limit }); }
       catch (e) { if (signal?.aborted) throw e; if (method === 'GET' && i < 2) { await new Promise(k => setTimeout(k, 600 * 2 ** i)); continue; } throw problem(method === 'GET' ? 'Google could not be reached. Check your internet.' : 'The connection dropped, so check in Google whether it went through before trying again.', 'offline'); }
+      if (r.ok && a.off?.includes(service)) this.patch(id, { off: (this.account(id).off || []).filter(x => x !== service) });
       if (r.ok) return r.status === 204 ? {} : r.json().catch(() => ({})); const j = await r.json().catch(() => ({})), why = j.error?.errors?.[0]?.reason || j.error?.status || '';
       if (r.status === 401 && !fresh) { fresh = true; this.tokens.delete(id); continue; }
       if ((r.status === 429 || r.status >= 500 || /rateLimit/i.test(why)) && method === 'GET' && i < 3) { await new Promise(k => setTimeout(k, 800 * 2 ** i)); continue; }
-      if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(why + JSON.stringify(j))) throw problem(`Turn on the ${service === 'gmail' ? 'Gmail' : 'Google Calendar'} API in your Google Cloud project first. Making new app details in Settings, Accounts does it for you.`, 'api-off');
+      if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(why + JSON.stringify(j))) { const off = this.account(id).off || []; if (!off.includes(service)) this.patch(id, { off: [...off, service] }); throw problem(`The ${service === 'gmail' ? 'Gmail' : 'Google Calendar'} API is still switched off in your Google project. Settings, Accounts shows the way there.`, 'api-off'); }
       throw problem(r.status === 403 ? 'Golem does not have permission for that. Connect the account again and tick it.' : r.status === 404 ? 'Google could not find that.' : `Google answered with a problem (${r.status}): ${clip(j.error?.message || '', 160)}`, String(r.status));
     }
   }
