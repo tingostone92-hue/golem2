@@ -14,9 +14,11 @@ class Actions {
     if (!Number.isInteger(spec.level)) throw new Error(spec.id + ' needs a level');
     this.map.set(spec.id, spec); return this;
   }
+  remove(id) { this.map.delete(id); }
   get(id) { const a = this.map.get(id); if (!a) throw new Error(`Golem has no action called "${clip(id, 60)}".`); return a; }
   list() { return [...this.map.values()].map(a => ({ id: a.id, title: a.title, about: a.about, scope: a.scope, level: a.level, untrusted: !!a.untrusted, input: a.input.json(), use: a.use || ['chat', 'automation'] })); }
   tools(use = 'chat') { return [...this.map.values()].filter(a => (a.use || ['chat', 'automation']).includes(use)).map(a => ({ name: a.id, description: clip(a.about, 900), parameters: a.input.json() })); }
+  tool(id) { const a = this.get(id); return { name: a.id, description: clip(a.about, 900), parameters: a.input.json() }; }
   // ctx: { actor, tainted, levels, signal, ref, onApproval(row), defer }
   async execute(id, rawInput, ctx = {}) {
     const action = this.get(id);
@@ -54,7 +56,7 @@ class Actions {
       const message = clip(redact(e?.message || 'It failed.'), 400);
       this.audit.add({ actor: ctx.actor, action: action.title, target: summary, level: action.level, outcome: ctx.signal?.aborted ? 'stopped' : 'failed', detail: message, why });
       if (ctx.signal?.aborted) throw e;
-      return { status: 'failed', message };
+      return { status: 'failed', message, ...(e?.outside ? { outside: clip(redact(e.outside), 4000) } : {}) };
     }
   }
 }

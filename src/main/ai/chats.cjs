@@ -10,7 +10,7 @@ const MAX_STEPS = 8, HISTORY = 24;
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
@@ -72,18 +72,22 @@ class Chats {
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       const now = this.now();
       const facts = [`Right now it is ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.`,
+        this.plugins?.note(),
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
       const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
       const talk = [{ role: 'system', content: this.system() }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
-      const tools = this.actions.tools('chat');
+      // Plugin tools that suit the question, and any the AI looked up on the way.
+      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), base = this.actions.tools('chat'); let extras = true; const kit = () => extras && this.plugins ? [...base, ...this.plugins.pick(about, found)] : base;
       push();
       for (let step = 0; ; step++) {
-        const base = reply.text ? reply.text + '\n\n' : '';
-        const r = await this.ai.chat(talk, { signal, tools: step < MAX_STEPS ? tools : [], onText: t => { reply.text = base + t; push(); } });
-        reply.text = (base + r.text).trim(); if (r.cut) reply.cut = true;
+        const before = reply.text ? reply.text + '\n\n' : '';
+        const tools = kit(), say = list => this.ai.chat(talk, { signal, tools: step < MAX_STEPS ? list : [], onText: t => { reply.text = before + t; push(); } }); let r;
+        // A provider refuses the whole message over one tool it dislikes. Plugins must never take the chat down with them.
+        try { r = await say(tools); } catch (e) { if (e.code !== 'request' || tools.length === base.length || talk.some(m => m.role === 'tool')) throw e; extras = false; r = await say(base); reply.note = 'Your AI provider did not accept the plugin tools, so Golem answered without them.'; }
+        reply.text = (before + r.text).trim(); if (r.cut) reply.cut = true;
         if (!r.toolCalls.length || step >= MAX_STEPS) break;
         talk.push({ role: 'assistant', content: r.text, toolCalls: r.toolCalls, raw: r.raw });
         for (const call of r.toolCalls) {
@@ -92,15 +96,18 @@ class Chats {
           const row = { id: newId('s'), action: call.name, title: spec?.title || call.name, status: 'running', detail: '' }; steps.push(row); push();
           let out;
           try {
-            if (spec && !(spec.use || ['chat']).includes('chat')) throw new Error('That action is not available in chat.');
+            if (spec && !(spec.use || ['chat']).some(u => u === 'chat' || u === 'plugin')) throw new Error('That action is not available in chat.');
             out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
           } catch (e) { if (signal.aborted) throw e; out = { status: 'failed', message: e.message }; }
           row.status = out.status; delete row.approvalId;
           row.detail = clip(out.message || out.result?.note || row.detail || '', 300); if (out.result?.undo) row.undo = out.result.undo; if (out.result?.sources) row.sources = out.result.sources.slice(0, 12); if (out.result?.open) row.open = out.result.open;
+          if (call.name === 'find_plugin_tools' && out.status === 'done') for (const t of out.result.tools) found.add(t.tool);
+          if (out.outside) row.detail = clip(`${out.message} ${out.outside}`, 300);
           const plain = { ...out.result }; delete plain.undo; delete plain.open;
           let content = out.status === 'done' ? JSON.stringify(plain) : `${out.status}: ${out.message || ''}`;
           content = clip(content, 30000);
           if (out.untrusted && out.status === 'done') { tainted = true; if (looksLikeSteering(content)) row.warning = 'This page or message contains text that tries to give Golem orders. Golem treats it as plain text.'; content = fence(row.title, content); }
+          if (out.outside) { tainted = true; content += '\n' + fence(row.title, out.outside); }
           talk.push({ role: 'tool', name: call.name, toolCallId: call.id, content }); push();
         }
       }

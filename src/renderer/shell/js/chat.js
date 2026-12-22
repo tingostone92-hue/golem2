@@ -22,6 +22,7 @@ function messageEl(m, live = false) {
   if (m.steps?.length) el.append(h('div.steps', m.steps.map(stepRow)));
   if (m.text) el.append(markdown(m.text));
   if (live && !m.text && !m.steps?.some(s => ['running', 'waiting'].includes(s.status))) el.append(h('div.thinking', h('i'), h('i'), h('i')));
+  if (m.note) el.append(h('p.muted.small', m.note));
   if (m.cut) el.append(h('p.muted.small', 'The answer hit the length limit. Ask Golem to carry on.'));
   if (m.stopped) el.append(h('p.muted.small', 'You stopped this reply.'));
   if (m.error) el.append(h('div.problem', icon('warning', 16), h('span', m.error), ['no-key', 'no-provider', 'config', 'auth', 'private', 'model'].includes(m.code) && h('button.link', { onclick: () => nav.go('settings/ai') }, 'Open AI settings')));

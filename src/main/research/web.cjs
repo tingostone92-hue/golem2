@@ -58,4 +58,4 @@ class Web {
     throw new WebError('That page keeps sending Golem somewhere else.', 'loop');
   }
 }
-module.exports = { Web, WebError, cleanUrl, isPrivate, robotsAllow, key: u => sha256(u).slice(0, 16) };
+module.exports = { Web, WebError, cleanUrl, isPrivate, lookup, robotsAllow, key: u => sha256(u).slice(0, 16) };
