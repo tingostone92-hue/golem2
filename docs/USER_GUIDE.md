@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-3.2.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-3.3.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Settings, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -59,7 +59,7 @@ Without an AI, the lists, planner, reminders, Canvas link, inbox, Command Center
 
 You do every sign-in yourself, on Google's own page. Never give Golem, or anyone helping you, your password or a code.
 
-1. In Golem open **Plugins** and press **Connect** at Google Calendar, Gmail or Google Drive.
+1. In Golem open **Plugins** and press **Connect** at Google Calendar, Gmail or Google Drive. For Calendar, choose **Sign in with Google**, or see below for the ways without a sign-in.
 2. The first time, Golem shows **Set up Google once**. Press **Open the page** and sign in there with the Google account you want Golem to use.
 3. Follow that page. It makes a free project, switches on what Golem needs and makes a "client" of the type **Desktop app**. Call it Golem.
 4. Copy the **Client ID** and the **Client secret** into the two boxes in Golem and press **Save**.
@@ -68,6 +68,13 @@ You do every sign-in yourself, on Google's own page. Never give Golem, or anyone
 Good to know: the details work for the account that made them. For a second account, such as a mailbox of Golem's own, go to **Settings, Accounts**, press **Replace** and repeat the steps signed in to that account. The first one keeps working. A school account may not allow this; the school decides. If Google's one-page setup does not open for you, the longer way still works: make a project in the [Google Cloud console](https://console.cloud.google.com/), switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), choose **External** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) and add your address as a test user, then make a **Desktop app** client under [Clients](https://console.cloud.google.com/auth/clients). Made that way, Google ends each sign-in after 7 days.
 
 Google has no permission for drafts alone: "Save drafts" also covers sending, but Golem asks you every time before anything is sent.
+
+### Google Calendar without a sign-in
+
+Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, or **Settings, Accounts**.
+
+- **Your own private calendars: the secret link.** On a computer, open [Google Calendar's settings](https://calendar.google.com/calendar/u/0/r/settings), choose the calendar on the left, scroll to **Integrate calendar** and copy **Secret address in iCal format**. Paste it in Golem. Do this once for each calendar. Anyone with the link can read the calendar; **Reset** next to it in Google makes the old link useless. School and work accounts may hide it.
+- **Public calendars: an API key.** Google only opens public calendars to a key. Switch on the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), make an API key under [Credentials](https://console.cloud.google.com/apis/credentials), limit it to the Google Calendar API, and paste it in Golem. Then add the calendar's ID. Do not make a private calendar public just for this: everybody could then read it.
 
 ## Plugins
 

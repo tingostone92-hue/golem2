@@ -1,5 +1,13 @@
 # Change log
 
+## 3.3.0
+
+New
+- Google calendars without a sign-in, read only: an API key for public calendars, and the secret iCal link for private ones. Both are stored in the vault. Repeating events, moved and cancelled days and time zones are worked out on this PC.
+
+Changed
+- When one calendar cannot be read, Golem keeps the events it already had from it instead of dropping them.
+
 ## 3.2.0
 
 New

@@ -1,7 +1,7 @@
 {
   "name": "golem-desktop",
   "productName": "Golem",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Golem, a personal command center for Windows",
   "private": true,
   "golemUpdates": "https://api.github.com/repos/geegolem1-droid/golem2",
@@ -27,6 +27,7 @@
   "dependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
     "@mozilla/readability": "^0.6.0",
+    "ical.js": "^2.2.1",
     "linkedom": "^0.18.15",
     "pdfjs-dist": "^6.5.438",
     "qrcode-generator": "^2.0.4",

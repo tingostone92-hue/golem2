@@ -21,6 +21,7 @@
 | Search bar | Works | Finds settings, tools, plugins, tabs, chats and Windows Settings pages. It matches words, not meaning. A school can block some Windows pages. |
 | Plugins | Needs you | Your sign-in at each service. Tested end to end against a pretend service. A live check used the real ones without an account: the open ones answered, and the ones with a sign-in showed their sign-in page for Golem. What each one does after you sign in has not been tried. |
 | Google Drive, Docs, Sheets, Slides, Tasks | Needs you | Your Google account. Google's servers answer Golem, but no real account has been connected yet. |
+| Google Calendar by API key or secret link | Needs you | Your key or links. Read only. Tested against a pretend Google and with Google's own public holiday calendar. |
 | Canvas | Needs you | Calendar link and Canvas emails. The access token way is built too, but many schools block tokens. |
 | Phone app and sync | Needs you | Tested in a phone-size browser and with the relay in Cloudflare's local runtime. **Not tried on a real iPhone or Android phone yet, so do not count on it before you have.** |
 | Phone alerts | Needs you | Encryption is tested. Arrival through Apple or Google is not. |

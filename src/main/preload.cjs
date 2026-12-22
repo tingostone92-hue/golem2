@@ -9,6 +9,7 @@ const CHANNELS = new Set([
   'auto:copy', 'auto:delete', 'auto:describe', 'auto:get', 'auto:get-run', 'auto:kit', 'auto:list', 'auto:rollback', 'auto:run', 'auto:runs', 'auto:sample', 'auto:save', 'auto:state', 'auto:stop',
   'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
   'briefing:list', 'briefing:make',
+  'calendar:follow', 'calendar:key', 'calendar:unfollow',
   'canvas:disconnect', 'canvas:feed', 'canvas:settings', 'canvas:token',
   'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
   'checks:list', 'checks:run', 'checks:set',

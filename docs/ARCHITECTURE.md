@@ -76,6 +76,8 @@ sequenceDiagram
 
 **Gmail and Calendar: Google's official APIs with the owner's own OAuth app.** Sign-in is in the normal browser with PKCE and a one-time local address. Golem asks only for the permissions that were ticked. It checks for changes on a schedule, because push would need a server. *Not chosen:* IMAP with an app password, which gives full access.
 
+**Calendars without a sign-in: an API key or the secret iCal link.** Asked for by the owner. A key only opens public calendars, so private ones use Google's own secret address. Read only. `ical.js` reads the files. A calendar that a connected account shows too is taken from the account.
+
 **Canvas: calendar link and emails first, token where allowed.** All read only.
 
 **Memory: suggestions wait for the owner.** Outside text never becomes a memory by itself. Every memory has a source, versions and an undo.

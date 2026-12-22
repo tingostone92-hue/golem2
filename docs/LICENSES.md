@@ -8,6 +8,7 @@ Golem ships these packages. All allow this use. Checked on 2026-12-22 from `pack
 | Apache-2.0 | pdfjs-dist, @mozilla/readability, cssomnom, reflect-metadata, @modelcontextprotocol/client, @modelcontextprotocol/core, @opentelemetry/api |
 | BSD-2-Clause, BSD-3-Clause | css-select, css-what, domelementtype, domhandler, domutils, entities, nth-check, asn1js, bytestreamjs, pkijs |
 | ISC, 0BSD | linkedom, boolbase, uhyphen, tslib, isexe, which |
+| MPL-2.0 (used unchanged; source at [kewisch/ical.js](https://github.com/kewisch/ical.js)) | ical.js |
 | SIL Open Font License 1.1 | Inter, Source Serif 4, JetBrains Mono, Cinzel, Cormorant Garamond, Jost (texts in `src/renderer/assets/fonts/LICENSES.txt`) |
 
 Build tools (electron-builder, playwright-core and what they use) are MIT, ISC, BSD, Apache-2.0, BlueOak, Python-2.0 or WTFPL, and are not shipped.

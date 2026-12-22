@@ -1,6 +1,7 @@
-## New in 3.2.0
-- **A search bar at the top.** Type what you want, like "dark mode", "quiet hours" or "send email", and it finds Golem's settings, tools, plugins, tabs and chats. It takes you straight to the right line. Ctrl+K opens it too.
-- It also finds pages of Windows' own Settings, like Wi-Fi, Bluetooth and sound, and opens them.
-- Settings has its own search box.
+## New in 3.3.0
+- **Google Calendar without a Google sign-in.** Open Plugins, press Connect at Google Calendar and choose how.
+- **API key:** for public calendars, like a team or club calendar. Google does not let a key open private ones.
+- **Secret link:** for your own private calendars. Copy "Secret address in iCal format" from Google Calendar's settings and paste it once per calendar.
+- Both ways only read. To let Golem add or move events, sign in with Google as before.
 
-Installing by hand: run `Golem-Setup-3.2.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-3.3.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
