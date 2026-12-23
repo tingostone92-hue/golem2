@@ -1,0 +1,14 @@
+Python
+
+- Use a virtual environment and write down the needed packages with versions.
+- Never use a list or dict as a default argument: it is shared between calls. Use None.
+- with open(path, encoding="utf-8") as f: closes the file also after an error. Always give the encoding.
+- pathlib.Path instead of gluing text into paths.
+- Catch the exact error you expect. "except:" and "except Exception: pass" hide real bugs.
+- "is" only for None. == for values.
+- Do not change a list while you loop over it. Build a new one.
+- f-strings for text, but never to build SQL or shell commands: use parameters, and subprocess.run([...], check=True) with a list.
+- requests needs timeout= and raise_for_status().
+- datetime.now(timezone.utc) for saved times; zoneinfo for a local one.
+- Type hints on functions others use. Put the start under if __name__ == "__main__":
+- Test with pytest or unittest: one normal case, one edge, one that must fail.

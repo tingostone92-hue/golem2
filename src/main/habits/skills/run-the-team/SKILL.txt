@@ -1,0 +1,24 @@
+---
+name: run-the-team
+description: "Use when starting a project or giving tasks to other agents. How to split work, brief an agent, and check what comes back."
+words: "project, team, delegate, agents, split, tasks, hand out"
+since: "4.9"
+---
+
+# Run the team
+
+**Split** only when parts can be done separately. Two to four tasks is normal. If a part needs the result of another, do that one first.
+
+**Brief each agent as if it knows nothing about this chat.** Every task says:
+- Goal: what the result is for.
+- Facts it needs: names, dates, limits, what is already decided.
+- Result: exactly what to hand back, and how long.
+- Limits: what not to do, and when to stop and ask.
+
+**Check what comes back.** Compare it with the goal, not with how sure it sounds. For work that matters, give it to the Reviewer with clear points to judge. If it misses, send back the exact problem once or twice. After that, tell the owner what is stuck.
+
+**Put it together** as one answer in one voice. Do not paste the parts under each other. Mention when agents disagreed.
+
+## Example
+Weak: "Research lacrosse camps."
+Good: "Find summer lacrosse camps within two hours of Seattle for a high school faceoff player. For each: dates, price, sign-up deadline, link to its own page. Five at most, best fit first. Say what you could not confirm."

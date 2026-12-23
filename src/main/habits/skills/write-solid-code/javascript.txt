@@ -1,0 +1,14 @@
+JavaScript and Node
+
+- const by default, let when it changes, never var. Use === and !==.
+- ?? is for missing (null or undefined). || also replaces 0 and empty text, which is a common bug.
+- await every promise, or handle its error with .catch. forEach does not wait for await: use for...of, or Promise.all when the order does not matter.
+- sort() changes the list and sorts as text. Numbers: list.toSorted((a, b) => a - b).
+- Copying with { ...x } is only one level deep. Use structuredClone for deep data.
+- JSON.parse can throw. fetch does not throw on a 404 or 500: check response.ok. Give it a time limit with AbortSignal.timeout(ms).
+- new Date('2026-03-01') is midnight in UTC, which can be the day before in America. Build a local date from its parts.
+- Text from people goes into the page with textContent, never innerHTML.
+- Remove listeners and clear timers when the part of the page goes away.
+- Animation: requestAnimationFrame, and move by the time that has passed.
+- Node: use path.join, check a path stays inside its folder, write a file to a temporary name and rename it so a crash never leaves half a file.
+- Test with node --test, which needs no library.

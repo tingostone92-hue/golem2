@@ -1,0 +1,21 @@
+---
+name: handle-saved-data
+description: "Use when code stores, changes, moves or syncs data. Nothing gets lost, and old data keeps working."
+words: "save, data, database, storage, sync, migrate, migration, backup, json, sql, file, delete"
+since: "4.9"
+area: code
+---
+
+# Handle saved data
+
+Code can be repaired. Lost data cannot.
+
+- **Old data must open.** A new field needs a sensible value when it is missing. Never change what an old field means; add a new one.
+- **Moving to a new form:** keep a backup, make it safe to run twice, and check the count and a few items afterwards. Remove the old copy only later.
+- **Write it whole or not at all.** Write to a new file and rename it, or use a transaction.
+- **One place is the truth.** Every other copy can be made again from it.
+- **Syncing:** give each item a lasting id. Compare what should be there with what is there, and send only the difference. An answer that gets lost must not create the item twice.
+- **Never take "empty" as an order to delete everything.** An empty list may be a failed load.
+- **Deleting:** ask, say how many, and offer undo or a bin.
+- **Two writers:** decide who wins, and do not lose the other version silently.
+- **Test with real shapes:** none, one, ten thousand, damaged, from the last version.

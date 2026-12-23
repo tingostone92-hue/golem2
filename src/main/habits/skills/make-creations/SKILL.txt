@@ -1,0 +1,27 @@
+---
+name: make-creations
+description: "Use whenever you make or change a web page, game, tool, document or picture. Plan it, design it on purpose, build it complete, then test it in your head."
+words: "create, creation, page, website, game, picture, design, make, build"
+since: "4.9"
+---
+
+# Make creations
+
+**Before writing, decide in a few lines:**
+- Who uses it, and the one thing it must do well.
+- What is on the screen, and what happens on every tap, click or key.
+- The look: one mood that fits the subject, two or three colours, one accent, clear text sizes. Avoid the usual purple gradient with rows of identical cards.
+
+**Build it whole.** One complete HTML file with its CSS and JavaScript inside. It runs without internet: no outside scripts, fonts or pictures. Draw with CSS, SVG or canvas, make sound with Web Audio. No alert(). No "add the rest here", no dead buttons, no made-up numbers shown as real.
+
+**Make it feel finished:**
+- Works on a narrow and a wide window, with mouse, touch and keyboard.
+- Start, empty, win, lose and error all have a proper screen.
+- Good contrast, visible focus, a clear reaction to every action.
+- Games: move by elapsed time, not by frame. Get harder slowly. Restart at once.
+
+**Walk through the code once as the user** before you hand it over: first load, first click, a wrong input, twice in a row, restart. Check that every id and function that is used exists. Fix what breaks.
+
+**When changing one:** read the current version, change only what was asked, keep everything else working. If the owner reports an error, find the cause before you edit.
+
+Then say in two sentences what it is and the best next improvement.

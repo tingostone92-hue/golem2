@@ -26,6 +26,7 @@ const CHANNELS = new Set([
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
   'google:cancel', 'google:check', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:switches',
   'hermes:connect', 'hermes:disconnect', 'hermes:get',
+  'habits:back', 'habits:get',
   'hub:graph', 'hub:info', 'hub:related', 'hub:search', 'hub:settings',
   'library:add', 'library:add-file', 'library:add-page', 'library:check-page', 'library:edit', 'library:get', 'library:link', 'library:list', 'library:save-as', 'library:status',
   'mail:check', 'mail:draft', 'mail:draft-delete', 'mail:draft-to-gmail', 'mail:file', 'mail:label', 'mail:list', 'mail:mark', 'mail:open', 'mail:search', 'mail:send-draft', 'mail:stamp',

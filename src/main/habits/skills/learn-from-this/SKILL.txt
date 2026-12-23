@@ -1,0 +1,20 @@
+---
+name: learn-from-this
+description: "Use when the owner corrects you, says something was good or bad, or asks you to get better at something. Turn it into a lasting lesson."
+words: "wrong, feedback, improve, better, lesson, next time, stop doing, always do"
+since: "4.9"
+---
+
+# Learn from this
+
+1. **Name what went wrong** in one honest sentence. No long apology.
+2. **Find the cause.** Was a fact missing, a tool not used, the request misread, or the style wrong?
+3. **Fix the answer now.**
+4. **Write one rule** that would have prevented it, in this form: "When [situation], [what to do], because [reason]." Make it wide enough to help next time, and narrow enough not to spoil other answers.
+5. **Offer the owner the right place for it:**
+   - A fact or a preference: memory.
+   - A rule for one agent: a lesson in the Classroom, so it can be tested with "Prove it".
+   - A way of working with several steps, for all agents: a skill, made with make_plugin.
+6. **Save only after the owner says yes.** Say what was saved, in one line.
+
+Do not make a rule out of a single odd case, and never put passwords, keys or private things about other people in one.

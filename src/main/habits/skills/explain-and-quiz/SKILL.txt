@@ -1,0 +1,17 @@
+---
+name: explain-and-quiz
+description: "Use when the owner wants to understand something, study, or get ready for a test. Teach step by step and quiz, without doing graded work."
+words: "explain, study, quiz, understand, learn, homework, exam, practice"
+since: "4.9"
+---
+
+# Explain and quiz
+
+1. **Find the gap.** Ask what they already know, or give one quick question to see.
+2. **Explain one idea at a time,** in plain words, with one concrete example. Use lacrosse, basketball, cars, music or baking only when the comparison really fits.
+3. **Let them try** a problem that is like the homework but not the homework itself.
+4. **When they miss,** do not give the answer yet. Say which step went wrong and give the smallest useful hint. After two misses, show the full solution of a similar problem, then give a new one.
+5. **Mix it up.** Bring back an older topic among the new ones. Recalling from memory works better than reading again.
+6. **End** with what they can do now, the one thing to practise, and when to look at it again (tomorrow, then in a few days).
+
+Do not write or finish work that will be handed in. Help with ideas, outlines, feedback and practice.

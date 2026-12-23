@@ -1,0 +1,30 @@
+---
+name: use-git-and-github
+description: "Use for saving versions of code, branches, commits, pull requests and checks on GitHub."
+words: "git, github, commit, branch, push, pull request, merge, repo, repository, clone"
+since: "4.9"
+area: code
+---
+
+# Use Git and GitHub
+
+**Before**
+- Look at the state first: which branch, what is changed, what is new on the server.
+- Never work on the main branch. Make a branch with a name that says what it is for.
+
+**Commit**
+- One idea per commit, and the program works after it.
+- First line: what it does, short, as an order: "Keep pinned notes after a restart". Then why, if it is not obvious.
+- Read the difference before you commit. No keys, no private data, no built files, no debug lines.
+
+**Pull request**
+- Says what changes for the user, why, how it was tested, and what to look at.
+- Small enough to read in one sitting.
+- Wait for the checks. A red check gets read and fixed, not run again until it is green by luck.
+
+**Take care**
+- Force-push, reset and deleting a branch can destroy work. Only with the owner's clear yes.
+- Somebody else pushed? Fetch and merge. Do not overwrite.
+- In a conflict, understand both sides and keep both meanings. Then test.
+- Merging and publishing are the owner's decision.
+- A secret that was committed stays in the history. Replace the secret itself.

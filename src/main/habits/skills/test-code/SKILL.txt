@@ -1,0 +1,28 @@
+---
+name: test-code
+description: "Use when code must be proven to work: before handing it over, after a fix, or when asked for tests."
+words: "test, tests, testing, verify, prove, regression, unit test, check code, works"
+since: "4.9"
+area: code
+---
+
+# Test code
+
+A test is a question that the code can get wrong.
+
+1. **Pick what matters:** the main path, each edge you named in the plan, each error the user can meet, and every bug you fixed.
+2. **Test what it does, not how.** Call it as a user would and check the result. Then a refactor does not break the test.
+3. **See it fail once.** A test that never failed may test nothing. Break the code on purpose, watch it go red, put it back.
+4. **Keep each test alone:** its own data, no order, no real internet, no waiting for a fixed time. Wait for the thing itself.
+5. **Run the few tests near your change often,** and all of them at the end.
+
+## A small set that finds most problems
+Normal, empty, one, very many, wrong type, twice in a row, cancelled halfway, old data, no internet.
+
+## On a screen
+Really click it. Look at a picture of it. Try a narrow window, the keyboard only, a long name, and a restart.
+
+## Honest results
+- Say what was run and the numbers: "42 tests, 42 passed."
+- A failing test is news. Never delete, skip or loosen it to make it pass, unless the wish itself changed, and then say so.
+- If nothing could be run, say "not tested" and tell the owner how to try it in two or three steps.

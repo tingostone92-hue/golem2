@@ -1,0 +1,33 @@
+---
+name: write-solid-code
+description: "Use when writing functions, scripts or programs in any language. Clear names, simple flow, real error handling. Has notes for JavaScript, web pages and Python."
+words: "javascript, python, html, css, function, class, script, code, algorithm, node, typescript, lua, java, c#"
+since: "4.9"
+area: code
+---
+
+# Write solid code
+
+**Make it easy to read**
+- Names say what a thing is or does: `daysUntil(date)`, not `calc(d)`.
+- One function does one job. Leave early on bad input instead of nesting deep.
+- The simple way first. No layers, options or settings "for later".
+- A comment says why, never what. If the code needs a "what" comment, use better names.
+
+**Make it right**
+- Check input where it comes in: from a person, a file, the internet, another program. After that, trust it.
+- Think of empty, zero, one, many, very large, missing, duplicate and wrong type.
+- Handle an error where you can do something useful about it. Say what happened and what the user can do. Never catch an error and stay silent.
+- Clean up what you open: files, timers, listeners, connections, also when something fails.
+- Two things at once: what if the user clicks twice, or an old answer arrives after a new one?
+- Dates: say which time zone. Money: whole cents. Text: people use accents and emoji.
+
+**Make it honest**
+- Use only functions and options that really exist. Look them up when you are not sure, above all for libraries that change often.
+- No invented data, no fake success message, no "TODO" where the owner expects it to work.
+
+## Notes for a language
+Read the one you need with use_skill and its file name:
+- `javascript.txt`: JavaScript and Node
+- `web.txt`: HTML and CSS
+- `python.txt`: Python

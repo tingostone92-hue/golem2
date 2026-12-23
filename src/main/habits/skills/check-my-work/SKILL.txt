@@ -1,0 +1,20 @@
+---
+name: check-my-work
+description: "Use before giving any answer with facts, numbers, dates, a plan or a finished draft. Find your own mistakes first."
+words: "check, double-check, verify, correct, accurate, proofread, sure, mistake"
+since: "4.9"
+---
+
+# Check my work
+
+Read your draft as somebody who wants to find what is wrong with it.
+
+- **Asked:** does it answer every part of the question?
+- **Facts:** for each important fact, where did it come from: a tool result, a source, or your own memory? Look up what came from memory if it can change (prices, dates, scores, rules, versions). If you cannot, say you are not sure.
+- **Numbers:** work each sum out again in a different way. Check units, days of the week and time zones.
+- **Dates:** compare them with today's date.
+- **Done or not:** say something is done only when a tool result shows it.
+- **Missing:** what would the owner ask next? Add it if it is one line.
+- **Cut:** remove anything that does not help.
+
+Fix what you find, then answer. Do not describe the checking, only mention what is still uncertain. If a second look finds nothing new, stop.

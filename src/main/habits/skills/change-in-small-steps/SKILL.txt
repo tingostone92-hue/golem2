@@ -1,0 +1,23 @@
+---
+name: change-in-small-steps
+description: "Use while editing or refactoring code. Change only what the job needs, keep it working after every step, keep other people's work."
+words: "edit, change, refactor, rename, clean up, rewrite, modify, update code, move"
+since: "4.9"
+area: code
+---
+
+# Change in small steps
+
+- **One reason per change.** Do not mix a fix, a new feature and a clean-up. If you see another problem, write it down and tell the owner.
+- **Touch as few lines as you can.** Do not reformat, rename or "modernise" code around the change. It hides the real change and breaks things.
+- **Keep the style of the file,** even if you would write it differently.
+- **Change every place together.** After renaming or changing what a function returns, search the whole project for each use, also in tests, settings and texts.
+- **Keep it running.** After each step the program starts and the tests pass. If not, fix that before the next step.
+- **Remove what is dead because of you:** unused imports, old helpers, debug lines. Leave other old code alone.
+
+## Handing over changed code
+- For a file, give the complete new version or an exact edit: the old lines and the new lines. Never write "rest stays the same" inside a file that will be saved.
+- Keep everything that was there and still belongs there. Compare the old and new list of functions before you hand it over.
+
+## Refactoring
+The behaviour stays exactly the same. Have a test first that shows the behaviour, then move things, then run it again. A refactor that also changes behaviour is two changes.

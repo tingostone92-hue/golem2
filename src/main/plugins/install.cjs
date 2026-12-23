@@ -31,7 +31,7 @@ function install({ core, on, ui, app }) {
     const t = (v, n) => clip(typeof v === 'string' ? v.trim() : '', n), skills = (Array.isArray(r.skills) ? r.skills : []).slice(0, 5).map(x => ({ title: t(x?.title, 60), about: t(x?.about, 1000), text: typeof x?.text === 'string' ? x.text.trim().slice(0, 40000) : '' })).filter(x => x.title && x.text); if (!skills.length) throw new Error('Golem could not turn that into a plugin. Say it another way, or write it yourself.');
     return { title: t(r.title, 60) || skills[0].title, about: t(r.about, 500), skills, services: (Array.isArray(r.services) ? r.services : []).filter(x => typeof x === 'string').flatMap(x => { try { return [{ ...known(x), name: list.split(', ').find(y => y.startsWith(x + ': '))?.slice(x.length + 2) || x }]; } catch { return []; } }).slice(0, 10) };
   });
-  on('packs:commands', s.none(), () => packs.usable().map(x => ({ full: x.full, id: x.id, title: x.title, about: clip(x.about, 160), hint: x.hint, from: x.from })));
+  on('packs:commands', s.none(), () => packs.usable().sort((a, b) => a.own - b.own).map(x => ({ full: x.full, id: x.id, title: x.title, about: clip(x.about, 160), hint: x.hint, from: x.from })));
   on('packs:library', s.obj({ id: LIB(), fresh: s.bool({ optional: true }) }), ({ id, fresh }) => packs.list(id, fresh)); on('packs:fetch', s.obj({ lib: LIB(), name: s.str({ min: 1, max: 200 }) }), ({ lib, name }) => packs.fetchFrom(lib, name)); on('packs:add-library', s.obj({ repo: s.str({ min: 3, max: 200 }) }), ({ repo }) => packs.addLibrary(repo)); on('packs:drop-library', s.obj({ id: LIB() }), ({ id }) => packs.dropLibrary(id));
 }
 module.exports = { install };

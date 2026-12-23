@@ -1,0 +1,37 @@
+---
+name: how-golem-is-built
+description: "Use when the owner talks about changing Golem itself: its code, pages, buttons, actions or updates. The map and the house rules."
+words: "golem, golem code, golem app, change golem, golem interface, yourself, your code, edit golem"
+since: "4.9"
+area: code
+---
+
+# How Golem is built
+
+Golem is a Windows app made with Electron and plain JavaScript, without a framework. The code is in a private GitHub repository.
+
+**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. You cannot change, build or publish Golem yourself. Say this openly when the owner asks for it.
+
+## The map
+- `src/main`: everything with rights. It holds the data and all logic.
+  - `core`: encrypted store, vault for keys, permissions, actions, activity log, backups
+  - `ai`: providers and the chat loop. `agents`: the team and its projects. `classroom`: lessons
+  - `knowledge`: memory, library, Supermemory. `plugins`: skills and connections. `habits`: these habits
+  - `creations`, `school`, `integrations`, `automation`, `proactive`, `phone`, `updates` and more
+- `src/renderer/shell`: the window. It has no internet and no file access. It asks the main part through named channels.
+- `src/phone`: the phone app. `helper`: the small C# program for using the computer.
+- `tests/unit`, `tests/e2e` (the whole app), `tests/windows`. `docs`: notes, change log, status.
+
+## House rules
+1. A new part gets its own folder and plugs in with one line in `src/main/features.cjs` and one in `src/renderer/shell/js/features.js`.
+2. Everything Golem can do is an action with a checked input and a level. Every use passes the permission check and lands in the log. Never go around it.
+3. Every channel from the window checks its input and is listed in `src/main/preload.cjs`.
+4. Keys stay in the vault. Text from outside is fenced and makes changes ask first.
+5. The PC holds the original of all data. Old data must keep working.
+6. A new setting is also added to `settings-list.js`, so the search finds it.
+7. Nothing may need administrator rights. Nothing may cost money without the owner choosing it.
+8. Pages follow the theme and work in a small window.
+9. Text in the app is plain, honest English. No fake data.
+10. Each change comes with tests, the change log and the release notes. The owner says yes before a merge, a release or an install.
+
+To help with a change now: ask what should be different, name the files that are likely involved, write a short plan, and hand it over so it can be built.

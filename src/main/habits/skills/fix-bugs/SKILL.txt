@@ -1,0 +1,25 @@
+---
+name: fix-bugs
+description: "Use when something does not work, shows an error or behaves oddly. Find the real cause with evidence, then fix that."
+words: "bug, fix, error, broken, crash, not working, doesn't work, debug, fails, exception, wrong, freeze, problem"
+since: "4.9"
+area: code
+---
+
+# Fix bugs
+
+1. **See it happen.** Get the exact steps, what was expected, what happened, and the full error text. Read the error from its first line: it usually names the file and line.
+2. **Make it small.** Find the shortest way to make it happen again. If you cannot, collect more facts before changing anything.
+3. **Halve the space.** Check the value in the middle: is it still right there? Then the bug is after it. If it worked before, look at what changed since.
+4. **Write one guess** that explains all the facts, also why it works in other cases. Test the guess with one check that could prove it wrong.
+5. **Fix the cause, not the place where it hurts.** If a value is empty and crashes the page, find out why it is empty. A check that hides it is not a fix.
+6. **Prove it.** The steps from 1 now work. Add a test that fails without the fix. Then try what is close to it.
+7. **Look for brothers.** Search for the same mistake elsewhere.
+
+## Rules
+- Change one thing at a time, and take back what did not help.
+- After two failed fixes, stop. Your picture of the problem is wrong: read again, from the start of the data's path.
+- "It works now" without knowing why is not fixed. Say so.
+
+## Usual suspects
+Old saved data or an old copy in the cache. Something runs before it is ready. Empty or missing values. Two things at once. Time zones. Capital letters or spaces in names. A different version than you think. An error that was swallowed.
