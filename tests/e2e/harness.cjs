@@ -51,6 +51,10 @@ async function ready(g, ai) { // skips first-run questions
 }
 const open = (g, to) => g.page.evaluate(async t => (await import('/shell/js/state.js')).nav.go(t), to); // opens a page of the app by its name
 function seed22(dir, seed) { const f = path.join(dir, 'seed.json'); fs.writeFileSync(f, JSON.stringify(seed)); execFileSync(ELECTRON, [...extra, path.join(__dirname, 'seed22'), `--user-data-dir=${dir}`], { env: { ...process.env, GOLEM_SEED: f }, stdio: 'ignore', timeout: 30000 }); fs.rmSync(f); }
+// Clicks a button that only shows while the mouse is over its row. When the list is drawn again in between, Windows can forget where the mouse is until it moves, so this moves it again, as a person would.
+async function hoverClick(page, row, button) {
+  for (let i = 0; ; i++) { await page.mouse.move(2, 2 + i); await page.hover(row); try { await page.click(`${row} ${button}`, { timeout: 3000 }); return; } catch (e) { if (i === 4) throw e; } }
+}
 // Buttons under a part of the window that drags it. Windows moves the window there instead of clicking, and pretend clicks do not notice.
 const undraggable = page => page.evaluate(() => {
   const areas = [], inside = (r, x, y) => x >= r.left && x < r.right && y >= r.top && y < r.bottom;
@@ -65,4 +69,4 @@ async function windowsSees(g, selectors) {
   const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); ${asks}`;
   return (await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 60000 }, (e, out) => e ? no(e) : ok(out.trim())))).split(/\s+/).map(Number);
 }
-module.exports = { step, open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };
+module.exports = { step, hoverClick, open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };
