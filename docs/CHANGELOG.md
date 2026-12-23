@@ -1,5 +1,18 @@
 # Change log
 
+## 4.4.0
+
+New
+- Every project has a conversation. New messages can hand out more work, also after it finished. Older projects get theirs when opened.
+- Looping an agent into a direct message, by asking, with a button or with @Name, turns it into a project. New built-in agent: Operator.
+- Hermes Agent as a member of the team, over its own API server. Its questions and its requests for permission show up in the chat.
+- To, Cc and details in every open email, recipients in the lists, Reply all with the right people for Gmail.
+
+Changed
+- A new chat shows only the turning ball with the assignment moons and the message box. Golem starts there unless you chose another page.
+- The inbox with all email and all messages from Golem moved from Chats to Email.
+- An open email is laid out like Gmail.
+
 ## 4.3.0
 
 New

@@ -1,8 +1,8 @@
 // The agent team: who is on it, writing to one of them, and the projects they work on.
-import { h, fill, icon, call, run, toast, dialog, confirmBox, badge, empty, ago, markdown, page, plural, menu, iconBtn } from './lib.js';
-import { state, nav, scope } from './state.js';
-import { current, show, send, approvalCard } from './chat.js';
-const LEAD = 'orchestrator', STATE = { planning: ['Planning', 'accent'], working: ['Working', 'accent'], done: ['Finished', 'ok'], failed: ['Stuck', 'bad'], stopped: ['Stopped', 'warn'] }, TASK = { todo: ['clock', 'Waiting its turn'], working: ['', 'Working'], waiting: ['shield', 'Needs your OK'], done: ['check', 'Done'], failed: ['warning', 'Stuck'] };
+import { h, fill, icon, call, run, toast, dialog, confirmBox, badge, empty, ago, page, plural, menu, iconBtn } from './lib.js';
+import { state, nav, scope, emit } from './state.js';
+import { current, show, send, approvalCard, chatView, loopMenu } from './chat.js';
+const LEAD = 'orchestrator', STATE = { open: ['Open'], planning: ['Planning', 'accent'], working: ['Working', 'accent'], done: ['Finished', 'ok'], failed: ['Stuck', 'bad'], stopped: ['Stopped', 'warn'] }, TASK = { todo: ['clock', 'Waiting its turn'], working: ['', 'Working'], waiting: ['shield', 'Needs your OK'], done: ['check', 'Done'], failed: ['warning', 'Stuck'] };
 const agent = id => state.team.agents.find(a => a.id === id), ready = () => { if (state.ai.ready) return true; nav.go('settings/ai'); toast('Choose an AI provider first.'); return false; };
 export const stateBadge = p => badge(...(STATE[p.status] || STATE.stopped));
 
@@ -33,7 +33,7 @@ function teamView(root) {
 const taskLine = t => { const [ic, word] = TASK[t.status] || TASK.todo; return h('div.task', { class: t.status }, ic ? icon(ic, 15) : h('span.spin'), h('div.grow', h('span', t.title), h('div.muted.small', `${t.agentName} · ${word}`)), t.chatId && h('button.link.small', { onclick: () => nav.go('chat/' + t.chatId) }, 'See the work')); };
 const done = p => p.tasks.filter(t => t.status === 'done').length, progress = p => p.tasks.length ? `${done(p)} of ${plural(p.tasks.length, 'task')} done` : p.active ? 'The orchestrator is making a plan' : '';
 function projectsView(root, id) {
-  const sc = scope(), out = h('div'); if (id) { root.append(h('div.page.narrow', out)); const draw = () => one(out, id); draw(); sc.on('team', draw); sc.on('approvals', draw); return () => sc.end(); }
+  if (id) return one(root, id); const sc = scope(), out = h('div');
   root.append(page('Projects', 'What your agent team is working on right now.', h('div.row', h('button.btn.primary', { onclick: newProject }, icon('plus', 15), 'New project')), out));
   const draw = () => {
     const live = state.team.projects.filter(p => p.active), old = state.team.projects.filter(p => !p.active);
@@ -41,9 +41,18 @@ function projectsView(root, id) {
       old.length > 0 && h('details.group', h('summary', `Earlier projects (${old.length})`), old.map(p => h('button.item', { onclick: () => nav.go('projects/' + p.id) }, h('div.grow', h('b', p.title), h('div.muted.small', [progress(p), ago(p.updated)].filter(Boolean).join(' · '))), stateBadge(p)))));
   }; draw(); sc.on('team', draw); return () => sc.end();
 }
-function one(out, id) {
-  const p = state.team.projects.find(x => x.id === id); if (!p) { fill(out, empty('That project is gone.'), h('button.link', { onclick: () => nav.go('projects') }, 'All projects')); return; } const chats = new Set([p.chatId, ...p.tasks.map(t => t.chatId)].filter(Boolean)), asks = state.approvals.filter(a => chats.has(a.ref?.chatId));
-  fill(out, h('button.link.small', { onclick: () => nav.go('projects') }, 'All projects'), h('div.page-head', h('div', h('h1', p.title), h('p.muted', progress(p))), h('div.row', stateBadge(p), p.active ? h('button.btn.sm', { onclick: run(() => call('team:stop', { id })) }, icon('stop', 15), 'Stop') : p.status !== 'done' && h('button.btn.sm.primary', { onclick: run(() => call('team:resume', { id })) }, 'Continue'), h('button.btn.sm.danger', { onclick: run(async () => { if (await confirmBox('Delete this project?', 'Its tasks and the agents\' chats about it go too.', 'Delete', true)) { await call('team:remove', { id }); nav.go('projects'); } }) }, 'Delete'))),
-    p.note && h('div.callout', p.note), asks.map(a => approvalCard(a, true)), p.result && h('section.group', h('h2', 'Result'), h('div.doc.open', markdown(p.result))), p.tasks.length > 0 && h('section.group', h('h2', 'Tasks'), p.tasks.map(t => h('div', taskLine(t), t.error && h('p.badtext.small', t.error)))), h('section.group', h('h2', 'What you asked for'), h('p.plain', p.goal), h('p.muted.small', 'Started ' + ago(p.created))));
+// One project is a conversation with the team: what they do on top, the messages, and the box to write to them again at any time.
+function one(root, id) {
+  const sc = scope(), work = h('div.work'), find = () => state.team.projects.find(x => x.id === id); let chat = null, end = null, gone = false, open = null;
+  const draw = () => {
+    if (gone) return; const p = find(); if (!p) { gone = true; end?.(); end = null; emit('top', {}); fill(root, h('div.page.narrow', empty('That project is gone.'), h('button.link', { onclick: () => nav.go('projects') }, 'All projects'))); return; }
+    const mine = new Set([p.chatId, p.talkId, ...p.tasks.map(t => t.chatId)].filter(Boolean)), asks = state.approvals.filter(a => mine.has(a.ref?.chatId) && a.ref.chatId !== p.talkId), members = p.members || [];
+    emit('top', { title: p.title, icon: 'projects', note: members.map(m => agent(m)?.name).filter(Boolean).join(', '), tools: [stateBadge(p), p.active ? h('button.btn.sm', { onclick: run(() => call('team:stop', { id })) }, icon('stop', 15), 'Stop') : ['stopped', 'failed'].includes(p.status) && h('button.btn.sm.primary', { onclick: run(() => call('team:resume', { id })) }, 'Continue'), chat && h('button.btn.sm', { title: 'Bring another agent into this project', onclick: e => loopMenu(e.currentTarget, chat, members) }, icon('team', 15), 'Loop in')],
+      actions: e => menu(e.currentTarget, [{ label: 'All projects', icon: 'projects', run: () => nav.go('projects') }, '-', { label: 'Delete', icon: 'trash', danger: true, run: run(async () => { if (await confirmBox('Delete this project?', 'Its tasks and everything said in it go too.', 'Delete', true)) { await call('team:remove', { id }); nav.go('projects'); } }) }]) });
+    const list = work.querySelector('details'); if (list) open = list.open; work.hidden = !p.tasks.length && !p.active && !asks.length && !p.note;
+    fill(work, p.note && h('div.callout', p.note), asks.map(a => approvalCard(a, true)), (p.tasks.length > 0 || p.active) && h('details', { open: open ?? p.active }, h('summary', p.active && h('span.spin'), progress(p)), p.tasks.map(t => h('div', taskLine(t), t.error && h('p.badtext.small', t.error)))));
+  };
+  draw(); if (!gone) call('team:open', { id }).then(({ chatId }) => { if (gone || nav.current() !== 'projects/' + id) return; end = chatView(root, chatId, { above: work, ready: c => { chat = c; draw(); } }); }).catch(e => { toast(e.message, { bad: true }); nav.go('projects'); });
+  sc.on('team', draw); sc.on('approvals', draw); return () => { gone = true; sc.end(); end?.(); };
 }
 export function installTeam(addView) { addView('team', teamView); addView('projects', projectsView); }

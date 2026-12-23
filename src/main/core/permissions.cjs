@@ -12,10 +12,11 @@ const SCOPES = {
   canvas: { label: 'Canvas', about: 'Assignments and announcements, read only', max: 1 },
   computer: { label: 'This computer', about: 'Seeing and controlling the screen during a session you start', max: 3 },
   plugins: { label: 'Plugins', about: 'Services you connect on the Plugins page. Each tool has its own switch there; changes always ask.', max: 1 },
+  hermes: { label: 'Hermes', about: 'Sending prompts to your own Hermes Agent. What Hermes wants to do on its side still asks.', max: 3 },
   files: { label: 'Documents', about: 'Documents saved inside Golem', max: 3 }
 };
 // Everything starts at read-only or lower. The computer is off until the owner starts a session.
-const DEFAULTS = { golem: 1, web: 1, mail: 1, calendar: 1, canvas: 1, computer: 0, plugins: 1, files: 1 };
+const DEFAULTS = { golem: 1, web: 1, mail: 1, calendar: 1, canvas: 1, computer: 0, plugins: 1, hermes: 1, files: 1 };
 const APPROVAL_TTL = 15 * 60 * 1000;
 
 class Permissions {

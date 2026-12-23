@@ -1,8 +1,13 @@
 // Conversations: messages, streaming replies, what Golem did, approvals in place, and the message box.
-import { h, fill, icon, iconBtn, call, run, toast, menu, markdown, promptBox, confirmBox, stamp, readImage, safeLink, ago } from './lib.js';
+import { h, fill, icon, iconBtn, call, run, toast, menu, markdown, promptBox, confirmBox, stamp, readImage, safeLink } from './lib.js';
 import { state, on, emit, nav, scope } from './state.js';
+import { golemBall } from './ball.js';
 export const current = { chat: null, id: '', isPrivate: false, agent: '' };
-const agentOf = () => state.team.agents.find(a => a.id === (current.chat?.agent || current.agent));
+const agentBy = id => state.team.agents.find(a => a.id === id), agentOf = () => agentBy(current.chat?.agent || current.agent);
+// Where a chat lives: a project's conversation is on the page of the project.
+const home = c => c?.talk && c.project ? 'projects/' + c.project : c?.id ? 'chat/' + c.id : 'chat';
+// "@Writer make it shorter" goes to the Writer.
+export const mentioned = text => { const t = text.toLowerCase(); return [...state.team.agents].sort((a, b) => b.name.length - a.name.length).find(a => t.startsWith('@' + a.name.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t[a.name.length + 1] || ' ')); };
 const drafts = new Map();
 const STATUS = { done: ['check', 'Done'], running: ['', 'Working'], waiting: ['shield', 'Needs your OK'], failed: ['warning', 'Did not work'], blocked: ['shield', 'Blocked'], denied: ['close', 'You said no'], expired: ['clock', 'No answer in time'], stopped: ['stop', 'Stopped'] };
 
@@ -20,6 +25,7 @@ function stepRow(s) {
 function messageEl(m, live = false) {
   if (m.role === 'user') return h('div.msg.user', { data: { id: m.id } }, h('div.bubble', m.images?.length && h('div.shots', m.images.map(src => h('img', { src, alt: 'Attached picture' }))), m.text && h('div.plain', m.text)), h('div.msg-tools', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), h('span.muted.small', stamp(m.t))));
   const el = h('div.msg.golem', { data: { id: m.id } });
+  if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent ? 'An agent that was removed' : 'Golem', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
   if (m.steps?.length) el.append(h('div.steps', m.steps.map(stepRow)));
   if (m.text) el.append(markdown(m.text));
   if (live && !m.text && !m.steps?.some(s => ['running', 'waiting'].includes(s.status))) el.append(h('div.thinking', h('i'), h('i'), h('i')));
@@ -38,25 +44,23 @@ const toEnd = () => { if (scroller) scroller.scrollTop = scroller.scrollHeight; 
 function daybreak(m, prev) { if (prev && Date.parse(m.t) - Date.parse(prev.t) < 3 * 3600e3) return null; return h('div.break', h('span', stamp(m.t))); }
 function draw() {
   if (!list) return; const c = current.chat; liveEl = null;
-  if (!c) { fill(list, welcome()); list.classList.add('new'); return; }
-  list.classList.remove('new'); const kids = []; c.messages.forEach((m, i) => { kids.push(daybreak(m, c.messages[i - 1]), messageEl(m)); });
+  if (!c) { ball ||= golemBall(); if (!ball.el.isConnected || current.isPrivate !== wasPrivate) fill(list, welcome()); list.classList.add('new'); return; }
+  dropBall(); list.classList.remove('new'); const kids = []; c.messages.forEach((m, i) => { kids.push(daybreak(m, c.messages[i - 1]), messageEl(m)); });
   if (c.running) { liveEl = messageEl(c.partial || { role: 'assistant', id: 'live', text: '', steps: [] }, true); kids.push(liveEl); }
   fill(list, ...kids.filter(Boolean)); drawBox();
 }
+// A new chat shows only the Golem ball with the assignments around it.
+let ball = null, wasPrivate = false; const dropBall = () => { ball?.end(); ball = null; };
 function welcome() {
-  const n = new Date().getHours(), hi = n < 5 ? 'Up late' : n < 12 ? 'Morning' : n < 18 ? 'Afternoon' : 'Evening', t = state.today, lines = [];
-  if (t?.assignments?.length) lines.push([`${t.assignments.length} open ${t.assignments.length === 1 ? 'assignment' : 'assignments'}`, 'school']);
-  if (state.approvals.length) lines.push([`${state.approvals.length} waiting for your OK`, 'approvals']);
-  const ideas = ['Plan my afternoon', 'What\'s due this week?', 'How should I train today?', 'Remind me tomorrow at 7 to pack my gear'];
-  return h('div.welcome', h('h1', icon('orb', 34), agentOf() ? `Message ${agentOf().name}` : `${hi}, ${state.prefs.nick}`), agentOf() && h('p.muted', agentOf().role), lines.length > 0 && h('p.hints', lines.map(([a, go]) => h('button.link', { onclick: () => nav.go(go) }, a))),
-    !state.ai.ready ? h('div.note', h('p', 'Pick an AI provider to start chatting. Everything else already works without one.'), h('button.btn.primary', { onclick: () => nav.go('settings/ai') }, 'Choose a provider')) : h('div.chips', ideas.map(x => h('button.chip', { onclick: () => send(x) }, x))), current.isPrivate && h('p.muted.small', icon('ghost', 15), ' Private chat. It is not saved, and Golem will not suggest memories from it.'));
+  wasPrivate = current.isPrivate;
+  return h('div.welcome', ball.el, !state.ai.ready && h('button.btn', { onclick: () => nav.go('settings/ai') }, 'Choose a provider to start chatting'), current.isPrivate && h('p.muted.small', icon('ghost', 15), ' Private chat. It is not saved, and Golem will not suggest memories from it.'));
 }
 export function show(chat) { current.chat = chat; current.id = chat?.id || ''; if (chat) current.isPrivate = !!chat.private; if (chat) current.agent = ''; draw(); toEnd(); drawTop(); drawBox(); emit('chat-open', chat); }
 
 export async function send(text, images = []) {
   try {
-    const had = current.id, chat = await call('chats:send', { chatId: current.id || undefined, text, images, isPrivate: current.isPrivate, ...(!had && current.agent ? { agent: current.agent } : {}) });
-    if (nav.current() !== (had ? 'chat/' + had : 'chat') && !nav.current().startsWith('chat')) current.chat = chat;
+    const had = current.id, to = !current.isPrivate && mentioned(text)?.id, first = !had && (to || current.agent), chat = await call('chats:send', { chatId: had || undefined, text, images, isPrivate: current.isPrivate, ...(first ? { agent: first } : {}), ...(had && to ? { to } : {}) }), moved = had && home(chat) !== nav.current();
+    if (moved) { drafts.delete(had); state.team = await call('team:get'); if (current.id === had) nav.go(home(chat)); return true; }
     show(chat); if (!had) nav.go('chat/' + chat.id, { quiet: true }); return true;
   } catch (e) { toast(e.message, { bad: true }); return false; }
 }
@@ -64,7 +68,7 @@ export async function send(text, images = []) {
 // ---- message box ----
 let pics = [];
 function buildBox() {
-  const input = h('textarea', { rows: 1, placeholder: 'Message Golem', 'aria-label': 'Message Golem', oninput: () => { size(); drafts.set(current.id, input.value); drawBox(); },
+  const input = h('textarea', { rows: 1, placeholder: 'Message Golem', 'aria-label': 'Message', oninput: () => { size(); drafts.set(current.id, input.value); drawBox(); },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } },
     onpaste: e => { const f = [...e.clipboardData.files].filter(x => x.type.startsWith('image/')); if (f.length) { e.preventDefault(); addPics(f); } } });
   const size = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, innerHeight * 0.4) + 'px'; };
@@ -80,15 +84,19 @@ function drawBox() {
   if (!box) return; const busy = !!current.chat?.running;
   fill(box.thumbs, ...pics.map((src, i) => h('div.thumb', h('img', { src, alt: 'Picture to send' }), iconBtn('close', 'Remove picture', () => { pics.splice(i, 1); drawBox(); }))));
   fill(box.sendBtn, icon(busy ? 'stop' : 'send', 18)); box.sendBtn.title = busy ? 'Stop' : 'Send'; box.sendBtn.setAttribute('aria-label', busy ? 'Stop' : 'Send'); box.sendBtn.classList.toggle('busy', busy); box.sendBtn.disabled = !busy && !box.input.value.trim() && !pics.length;
-  box.input.placeholder = agentOf() ? `Message ${agentOf().name}` : 'Message Golem'; const p = state.ai.providers?.find(x => x.id === state.ai.provider); fill(box.model, p ? h('span', (state.ai.model || p.model) + (p.local ? ' · on this PC' : '')) : 'No AI chosen');
+  box.input.placeholder = current.chat?.talk ? 'Message your team, or @ one of them' : agentOf() ? `Message ${agentOf().name}` : 'Message Golem'; const p = state.ai.providers?.find(x => x.id === state.ai.provider); fill(box.model, p ? h('span', (state.ai.model || p.model) + (p.local ? ' · on this PC' : '')) : 'No AI chosen');
 }
 export function focusBox(text) { if (!box) return; if (text) { box.input.value = text; box.size(); drawBox(); } box.input.focus(); }
 export const boxVoice = () => box?.voice;
 export const boxSend = () => box?.go();
 
+// Brings another agent into the conversation, which makes it a project.
+export function loopMenu(anchor, c, members = []) {
+  menu(anchor, state.team.agents.filter(a => !members.includes(a.id) && a.id !== c.agent).map(a => ({ label: a.name, icon: a.icon, run: run(async () => { const p = await call('team:loop-in', { chatId: c.id, agent: a.id }); state.team = await call('team:get'); emit('team', state.team); toast(`${a.name} is in. This is now a project.`); nav.go('projects/' + p.id); }) })));
+}
 function drawTop() {
-  const c = current.chat;
-  emit('top', { clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : '', note: c && agentOf() ? agentOf().name : '', icon: c?.private || current.isPrivate ? 'ghost' : '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
+  const c = current.chat; if (c?.talk) return; // the page of the project draws its own
+  emit('top', { tools: c && !c.private && !c.project ? [h('button.btn.sm', { title: 'Bring another agent into this chat. It then becomes a project.', onclick: e => loopMenu(e.currentTarget, c) }, icon('team', 15), 'Loop in')] : [], clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : '', note: c && agentOf() ? agentOf().name : '', icon: c?.private || current.isPrivate ? 'ghost' : '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
 }
 export function chatMenu(anchor, c) {
   menu(anchor, [{ label: c.pinned ? 'Unpin' : 'Pin', icon: 'pin', run: run(async () => { await call('chats:pin', { id: c.id, pinned: !c.pinned }); if (current.chat?.id === c.id) current.chat.pinned = !c.pinned; }) },
@@ -98,16 +106,21 @@ export function chatMenu(anchor, c) {
 }
 
 on('chat', e => {
-  if (e.chatId !== current.id || !current.chat) return;
+  if (e.chatId !== current.id || !current.chat || !list) return;
+  if (e.type === 'add') { current.chat.messages.push(e.message); const stick = atEnd(); draw(); if (stick) toEnd(); return; }
+  if (e.type === 'delta') current.chat.partial = e.message;
   if (e.type === 'delta') { const waiting = !!queued; queued = e.message; if (!waiting) { requestAnimationFrame(() => { if (!queued || !liveEl?.isConnected) { queued = null; return; } const stick = atEnd(), next = messageEl(queued, true); liveEl.replaceWith(next); liveEl = next; emit('context', queued); queued = null; if (stick) toEnd(); }); } }
-  if (e.type === 'done') { queued = null; current.chat.messages.push(e.message); current.chat.running = false; const stick = atEnd(); draw(); if (stick) toEnd(); emit('context', e.message); if (state.prefs.speakReplies && e.message.text) emit('speak', e.message.text); }
-  if (e.type === 'end') { current.chat.running = false; if (liveEl) { liveEl = null; draw(); } drawBox(); }
+  if (e.type === 'done') { queued = null; current.chat.messages.push(e.message); current.chat.running = false; delete current.chat.partial; const stick = atEnd(); draw(); if (stick) toEnd(); emit('context', e.message); if (state.prefs.speakReplies && e.message.text) emit('speak', e.message.text); }
+  if (e.type === 'end') { current.chat.running = false; delete current.chat.partial; if (liveEl) { liveEl = null; draw(); } drawBox(); }
 });
-export function chatView(root, id) {
-  const sc = scope(); box = buildBox(); list = h('div.messages', { role: 'log' }); scroller = h('div.scroll', list); root.append(scroller, box.wrap); emit('composer', box);
-  sc.on('ai', drawBox); sc.on('today', () => { if (!current.chat) draw(); });
-  if (id) call('chats:get', { id }).then(c => { if (nav.current() === 'chat/' + id) { show(c); box.input.value = drafts.get(id) || ''; box.size(); drawBox(); } }).catch(e => { toast(e.message, { bad: true }); nav.go('chat'); });
+// A direct message that Golem turned into a project moves to the project's page.
+on('team', () => { const c = current.chat; if (!list || !c || c.talk || nav.current() !== 'chat/' + c.id) return; const p = state.team.projects.find(x => x.talkId === c.id); if (p) nav.go('projects/' + p.id); });
+// above: something to show over the conversation. ready: called with the chat once it is there.
+export function chatView(root, id, { above, ready } = {}) {
+  const sc = scope(), at = nav.current(); box = buildBox(); list = h('div.messages', { role: 'log' }); scroller = h('div.scroll', list); if (above) root.append(above); root.append(scroller, box.wrap); emit('composer', box);
+  sc.on('ai', drawBox); sc.on('today', () => ball?.update());
+  if (id) { current.chat = null; current.id = ''; call('chats:get', { id }).then(c => { if (nav.current() !== at) return; if (!ready && home(c) !== at) { nav.go(home(c)); return; } show(c); ready?.(c); box.input.value = drafts.get(id) || ''; box.size(); drawBox(); }).catch(e => { toast(e.message, { bad: true }); nav.go('chat'); }); }
   else { show(null); box.input.value = drafts.get('') || ''; box.size(); drawBox(); }
   setTimeout(() => box?.input.focus(), 30);
-  return () => { sc.end(); list = scroller = box = liveEl = null; pics = []; };
+  return () => { sc.end(); dropBall(); list = scroller = box = liveEl = null; pics = []; };
 }

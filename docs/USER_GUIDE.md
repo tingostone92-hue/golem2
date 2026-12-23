@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-4.3.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.4.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -25,16 +25,24 @@ The key can only read that one repository. You can remove it in Golem, or delete
 
 Four big sections sit on the far left. What belongs to the open section is listed next to them.
 
-- **Chats** opens on the **Inbox**: new email from every connected account and everything Golem has to tell you, in one list. **Compose** writes to one agent of your team, or gives the orchestrator a project. **New chat** starts an empty chat. Your previous chats are below.
+- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, your projects and your previous chats.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
 - **Modules** holds School, Grades, Planner, Projects, Automations and Knowledge.
-- **Email** is your real email: read, search, write, star and archive, for all accounts together or one at a time.
+- **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time.
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
 
 ## Agent team and projects
 
 Press **Compose**, pick **Orchestrator** and say what you want done. It splits the work into tasks, hands each one to the agent that suits it, and writes the result. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
+
+A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
+
+To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
+
+## Hermes
+
+If you run Hermes Agent, open **Systems**, **Accounts**, **Connect Hermes** and follow the three steps there. After that Hermes is one of your agents: write to it, loop it in, or tell Golem to ask it something. Golem shows you each prompt before it sends it, unless you switch that off. When Hermes wants to run something, you get the question in the chat.
 
 ## Usage
 
@@ -106,7 +114,7 @@ AgentMail gives an assistant its own email address, like `golem@agentmail.to`.
 3. Copy the key straight away. AgentMail shows it only once. It starts with `am_`.
 4. In Golem open **Systems**, **Accounts**, press **Connect AgentMail**, paste the key and press **Connect**.
 
-Your inboxes are now in **Email** on the left, and new email also shows in the Chats inbox. A key made for one inbox opens only that inbox. Never paste a key in a chat.
+Your inboxes are now in **Email** on the left, and new email is in the one inbox with all the rest. A key made for one inbox opens only that inbox. Never paste a key in a chat.
 
 - **Manage AgentMail** in the Email list: new inbox, name, signature, who can write to it, switch off, delete. Deleting an inbox also deletes its email in AgentMail, so you type its address first.
 - **Send later:** write an email from an AgentMail inbox, press **Send**, then **Send later**. AgentMail sends it, also when your PC is off. To stop it, delete it under **Drafts**.

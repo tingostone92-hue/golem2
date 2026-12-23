@@ -14,8 +14,8 @@ class Chats {
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
-  // Chats a project started by itself are listed with that project, not here.
-  list({ all = false } = {}) { return this.index().filter(c => all || !c.project).sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
+  // Chats of a project are listed with that project, not here. talks: also the conversations with the owner in projects.
+  list({ all = false, talks = false } = {}) { return this.index().filter(c => all || !c.project || (talks && c.talk)).sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
   get(id) { const c = this.secret.get(id) || this.store.get('chat-' + id); if (!c) throw new Error('That chat no longer exists.'); return { ...structuredClone(c), running: this.live.has(id), ...(this.live.get(id)?.partial ? { partial: structuredClone(this.live.get(id).partial) } : {}) }; }
   clean(id) { const c = this.get(id); delete c.running; delete c.partial; return c; }
   put(chat) {
@@ -29,7 +29,7 @@ class Chats {
   remove(id) { this.stop(id); this.secret.delete(id); if (this.store.has('chat-' + id)) { this.store.delete('chat-' + id); this.store.update('chats', [], rows => rows.filter(c => c.id !== id)); this.audit.add({ actor: 'owner', action: 'Chat deleted' }); } this.emit({ type: 'list' }); }
   search(query) {
     const words = tokens(query); if (!words.length) return [];
-    return this.list().map(c => {
+    return this.list({ talks: true }).map(c => {
       const full = this.store.get('chat-' + c.id); if (!full) return null;
       const hit = full.messages.find(m => { const t = m.text.toLowerCase(); return words.every(w => t.includes(w)); }), inTitle = words.every(w => c.title.toLowerCase().includes(w));
       return hit || inTitle ? { ...c, snippet: hit ? clip(hit.text.slice(Math.max(0, hit.text.toLowerCase().indexOf(words[0]) - 40)), 140) : '' } : null;
@@ -38,42 +38,53 @@ class Chats {
   stop(id) { const run = this.live.get(id); if (run) run.abort(Object.assign(new Error('Stopped.'), { name: 'AbortError' })); return !!run; }
   stopAll() { for (const id of this.live.keys()) this.stop(id); }
   // Starts a reply and returns the chat at once; progress arrives as events.
-  // agent: who answers. material: earlier results a project hands over, always treated as outside text.
-  send({ chatId, text, images = [], isPrivate = false, agent = '', project = '', title = '', material = [] }) {
+  // agent: who answers. to: which agent of a project should answer this one message. material: earlier results a project
+  // hands over, always treated as outside text. outside: the text itself came from somebody else, so changes ask first.
+  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false }) {
     text = String(text || '').trim(); if (!text && !images.length) throw new Error('Write a message first.');
     const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project });
     if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.');
-    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}) };
+    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to && this.team ? { to: this.team.get(to).id } : {}) };
     chat.messages.push(mine); chat.updated = mine.t; this.put(chat);
     const suggestions = [];
     if (!chat.private && !chat.project) for (const note of noticeFacts(text)) { const s = this.memory.suggest(note, { ref: chat.id }); if (s) suggestions.push(s.text); }
     const ctl = new AbortController(); this.live.set(chat.id, ctl);
-    const done = this.answer(chat, ctl.signal, suggestions, material).finally(() => { this.live.delete(chat.id); this.emit({ type: 'end', chatId: chat.id }); });
+    const done = this.answer(chat, ctl.signal, suggestions, material, outside).finally(() => { this.live.delete(chat.id); this.emit({ type: 'end', chatId: chat.id }); });
     return { chat: { ...structuredClone(chat), running: true }, done };
   }
   retry(id) {
     const chat = this.clean(id); if (this.live.has(id)) throw new Error('Golem is still answering.');
     while (chat.messages.length && chat.messages.at(-1).role !== 'user') chat.messages.pop();
     const last = chat.messages.pop(); if (!last) throw new Error('There is nothing to try again.');
-    this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [] });
+    this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [], to: last.to || '' });
+  }
+  // Something an agent has to say in a conversation without being asked just now, such as the finished result.
+  post(id, { agent = '', text }) {
+    const chat = this.clean(id), m = { id: newId('g'), role: 'assistant', ...(agent ? { agent } : {}), text, t: nowIso(), steps: [] }; chat.messages.push(m); chat.updated = m.t; this.put(chat); this.emit({ type: 'add', chatId: id, message: m }); return m;
   }
   system(agent) {
     const prefs = this.prefs(), rules = this.memory.list({ kind: 'system' }).slice(0, 40).map(m => '- ' + m.text).join('\n');
     return [POLICY, persona(prefs), agent && this.team?.brief(agent), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
   }
-  async answer(chat, signal, suggestions, material = []) {
+  // Hermes answers with its own brain and tools; Golem only carries the words and the questions.
+  async viaHermes(chat, question, reply, push, signal) {
+    const row = { id: newId('s'), action: 'ask_hermes', title: 'Hermes', status: 'running', detail: 'Hermes is working' }; reply.steps.push(row); push();
+    const r = await this.team.hermes.ask(question.text, { session: chat.id, signal, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, allow: step => this.team.hermesAllow(step, { signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } }) });
+    row.status = 'done'; row.detail = r.question ? 'Hermes has a question' : ''; delete row.approvalId; reply.text = r.question ? r.question + (r.choices.length ? '\n\n' + r.choices.map(c => '- ' + c).join('\n') : '') : r.answer; push();
+  }
+  async answer(chat, signal, suggestions, material = [], outside = false) {
     const question = chat.messages.at(-1), used = [], steps = [];
-    const reply = { id: newId('g'), role: 'assistant', text: '', t: nowIso(), steps, used };
+    const who = question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
     const run = this.live.get(chat.id), push = () => { run.partial = reply; this.emit({ type: 'delta', chatId: chat.id, message: { ...reply } }); };
-    let tainted = false;
+    let tainted = outside;
     try {
-      verifyPolicy();
+      verifyPolicy(); if (who === 'hermes' && this.team?.hermes?.on()) await this.viaHermes(chat, question, reply, push, signal); else {
       const notes = this.memory.recall(question.text, 8);
       for (const m of notes) used.push({ kind: 'memory', title: m.text, ref: m.id });
       // The owner's Supermemory, when connected. A private chat never asks it. When it does not answer in time, the copy on this PC is enough.
       const far = this.cloud && !this.secret.has(chat.id) && !chat.private ? await this.cloud(question.text, { signal, known: notes.map(m => m.text) }) : { facts: [], passages: [], about: [] };
       for (const f of [...far.about, ...far.facts]) used.push({ kind: 'memory', title: f.text, ref: '' });
-      const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true }))];
+      const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true })), ...(this.team?.about(chat) || [])];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       const now = this.now();
       // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
@@ -85,11 +96,12 @@ class Chats {
         (far.about.length > 0 || far.facts.length > 0) && 'What you learned about the owner over time (worked out from what they said, so not confirmed):\n' + [...far.about, ...far.facts].map(f => '- ' + f.text).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
-      const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
+      const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';
+      const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
-      const talk = [{ role: 'system', content: this.system(chat.agent) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
+      const talk = [{ role: 'system', content: this.system(who) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
-      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), may = this.team?.allows(chat) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
+      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), may = this.team?.allows(chat, who) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
       push();
       for (let step = 0; ; step++) {
         const before = reply.text ? reply.text + '\n\n' : '';
@@ -107,7 +119,7 @@ class Chats {
           try {
             if (spec && !may(call.name)) throw new Error('This agent may not use that tool.');
             if (spec && !(spec.use || ['chat']).some(u => u === 'chat' || u === 'plugin')) throw new Error('That action is not available in chat.');
-            out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
+            out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
           } catch (e) { if (signal.aborted) throw e; out = { status: 'failed', message: e.message }; }
           row.status = out.status; delete row.approvalId;
           row.detail = clip(out.message || out.result?.note || row.detail || '', 300); if (out.result?.undo) row.undo = out.result.undo; if (out.result?.sources) row.sources = out.result.sources.slice(0, 12); if (out.result?.open) row.open = out.result.open;
@@ -121,6 +133,7 @@ class Chats {
           if (out.outside) { tainted = true; content += '\n' + fence(row.title, out.outside); }
           talk.push({ role: 'tool', name: call.name, toolCallId: call.id, content }); push();
         }
+      }
       }
     } catch (e) {
       reply.stopped = signal.aborted; if (!signal.aborted) { reply.error = e.message; reply.code = e.code || ''; }

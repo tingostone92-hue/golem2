@@ -26,7 +26,7 @@ function register(ipc, core, ui) {
 
   on('chats:list', none, () => chats.list());
   on('chats:get', byId, ({ id }) => chats.get(id));
-  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }), agent: id({ optional: true }) }), input => { const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
+  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }), agent: id({ optional: true }), to: id({ optional: true }) }), input => { if (input.to && input.chatId && core.team && !chats.get(input.chatId).project) core.team.loopIn(input.chatId, input.to); const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
   on('chats:retry', byId, ({ id }) => { const r = chats.retry(id); r.done.catch(() => {}); return r.chat; });
   on('chats:stop', byId, ({ id }) => chats.stop(id));
   on('chats:rename', s.obj({ id: id(), title: s.str({ min: 1, max: 80 }) }), ({ id, title }) => chats.rename(id, title));

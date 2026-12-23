@@ -49,7 +49,7 @@ class Supermemory {
     if (send.memory) for (const m of this.memory.list()) if (!m.expires || m.expires >= today) add('g-' + m.id, 'memory', 'memory', m.text, m.updated, { about: m.kind === 'system' ? 'golem' : 'owner' });
     if (send.library) for (const d of this.library.list()) { if (d.private) continue; const text = this.store.get('doc-' + d.id, {}).text; if (!text?.trim()) continue; add('g-' + d.id, 'library', d.type === 'note' && !d.source.outside ? 'note' : d.type === 'note' ? 'document' : d.type, `${d.title}\n\n${text}`, d.updated, { title: d.title, ...(d.source.url ? { url: redact(d.source.url) } : {}) }); }
     // Only what the owner typed. Answers can quote email and web pages, and a very long message is usually something pasted.
-    if (send.chats) for (const c of this.chats.list()) { if (c.private || this.now() - Date.parse(c.updated) < 180000) continue; const said = (this.store.get('chat-' + c.id)?.messages || []).filter(m => m.role === 'user' && m.text && m.text.length <= PASTED && !m.text.startsWith('/')).map(m => `${m.t.slice(0, 10)}: ${m.text}`); if (said.length) add('g-' + c.id, 'chats', 'chat', 'The owner said to Golem:\n' + said.join('\n'), c.updated); }
+    if (send.chats) for (const c of this.chats.list({ talks: true })) { if (c.private || this.now() - Date.parse(c.updated) < 180000) continue; const said = (this.store.get('chat-' + c.id)?.messages || []).filter(m => m.role === 'user' && m.text && m.text.length <= PASTED && !m.text.startsWith('/')).map(m => `${m.t.slice(0, 10)}: ${m.text}`); if (said.length) add('g-' + c.id, 'chats', 'chat', 'The owner said to Golem:\n' + said.join('\n'), c.updated); }
     return out;
   }
 

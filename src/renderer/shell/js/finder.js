@@ -6,7 +6,7 @@ import { SECTIONS } from './settings.js';
 import { SETTINGS } from './settings-list.js';
 const FILLER = new Set('a an the my me i to of for on off in is do how where what can change turn switch set find open show go want'.split(' ')), LEVEL = ['Only looks', 'Only looks', 'Prepares things for you to check', 'Asks first, unless you allow it in Permissions', 'Always asks first'];
 const split = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/wi-fi/g, 'wifi').replace(/colour/g, 'color').split(/[^a-z0-9]+/).filter(Boolean);
-const TAB_WORDS = { inbox: 'email mail notifications updates', planner: 'calendar tasks schedule', automations: 'workflows', computer: 'mouse control', knowledge: 'memory notes documents files', school: 'homework assignments canvas', chat: 'new chat', projects: 'agents team tasks', email: 'mail gmail accounts', team: 'orchestrator agents researcher writer' };
+const TAB_WORDS = { inbox: 'email mail gmail accounts notifications updates', planner: 'calendar tasks schedule', automations: 'workflows', computer: 'mouse control', knowledge: 'memory notes documents files', school: 'homework assignments canvas', chat: 'new chat', projects: 'agents team tasks', team: 'orchestrator agents researcher writer' };
 let tabs = () => []; export const tabsFrom = fn => { tabs = fn; };
 
 // Opens a settings page and points at one line of it.

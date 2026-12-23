@@ -101,3 +101,4 @@ Changed on purpose
 - 4.2.0: Supermemory. 6 unit tests and 1 app test with a pretend Supermemory, and an online check that sends every kind of request Golem makes to the real service with a wrong key. The service checks a request before the key, so this proves the requests are written correctly.
 - 4.1.0 was tested on Windows but never published: a push during its run seems to have blocked the release. 4.2.0 contains it.
 - 4.3.0: liquid glass. 2 app tests: it is drawn, follows the window and switches off, and text contrast is measured at noon and at sunset in dark, light and frosted.
+- 4.4.0: the ball on a new chat, one inbox in Email, projects as conversations, looping in agents, Hermes, Gmail-like reading. 5 unit tests and 4 app tests, with a pretend Hermes that follows the request format in Hermes' own source code. Not tried with a real Hermes.
