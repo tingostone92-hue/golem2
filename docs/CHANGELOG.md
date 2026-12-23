@@ -18,6 +18,7 @@ Fixed
 - For a request with the word "test" in it, the habit about testing went along instead of the one about building.
 - One empty answer from the strong model sent the next two minutes of work to a lighter one. It now gets a second try, and so does a project task that fails for a passing reason.
 - Names of creations that do not exist are taken out of answers.
+- Phone: a new note that was not sent to the PC yet did not open when you tapped it.
 
 ## 4.9.0
 
