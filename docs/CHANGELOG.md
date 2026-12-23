@@ -7,8 +7,14 @@ New
 - Pick the AI for all projects, and another one for a single project: Gemini, OpenRouter, Groq, Ollama, Claude, OpenAI, Grok or DeepSeek. The key can be pasted in the same window. A model on this PC never hands over to one on the internet.
 - A new page or picture is opened out of sight, one button and a few keys are pressed, and what is wrong is fixed, up to two times. The hidden window has no internet and is ended after 15 seconds. Can be switched off in Systems, AI provider.
 - "Fix with Claude" on every creation: copies the code with a ready message, takes Claude's whole answer back, and saves it as the next version. Golem writes up to five notes on what was wrong and gives the ones that fit to later projects and creations. "Notes" on the Creations page shows them and deletes them. Private creations leave no notes.
+- Golem's habits: 25 built-in skills for coding, testing, checking facts, research, writing and teamwork. The one that fits a request goes along with it, for Golem and every agent except Hermes. Each update brings the newest ones. They are under Plugins, Installed.
+- With Supermemory connected, a copy of each habit is kept there and helps to find the one that fits. It has its own switch.
+
+Changed
+- The uploaded Better Agents plugin is switched off once, because the habits include it.
 
 Fixed
+- Page headers ran off the side when a plugin had a long description.
 - The Copy buttons said "Copied" but put nothing on the clipboard.
 - A used up free limit at Gemini was sometimes called missing credit.
 
