@@ -1,0 +1,114 @@
+name: Build
+# The tests on real Windows and, when asked, the installer with its own tests. Check and Publish both use it, so what is
+# published went through exactly the same tests. It has no keys and cannot change the repository.
+on:
+  workflow_call:
+    inputs:
+      installer: { type: boolean, default: false }
+      only-installer: { type: boolean, default: false }
+      base: { type: string, default: '' }
+      commit: { type: string, default: '' }
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: ${{ !inputs.only-installer }}
+    # The app tests are shared out over two machines: one machine gets slow after many app starts, and then clicks time out.
+    strategy: { fail-fast: false, matrix: { part: [1, 2] } }
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ inputs.base || github.sha }}', persist-credentials: false }
+      # A release commit that is not on GitHub yet comes as a file from the job that made it.
+      - name: Get the release commit
+        if: ${{ inputs.commit != '' }}
+        uses: actions/download-artifact@v5
+        with: { name: release-commit, path: '${{ runner.temp }}/release' }
+      - name: Switch to the release commit
+        if: ${{ inputs.commit != '' }}
+        shell: bash
+        env: { COMMIT: '${{ inputs.commit }}' }
+        run: |
+          git fetch -q "$(cygpath -u "$RUNNER_TEMP")/release/release.bundle" refs/heads/release
+          git checkout -q --detach "$COMMIT"
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Get Electron
+        run: node node_modules/electron/install.js
+      - name: Known security problems in what ships
+        if: ${{ matrix.part == 1 }}
+        run: npm audit --omit=dev
+      - name: Build the Windows helper
+        run: npm run helper
+      - name: Unit tests
+        if: ${{ matrix.part == 1 }}
+        run: npm test
+      - name: Helper on real Windows
+        if: ${{ matrix.part == 1 }}
+        timeout-minutes: 4
+        run: npm run test:windows
+      # A service of Windows itself sometimes took a whole processor for a minute, and then clicks in the app tests timed out.
+      - name: Keep Windows from updating and indexing during the app tests
+        shell: pwsh
+        run: |
+          foreach ($s in 'wuauserv', 'UsoSvc', 'DoSvc', 'BITS', 'WSearch', 'SysMain', 'DiagTrack') { Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue; Stop-Service $s -Force -NoWait -ErrorAction SilentlyContinue }
+      - name: Whole app on real Windows
+        timeout-minutes: 10
+        run: npm run test:e2e
+        env: { E2E_AT_ONCE: 2, E2E_PART: '${{ matrix.part }}/2' }
+      - name: What is still running
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $of = @{}; Get-CimInstance Win32_Service -Filter 'ProcessId > 0' | ForEach-Object { $of[[int]$_.ProcessId] += $_.Name + ' ' }
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 Name, Id, CPU, WorkingSet64, @{ n = 'Services'; e = { $of[$_.Id] } } | Format-Table -AutoSize | Out-String -Width 200
+      - name: Live public services (for information, does not fail the check)
+        if: ${{ matrix.part == 1 }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm run test:live
+  # It waits for all tests above, so nothing that failed a test gets an installer that could be published.
+  installer:
+    needs: windows
+    if: ${{ !cancelled() && (inputs.only-installer || (inputs.installer && needs.windows.result == 'success')) }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ inputs.base || github.sha }}', persist-credentials: false }
+      # A release commit that is not on GitHub yet comes as a file from the job that made it.
+      - name: Get the release commit
+        if: ${{ inputs.commit != '' }}
+        uses: actions/download-artifact@v5
+        with: { name: release-commit, path: '${{ runner.temp }}/release' }
+      - name: Switch to the release commit
+        if: ${{ inputs.commit != '' }}
+        shell: bash
+        env: { COMMIT: '${{ inputs.commit }}' }
+        run: |
+          git fetch -q "$(cygpath -u "$RUNNER_TEMP")/release/release.bundle" refs/heads/release
+          git checkout -q --detach "$COMMIT"
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Get Electron
+        run: node node_modules/electron/install.js
+      - name: Build the installer
+        run: npm run dist
+      - name: Build an old version that looks for updates on this machine, for the update test
+        run: npm run dist:old
+      - name: Install, use, kill, upgrade and remove it
+        timeout-minutes: 10
+        run: npm run test:installed
+      - name: Fingerprint
+        shell: bash
+        run: cd dist && sha256sum Golem-Setup-*.exe | tee SHA256.txt && ls -l Golem-Setup-*.exe
+      - uses: actions/upload-artifact@v5
+        with:
+          name: golem-installer
+          path: |
+            dist/Golem-Setup-*.exe
+            dist/SHA256.txt
+          retention-days: 30

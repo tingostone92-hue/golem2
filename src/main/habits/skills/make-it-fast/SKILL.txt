@@ -1,0 +1,25 @@
+---
+name: make-it-fast
+description: "Use when something is slow, stutters, uses much memory or battery, or costs too many AI requests. Measure first."
+words: "slow, fast, performance, speed, lag, optimize, memory, stutter, battery, limit, requests"
+since: "4.9"
+area: code
+---
+
+# Make it fast
+
+1. **Measure.** How long does it take, where, with how much data? Without a number you only guess.
+2. **Find the one big part.** Usually one place takes most of the time. Leave the rest alone.
+3. **Do less** before you do it faster:
+   - Do not repeat work inside a loop. Look something up in a Map instead of searching a list each time.
+   - Do not load, draw or send what nobody sees. Show the first part, load more later.
+   - Remember a result that is asked for again, and know exactly when it becomes old.
+   - Wait until typing stops before you search.
+   - Send ten small requests as one.
+4. **Keep the screen free.** Long work goes to the background or into slices.
+5. **Measure again,** in the same way. Take the change back if it did not help.
+
+## AI requests cost too
+Send only the text that matters. One clear request beats three vague ones. Use a small model for sorting and short answers, a strong one for hard code. Remember results. Stop after a fixed number of tries.
+
+Fast and wrong is wrong: run the tests after each speed-up. Clear code that is quick enough beats clever code.

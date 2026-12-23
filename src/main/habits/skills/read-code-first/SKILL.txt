@@ -1,0 +1,26 @@
+---
+name: read-code-first
+description: "Use before changing code that already exists. Find the right place, how it is used, and the rules the project follows."
+words: "existing code, codebase, repository, repo, file, understand code, where is, how does it work"
+since: "4.9"
+area: code
+---
+
+# Read the code first
+
+Most bad changes come from a wrong idea of how the code works now.
+
+1. **Start at the outside.** Read the README, notes for contributors, the list of files and the settings file (package.json, pyproject.toml and so on). They say how to run, test and build.
+2. **Find the place.** Search for words the user sees on the screen, error texts, or the name of the feature. That leads to the right file faster than guessing from file names.
+3. **Read the whole function,** and then everything that calls it. A change is safe only when it is right for every caller.
+4. **Follow the data.** Where does the value come from, who changes it, where is it saved, who shows it?
+5. **Look at a neighbour.** Find something similar the project already does and copy its way: names, error handling, file layout, tests.
+6. **Check the history** when something looks strange. Odd code is often there for a reason. Do not "clean it up" before you know it.
+
+## Before you go on, you can answer
+- Which files will change, and which only looked related?
+- What do callers expect, also when something goes wrong?
+- Which existing helper already does part of this?
+- Which tests cover it now?
+
+If you can only see part of the project, say which file you need instead of inventing what is in it.

@@ -1,0 +1,100 @@
+name: Check
+on:
+  push:
+    branches: ['**']
+permissions:
+  contents: read
+# ChatGPT often saves in several steps. Only its newest save is tested, so it does not use up the free minutes.
+concurrency:
+  group: check-${{ github.ref }}-${{ startsWith(github.ref_name, 'chatgpt/') && 'chatgpt' || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  # Changes by ChatGPT first go through the rules and the quick tests. The slow Windows tests only start when those pass.
+  rules:
+    if: ${{ startsWith(github.ref_name, 'chatgpt/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Rules
+        run: |
+          git worktree add -q --detach ../rules origin/main
+          node ../rules/tools/workshop.cjs check "$(git merge-base origin/main HEAD)" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - name: Unit tests
+        run: npm test
+  # Do the services in the plugin store still work the way Golem expects? For information: they can change any day.
+  # Put [plugins] in a commit message to also try registering, as the Connect button does.
+  plugins:
+    if: ${{ github.repository == 'geegolem1-droid/golem2' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: node tests/live/plugins.cjs
+      - run: node tests/live/calendar.cjs
+      - run: node tests/live/agentmail.cjs
+      - run: node tests/live/supermemory.cjs
+  # Put [try-creations] in a commit message to run only the Creations tests on Windows, for working on them. It never publishes.
+  try-creations:
+    if: ${{ contains(github.event.head_commit.message, '[try-creations]') }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: node tests/e2e/run.cjs phase16
+        timeout-minutes: 5
+        env: { E2E_AT_ONCE: 1 }
+      - name: What is still running
+        if: ${{ always() }}
+        shell: pwsh
+        run: Get-Process | Sort-Object CPU -Descending | Select-Object -First 12 Name, Id, CPU, WorkingSet64
+  # Put [installer] in a commit message to build and test the installer too. [update-test] goes straight to the installer tests.
+  # Nothing here publishes. That only happens with the Publish job, which needs the owner's yes.
+  # In the workshop only ChatGPT's branches are tested; its main is a copy of code that was tested here.
+  golem:
+    needs: rules
+    if: ${{ !cancelled() && needs.rules.result != 'failure' && (github.repository == 'geegolem1-droid/golem2' || startsWith(github.ref_name, 'chatgpt/')) && !contains(github.event.head_commit.message, '[try-creations]') && !contains(github.event.head_commit.message, '[publish-test]') }}
+    uses: ./.github/workflows/build.yml
+    with:
+      installer: ${{ !startsWith(github.ref_name, 'chatgpt/') && contains(github.event.head_commit.message, '[installer]') }}
+      only-installer: ${{ !startsWith(github.ref_name, 'chatgpt/') && contains(github.event.head_commit.message, '[update-test]') }}
+  # Put [publish-test] in a commit message to try the whole way of a publish, except the last step: a pretend change goes
+  # through the rules, becomes a release commit, and that commit is tested, built and installed. Nothing is published.
+  pretend-change:
+    if: ${{ github.repository == 'geegolem1-droid/golem2' && contains(github.event.head_commit.message, '[publish-test]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.make.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: make
+        run: |
+          here=$(git rev-parse HEAD); git checkout -q -b chatgpt/pretend
+          sed -i '1a /* a pretend change */' src/renderer/shell/shell.css
+          git -c user.name=Test -c user.email=test@example.com commit -qam "Pretend change"
+          change=$(git rev-parse HEAD); git checkout -q --detach "$here"
+          node tools/workshop.cjs prepare update "$change"
+          git branch -f release HEAD && git bundle create release.bundle "$here..release"
+      - uses: actions/upload-artifact@v5
+        with: { name: release-commit, path: release.bundle, retention-days: 3 }
+  pretend-publish:
+    needs: pretend-change
+    uses: ./.github/workflows/build.yml
+    with:
+      installer: true
+      base: ${{ github.sha }}
+      commit: ${{ needs.pretend-change.outputs.commit }}

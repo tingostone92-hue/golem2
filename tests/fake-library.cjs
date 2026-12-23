@@ -1,0 +1,11 @@
+'use strict';
+// Example plugins in Claude's format, as zips, for automated tests.
+const { zipSync, strToU8 } = require('fflate'), zip = files => Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, typeof v === 'string' ? strToU8(v) : v]))));
+const COACH = {
+  '.claude-plugin/plugin.json': JSON.stringify({ name: 'lacrosse-coach', version: '1.2.0', description: 'Plans lacrosse training', author: { name: 'Ann Example' }, userConfig: { TOKEN: { type: 'string', title: 'Team code', description: 'From your team page', sensitive: true } }, hooks: { PostToolUse: [] } }),
+  'skills/faceoff-plan/SKILL.md': '---\nname: faceoff-plan\ndescription: >\n  Makes a faceoff training plan.\n  Use when the owner asks about faceoffs.\n---\n\n# Faceoff plan\n\nAlways start with ten minutes of clamps. See [drills](references/drills.md).\n', 'skills/faceoff-plan/references/drills.md': 'Clamp, pinch and pop, plunger.', 'skills/faceoff-plan/scripts/run.py': 'print(1)',
+  'commands/warmup.md': '---\ndescription: Writes a warm-up\nargument-hint: [minutes]\n---\nWrite a warm-up of $1 minutes. Asked: $ARGUMENTS', 'agents/scout.md': '---\nname: scout\ndescription: Looks at other teams\n---\nYou look at the other team.',
+  '.mcp.json': JSON.stringify({ mcpServers: { notion: { type: 'http', url: 'https://mcp.notion.com/mcp' }, calendar: { type: 'http', url: 'https://gcal.mcp.claude.com/mcp' }, runner: { command: 'node', args: ['x.js'] } } })
+};
+const library = (repo = 'team-plugins-main') => zip(Object.fromEntries([[`${repo}/.claude-plugin/marketplace.json`, JSON.stringify({ name: 'team-plugins', owner: { name: 'Ann' }, plugins: [{ name: 'lacrosse-coach', source: './plugins/coach', description: 'Plans lacrosse training', category: 'sports' }, { name: 'bare', source: './plugins/bare', description: 'No manifest of its own' }, { name: 'elsewhere', source: { source: 'github', repo: 'ann/elsewhere' } }, { name: 'npm-one', source: { source: 'npm', package: 'x' } }, { name: 'escape', source: './../../x' }] })], [`${repo}/plugins/bare/skills/tidy/SKILL.md`, 'Tidy the desk.'], ...Object.entries(COACH).map(([k, v]) => [`${repo}/plugins/coach/${k}`, v])]));
+module.exports = { zip, COACH, library };

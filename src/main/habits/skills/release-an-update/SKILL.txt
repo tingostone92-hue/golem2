@@ -1,0 +1,22 @@
+---
+name: release-an-update
+description: "Use when a new version of an app is prepared, published or taken back. Checks, notes, and a way back."
+words: "release, version, publish, update, installer, deploy, ship, rollback, changelog"
+since: "4.9"
+area: code
+---
+
+# Release an update
+
+1. **Collect** what changed since the last version, and what an owner of the old one will notice.
+2. **Number it:** a fix raises the last number, something new the middle one, something that breaks old use the first one.
+3. **Check from both sides:** a fresh install, and an update over the old version with real old data.
+4. **Run every test** on the system where people use it. All green, or it does not go out.
+5. **Write notes for people:** what is new, what they have to do, what is not tested yet. No inner names.
+6. **Get the owner's yes.** Say the version, the main changes and the known risks.
+7. **Publish once,** then check it as a user: does the download work, does the right version start?
+8. **Have a way back:** keep the last good version and know how to return. When a release is bad, go back first, then look for the cause.
+
+Do not slip in "one more small thing" after the tests. That is what breaks.
+
+With each release, also ask: what did we learn while making it? Put that into the habits, so that the next version starts smarter.

@@ -1,0 +1,115 @@
+name: Publish
+run-name: "${{ inputs.what }} ${{ inputs.code }}"
+# The only way a new Golem gets out. Golem starts it when the owner presses Approve on an update request, or the owner starts it
+# by hand: Actions, Publish, Run workflow. The approval counts for one exact change, named by its full commit id.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What do you want to do?
+        type: choice
+        default: Publish an approved change
+        options: [Publish an approved change, Go back to an older version, Publish main as it is]
+      code:
+        description: The full commit id of the approved change, or the version to go back to (like 4.11.0). Leave empty for main.
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency: { group: publish, cancel-in-progress: false }
+env:
+  WORKSHOP: geegolem1-droid/ChatGPT-Workspace
+jobs:
+  # Makes the release commit with the rules and tools of main. Nothing from the workshop is run here.
+  prepare:
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'geegolem1-droid/golem2' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.make.outputs.base }}
+      commit: ${{ steps.make.outputs.commit }}
+      version: ${{ steps.make.outputs.version }}
+      change: ${{ steps.make.outputs.change }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main, fetch-depth: 0, persist-credentials: false }
+      - name: Get the approved change
+        if: ${{ inputs.what == 'Publish an approved change' }}
+        env: { KEY: '${{ secrets.WORKSHOP_KEY }}', CODE: '${{ inputs.code }}' }
+        run: |
+          stop() { echo "**Stopped.** $1" >> "$GITHUB_STEP_SUMMARY"; echo "::error::$1"; exit 1; }
+          CODE=$(echo "$CODE" | tr -d '[:space:]')
+          [[ "$CODE" =~ ^[0-9a-f]{40}$ ]] || stop "That is not an approval code. Press Approve in Golem again."
+          [ -n "$KEY" ] || stop "The key for the workshop is missing. Add it in Settings, Secrets and variables, Actions, with the name WORKSHOP_KEY."
+          auth=$(printf 'x-access-token:%s' "$KEY" | base64 -w0); echo "::add-mask::$auth"
+          git -c "http.extraheader=Authorization: Basic $auth" fetch -q --no-tags "https://github.com/$WORKSHOP.git" "$CODE" || stop "The workshop does not have this change, or the key for it does not work any more."
+      - name: Make the release commit
+        id: make
+        env: { WHAT: '${{ inputs.what }}', CODE: '${{ inputs.code }}' }
+        run: |
+          case "$WHAT" in "Publish an approved change") kind=update;; "Go back to an older version") kind=back;; *) kind=main;; esac
+          node tools/workshop.cjs prepare "$kind" "$(echo "$CODE" | tr -d '[:space:]')"
+      - name: Pack it for the other jobs
+        env: { BASE: '${{ steps.make.outputs.base }}', COMMIT: '${{ steps.make.outputs.commit }}' }
+        if: ${{ steps.make.outputs.base != steps.make.outputs.commit }}
+        run: git branch -f release "$COMMIT" && git bundle create release.bundle "$BASE..release"
+      - uses: actions/upload-artifact@v5
+        if: ${{ steps.make.outputs.base != steps.make.outputs.commit }}
+        with: { name: release-commit, path: release.bundle, retention-days: 30 }
+  build:
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    with:
+      installer: true
+      base: ${{ needs.prepare.outputs.base }}
+      commit: ${{ needs.prepare.outputs.base != needs.prepare.outputs.commit && needs.prepare.outputs.commit || '' }}
+  # The only job that may write. It runs none of the new code: it stores the tested commit and uploads the tested file.
+  # It can be started again when something goes wrong halfway.
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      BASE: ${{ needs.prepare.outputs.base }}
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      CHANGE: ${{ needs.prepare.outputs.change }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/download-artifact@v5
+        if: ${{ needs.prepare.outputs.base != needs.prepare.outputs.commit }}
+        with: { name: release-commit, path: '${{ runner.temp }}/release' }
+      - uses: actions/download-artifact@v5
+        with: { name: golem-installer, path: '${{ runner.temp }}/installer' }
+      - name: Put the tested commit on main
+        id: main
+        run: |
+          [ "$BASE" = "$COMMIT" ] || git fetch -q "$RUNNER_TEMP/release/release.bundle" refs/heads/release
+          now=$(git rev-parse HEAD)
+          if [ "$now" = "$COMMIT" ]; then echo "Already there."; exit 0; fi
+          [ "$now" = "$BASE" ] || { echo "::error::Main changed while the tests ran. Start Publish again."; exit 1; }
+          git push -q origin "$COMMIT:refs/heads/main"
+      - name: Publish the tested installer
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd "$RUNNER_TEMP/installer"; file="Golem-Setup-$VERSION.exe"; sum=$(sha256sum "$file" | cut -d' ' -f1)
+          [ "$sum" = "$(cut -d' ' -f1 SHA256.txt)" ] || { echo "::error::The installer is not the one that was tested."; exit 1; }
+          git -C "$GITHUB_WORKSPACE" show "$COMMIT:docs/RELEASE_NOTES.md" > "$RUNNER_TEMP/notes.md"
+          if [ -n "$CHANGE" ]; then printf '\nWorkshop change: `%s`\n' "$CHANGE" >> "$RUNNER_TEMP/notes.md"; fi
+          gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "v$VERSION" "$file" SHA256.txt -R "$GITHUB_REPOSITORY" --target "$COMMIT" --title "Golem $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          listed=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq ".assets[] | select(.name == \"$file\") | .digest")
+          [ "$listed" = "sha256:$sum" ] || { echo "::error::GitHub lists another file than the one that was tested."; exit 1; }
+          echo "**Golem $VERSION is published.** Golem finds it within four hours, or right away with Check now in Systems, Updates." >> "$GITHUB_STEP_SUMMARY"
+      # The workshop's main is only a mirror, so the next prompt starts from the newest Golem.
+      - name: Bring the workshop up to date
+        if: ${{ !cancelled() && steps.main.outcome == 'success' }}
+        continue-on-error: true
+        env: { KEY: '${{ secrets.WORKSHOP_KEY }}' }
+        run: |
+          [ -n "$KEY" ] || { echo "::warning::No key for the workshop, so it was not brought up to date."; exit 0; }
+          auth=$(printf 'x-access-token:%s' "$KEY" | base64 -w0); echo "::add-mask::$auth"
+          # The empty header first: this repository's own key must not go along.
+          git -c http.https://github.com/.extraheader= -c "http.https://github.com/.extraheader=Authorization: Basic $auth" push -q --force "https://github.com/$WORKSHOP.git" "$COMMIT:refs/heads/main"

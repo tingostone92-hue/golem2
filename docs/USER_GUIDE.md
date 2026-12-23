@@ -1,0 +1,290 @@
+# Golem: how to use it
+
+## Install
+
+1. Run `Golem-Setup-4.8.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
+3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
+4. Golem asks a few questions the first time, such as which AI to use.
+
+Golem keeps running by the clock when you close the window, so reminders arrive. Quit it from its icon there, or switch that off in **Systems, General**. It starts with Windows only if you turn that on.
+
+## Updates
+
+Golem looks for a new version when it starts and every 4 hours, and downloads it in the background. Then **Update ready, restart** shows at the top. Press it when it suits you. Golem closes, updates and opens again.
+
+The repository is private, so Golem needs a key once:
+
+1. Open **Systems, Updates** and press **Open the GitHub page**. Sign in.
+2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
+3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
+
+The key cannot change code. For **Update Requests** it also needs **ChatGPT-Workspace** and, under **Permissions**, **Actions: Read and write**, so that Approve can start the Publish job. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
+
+## Update Requests: change Golem with ChatGPT
+
+1. Open **Email, Update Requests**, type what should change, and press **Send request**. CodeBot reads the code and writes the prompt. This takes a minute or two.
+2. Orchestrator emails it to the address you set. The free ChatGPT may not notice an email by itself, so open ChatGPT and tell it to read that email, or press **Copy prompt** and paste it. Golem cannot see whether ChatGPT has started.
+3. CodeBot looks for the branch every two minutes. When it stopped changing, the rules and all tests run. If something is wrong, CodeBot sends a fix prompt for the same branch, twice at most. Then it asks you.
+4. At **Needs approval**, look at what changed. Points in red need a second yes. **Approve** counts for exactly that commit; when ChatGPT changes something afterwards, you are asked again. **Send back** asks for something different.
+5. GitHub tests it once more, merges it and publishes it, in about 20 minutes. **Update done** means that the new version can be installed. Then **Update ready** shows at the top.
+
+**Email to ChatGPT:** choose the inbox that sends, type the one address, and switch on **Send requests by email**. That is your permission for these emails only. ChatGPT has no address of its own, so use an inbox it can read, such as your Gmail. Changing the inbox or the address switches it off again.
+
+**Not possible here:** changes to the updater, to the jobs on GitHub, to the checks themselves, and new packages.
+
+**Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
+
+**Check the connection** shows what is missing. Once, on GitHub: the private copy ChatGPT-Workspace, ChatGPT connected to that copy and not to golem2, and a key named `WORKSHOP_KEY` in golem2 under **Settings, Secrets and variables, Actions**. That key may change ChatGPT-Workspace only (**Contents** and **Workflows**: Read and write).
+
+## The window
+
+Four big sections sit on the far left. What belongs to the open section is listed next to them.
+
+- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
+- **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
+- **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
+- **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time. **Update Requests** is there too.
+
+Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
+
+## Agent team and projects
+
+Press **Compose**, pick **Orchestrator** and say what you want done. It splits the work into tasks, hands each one to the agent that suits it, and writes the result. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
+
+A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
+
+To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
+
+### Which AI your projects use
+
+Projects use a stronger AI than your normal chats. So do chats in which you ask Golem to make a page, game, tool or picture.
+
+- **AI for all projects**, on the Projects page, sets it for all of them. **Best free one** picks the strongest free model your key can use.
+- The button at the top of a project (**AI**) sets another one for that project only.
+- To use OpenRouter: pick it, press **Get a key**, paste the key there and press **Use this**. Only `openrouter/free` and models that end in ":free" cost nothing.
+- The strongest free models allow about 20 requests a day, OpenRouter's free ones about 50. One project can use a good part of that. Then Golem carries on with its own AI and says so under the answer.
+- Switch it off under **Systems, AI provider, Creation boost**.
+
+## Golem's habits
+
+Golem and its agents come with 26 habits: how to plan, code, find bugs, test, check facts, research and write. The one that fits your request goes along by itself. Each update brings the newest ones.
+
+- See or read them: **Plugins**, **Installed**, **Golem's habits**. There you can also switch them off, or copy and change them.
+- Start one yourself: type **/** in a chat.
+- With Supermemory connected, a copy is kept there. Switch that off in **Knowledge**, **Supermemory**.
+- They are instructions, not training. The AI you picked stays the same AI, so hard jobs still depend on it.
+
+## Classroom
+
+Teach one of your agents something it should do better. Open **Modules**, **Classroom**, pick an agent and type a topic.
+
+- The Teacher explains, asks one question, and checks the answer. If it is wrong, the agent tries once more. Type at any time, and what you write counts in the next step. The square stops the lesson, and **Try again** carries on.
+- **Teacher** on the right shows which AI teaches. Claude is picked from the start, but it needs its own paid key; until then Golem's own AI teaches. Press **Set up** or **Change** to pick another one. Gemini, Groq and OpenRouter have free plans. ChatGPT, Grok and DeepSeek need prepaid credit.
+- The AI model itself does not change. Golem keeps the rule from each lesson and gives it to that agent in its chats and projects. Other agents do not get it.
+- On the right you can change a lesson, switch it off or delete it. Lessons that were not understood are kept for practice and never used.
+- When you paste text or a link, the lesson waits for your yes, because that text could hold hidden instructions.
+- **Prove it** asks ten new questions without the lesson and then with it. It uses about 22 AI requests, so a free AI plan can take several minutes. One point more or less means nothing.
+
+## Creations
+
+Ask for something you want to keep: "make me a page that quizzes me on Spanish verbs", "write a packing list for Sandstorm", "write a Lua script for a stamina bar", "draw the field with our ride". It opens next to the chat.
+
+- **Preview** shows it working, **Code** shows what it is made of.
+- **Ask for a change** puts you in the message box. To change the text yourself: the three dots, **Change it myself**.
+- The arrows at the bottom go through the versions. **Use this version** brings an older one back.
+- **Creations** in the Chats menu holds all of them, from every chat and project.
+
+Golem tests a new page: it opens it out of sight, runs up to ten checks made from your request, tries a phone width, and fixes what fails. Open **What Golem checked** in the chat to see each one. Trust that list more than what the agent says about its own tests. The checks are written by the AI too, so a wrong check can happen.
+
+Is it still not right? Let Claude fix it:
+
+1. Press **Fix with Claude** under its card in the chat, or at the bottom when it is open. Say what is wrong, press **Copy for Claude** and paste it into a chat with Claude.
+2. Copy Claude's whole answer, the code and the explanation, and paste it into the same window. Press **Save the fix**. From the Creations page, **Paste a fix** does the same and finds the creation by itself.
+3. Golem saves it as a new version and writes notes on what was wrong. Notes that fit go along with later projects and creations. **Notes** on the Creations page shows them, and you can delete each one. The AI model itself does not change.
+
+A page made here has no internet, so it cannot load outside pictures, maps or scripts. Golem keeps what you type into it, up to 200 KB for each page, if the page saves it. To start fresh: the three dots, **Clear what is saved in it**. A downloaded copy in your browser has its own memory. React components and Mermaid diagrams, which Claude can show, are kept as code but not shown as a preview.
+
+## Hermes
+
+If you run Hermes Agent, open **Systems**, **Accounts**, **Connect Hermes** and follow the three steps there. After that Hermes is one of your agents: write to it, loop it in, or tell Golem to ask it something. Golem shows you each prompt before it sends it, unless you switch that off. When Hermes wants to run something, you get the question in the chat.
+
+## Usage
+
+**Systems, Usage** has a card for each key. A card shows how much was used, where the requests came from (the Golem chat, each agent by name, projects, Research, Classroom and so on) and the limit.
+
+- **Limits:** a bar for each model or kind of use. "About" means the number comes from other websites, because Google does not publish it. When Google or Groq names the real number, Golem uses that one. OpenRouter tells Golem how many free requests are left today. Claude, ChatGPT, Grok and DeepSeek have no free limit: you pay for what you use.
+- **Athena (Nana):** your screen assistant keeps its own count on this PC, and Golem reads it. Golem does not open Athena's settings or keys. Athena does not note which part of it made a request, so the card is split by AI.
+- **Gemini for Golem:** counted by Golem. Google does not let apps look this up with a key, so the official number is on [Google's page](https://aistudio.google.com/usage).
+- **Gemini for Crew:** Golem can only check that the key works, for the same reason. The button opens Google's page.
+- **Tavily:** credits used and left, from Tavily itself.
+- **Steel:** browser hours this month, added up from your sessions. What is left of your credit is only on Steel's own page.
+
+| Keys | What happens |
+| --- | --- |
+| Ctrl + Shift + G | Show or hide Golem, from any app |
+| Ctrl + Shift + Space | Talk to Golem |
+| Ctrl + Alt + S | Stop everything Golem is doing on the computer |
+| Ctrl + K | Find a page, chat or setting |
+| Ctrl + Shift + L | Lock Golem with your PIN |
+
+**Search:** click the bar at the top or press Ctrl+K. It finds settings, tools, plugins, tabs, chats and Windows' own settings pages.
+
+## Choose an AI
+
+**Systems, AI provider.** Keys are locked with Windows and never shown again.
+
+- **Google Gemini** has a free tier and can also listen to your voice. Google's terms say you must be 18 or older to use the API, and text sent on the free tier may be read by people at Google and used to improve its products. Decide this with a parent.
+- **Anthropic, OpenAI, OpenRouter** cost money per use and have their own age rules.
+- **Ollama** runs on your PC and sends nothing out. It needs a model on the PC and is slow without a graphics card.
+
+Without an AI, the lists, planner, reminders, Canvas link, email and phone sync still work. Chat, research summaries and drafts do not.
+
+## What Golem may do
+
+**Systems, Permissions** has one level per area. Everything starts at "read" or lower.
+
+- Changes to your own lists can be undone from the message or the activity log.
+- Sending an email, removing an event and anything else that cannot be taken back always asks, and shows exactly what will happen. No setting turns that off.
+- After Golem has read outside text, such as a web page or an email, it asks before any change.
+- **Pause Golem** stops all of it at once.
+- The **Activity log** shows what happened, when and why.
+
+## Connect Google and your email
+
+You do every sign-in yourself, on Google's own page. Never give Golem, or anyone helping you, your password or a code.
+
+1. In Golem open **Plugins** and press **Connect** at Google Calendar, Gmail or Google Drive. For Calendar, choose **Sign in with Google**, or see below for the ways without a sign-in.
+2. The first time, Golem shows **Set up Google once**. Press **Open the page** and sign in there with the Google account you want Golem to use.
+3. Follow that page. It makes a free project, switches on what Golem needs and makes a "client" of the type **Desktop app**. Call it Golem.
+4. Copy the **Client ID** and the **Client secret** into the two boxes in Golem and press **Save**.
+5. Tick what Golem may see, press **Open Google**, and allow it in your browser.
+6. For the Email section, do this for each of your accounts in **Systems, Accounts, My own account**. Leave **Labels and read marks** ticked, or Golem cannot star, archive or mark email as read.
+
+Good to know: the details work for the account that made them. For a second account, such as a mailbox of Golem's own, go to **Systems, Accounts**, press **Replace** and repeat the steps signed in to that account. The first one keeps working. A school account may not allow this; the school decides. If Google's one-page setup does not open for you, the longer way still works: make a project in the [Google Cloud console](https://console.cloud.google.com/), switch on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), choose **External** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) and add your address as a test user, then make a **Desktop app** client under [Clients](https://console.cloud.google.com/auth/clients). Made that way, Google ends each sign-in after 7 days.
+
+Google has no permission for drafts alone: "Save drafts" also covers sending, but Golem asks you every time before anything is sent.
+
+### Google Calendar without a sign-in
+
+Golem can only read calendars this way. **Plugins, Google Calendar, Connect**, or **Systems, Accounts**.
+
+- **Your own private calendars: the secret link.** On a computer, open [Google Calendar's settings](https://calendar.google.com/calendar/u/0/r/settings), choose the calendar on the left, scroll to **Integrate calendar** and copy **Secret address in iCal format**. Paste it in Golem. Do this once for each calendar. Anyone with the link can read the calendar; **Reset** next to it in Google makes the old link useless. School and work accounts may hide it.
+- **Public calendars: an API key.** Google only opens public calendars to a key. Switch on the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), make an API key under [Credentials](https://console.cloud.google.com/apis/credentials), limit it to the Google Calendar API, and paste it in Golem. Then add the calendar's ID. Do not make a private calendar public just for this: everybody could then read it.
+
+## Connect AgentMail
+
+AgentMail gives an assistant its own email address, like `golem@agentmail.to`.
+
+1. Open <https://console.agentmail.to> and sign in.
+2. Choose **API Keys** on the left, then **Create New API Key**. Call it Golem.
+3. Copy the key straight away. AgentMail shows it only once. It starts with `am_`.
+4. In Golem open **Systems**, **Accounts**, press **Connect AgentMail**, paste the key and press **Connect**.
+
+Your inboxes are now in **Email** on the left, and new email is in the one inbox with all the rest. A key made for one inbox opens only that inbox. Never paste a key in a chat.
+
+- **Manage AgentMail** in the Email list: new inbox, name, signature, who can write to it, switch off, delete. Deleting an inbox also deletes its email in AgentMail, so you type its address first.
+- **Send later:** write an email from an AgentMail inbox, press **Send**, then **Send later**. AgentMail sends it, also when your PC is off. To stop it, delete it under **Drafts**.
+- Domains, forwarding rules, smart labels, webhooks and your plan stay on AgentMail's own website.
+
+## Connect Supermemory
+
+Supermemory gives Golem a memory that learns. It keeps Golem's memory and knowledge, works out lasting facts about you, and finds the right ones for each answer.
+
+1. Make an API key at <https://console.supermemory.ai>.
+2. In Golem open **Modules**, **Knowledge**, **Supermemory** and press **Connect Supermemory**. You can also use **Systems**, **Keys and sign-ins**.
+3. Choose what goes there, paste the key and press **Connect**.
+
+What leaves your PC, if switched on: your memories, everything in Knowledge that is not marked Private, and what you type in chats. What stays: private chats and items, Golem's answers, long pasted texts, email, calendar, grades, tasks, passwords and keys. Your question is also sent, to find what fits it.
+
+- Your PC keeps the full copy. If Supermemory is down or this month's free credit is used up, Golem uses that copy.
+- **What it knows about you** shows what it worked out. Forget what is wrong. Golem treats these facts as not confirmed.
+- Delete or change something in Golem and it is deleted or changed there too.
+- On a new PC, connect with the same account and press **Bring back**.
+- Supermemory's terms ask for an age of 18 or older. Ask a parent if you are not.
+
+## Plugins
+
+A plugin is one package with **skills** (instructions Golem follows), **commands** (skills you start by hand) and **connections** (apps you sign in to). It is the same format Claude uses. Claude's own sign-ins cannot be copied, so you sign in once per app in Golem.
+
+**Connect an app.** Open **Plugins, Discover** and press **Connect**. Your browser opens that app's own page. Sign in, allow Golem, and ask in a chat, for example "What is on my Notion list?"
+
+**Install a plugin.** Press **Upload plugin** and choose a `.zip`, `.plugin`, `.skill` or `SKILL.md` file. Or open one of the libraries under **Discover**, or add a public GitHub library of your own. Golem shows what is inside first. After installing, press **Sign in** next to each connection.
+
+**Make a plugin.** Press **Create plugin**, say what it should do and press **Write it for me**, or fill it in yourself. **Save as file** gives you a copy to keep or share. Sign-ins are never in it. To change a plugin somebody else made, press **Copy and change**.
+
+**Use it.** Just ask, and Golem opens the skill that fits. Or type **/** in a chat and pick one.
+
+- Tools that only read are allowed. Tools that change something ask you every time, and you see exactly what will happen. Open a plugin to change this for each tool, switch it off or remove it.
+- Golem does not run programs that come with a plugin: hooks, local servers and scripts. It tells you when a plugin has them.
+- Only install plugins from people you trust. After reading somebody else's skill, Golem asks before it changes anything.
+- **Public list** and **Add by address** reach any remote MCP service. Nobody has checked those, so every tool asks first.
+- GitHub needs a key you make there. Golem links to the page. Never paste a key in a chat.
+- What a plugin answers is read by your AI provider, like the rest of the chat.
+- Slack, Zoom, Dropbox, Box, Figma, Gamma, Calendly and Asana only let in apps they have approved, so Golem cannot connect to them.
+- **Google** needs a short setup the first time, because Google only lets checked apps offer a one-press sign-in. For Calendar you can choose **Through Zapier** instead: only sign-ins, but your events pass through Zapier.
+
+## Connect Canvas
+
+- **Calendar link (works at most schools):** in Canvas open Calendar, press **Calendar Feed**, copy the link, and paste it in **Systems, Accounts, Canvas**. Golem then knows assignments and due dates.
+- **Canvas emails:** if your Canvas emails arrive in a mailbox that is connected, Golem reads new, changed and graded assignments from them.
+- **Access token:** only if your school allows it (Canvas, Account, Settings, New access token). Many schools have switched this off.
+
+Golem only reads. It cannot hand in work, post or message a teacher.
+
+## Computer
+
+Open **Computer**, say what you want, and read the plan. Nothing is looked at or clicked before you press **Start**. A bar and a frame show when Golem is working. It stops when you press Stop, press Ctrl + Alt + S, or move the mouse yourself. Golem refuses terminals, password managers and Windows security windows. Pictures of the screen go to your chosen AI while a session runs, and are not saved.
+
+## Voice
+
+Hold Ctrl + Shift + Space, or press the microphone. The light is on whenever the microphone is. "Hey Golem" is experimental and off.
+
+## Automations
+
+Pick a ready-made one or build your own from blocks. **Test** runs it with sample data and changes nothing. A new automation stays off until you switch it on. Every run is kept with what came in and what came out.
+
+## Phone
+
+**Systems, Phone.** It is off until you switch it on.
+
+1. Switch on **Phone access** and choose **Your own relay**.
+2. Make a free [Cloudflare account](https://dash.cloudflare.com/sign-up). No card is needed.
+3. On [API Tokens](https://dash.cloudflare.com/profile/api-tokens) create a token from the template **Edit Cloudflare Workers**, and paste it into Golem. It is used once and not saved. You can delete it afterwards.
+4. Press **Connect a phone** and scan the picture. On an iPhone, first tap **Share, Add to Home Screen**, open Golem from there, and type the code.
+5. Check that both screens show the same number and press **Allow**. Tick what this phone may see.
+6. In the phone app open **Settings** and switch on alerts.
+
+It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on with Golem running. When it is not, the phone shows its last copy and sends your changes later. Lost the phone? Press **Disconnect** on the PC. It stops at once.
+
+"Home Wi-Fi only" needs no account. It works only at home, has no alerts, and Windows Firewall will probably block it on a PC without administrator rights.
+
+## Backups
+
+- Golem makes a locked backup every day and before big changes. These open only on this PC, in your Windows account.
+- **Systems, Backups, Export** makes a file with your own passphrase that opens anywhere. Do this now and then and keep it on a USB stick. If Windows is reinstalled, this file is the only way back. Nobody can recover a forgotten passphrase.
+- Backups never hold account sign-ins, API keys or phone keys. You add those again.
+
+## When something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| "Golem cannot unlock its data" | Your Windows account changed. Choose "Put it aside and start fresh", then restore an exported backup. Nothing is deleted. |
+| Google says "Access blocked: Golem has not completed the Google verification process" | Your Google project is in testing mode. Open its [Audience page](https://console.cloud.google.com/auth/audience), press **Add users** under **Test users** and add the address you sign in with. Then connect again. |
+| A Google account or plugin says "Sign in again" | Press it and sign in. If Google does this every week, press **Replace** under Google app details in Systems, Accounts and make new ones. |
+| The phone says it is not connected | Check that the PC is awake and Golem is open. |
+| You want Golem 2.2 back | See [CHANGELOG.md](CHANGELOG.md#going-back). |
+| You want Golem gone | Windows Settings, Apps, Golem, Uninstall. Your data stays in `%APPDATA%\golem-desktop`. Delete that folder to remove it too. |
+
+## When Golem speaks up
+
+Golem stays quiet unless something matters. Each piece of news gets a score from plain rules on your PC: how much it matters, how soon, whether it is new, and whether you can do something about it. The AI has no say in that.
+
+- **Morning briefing** at 6:00, or 5:55 when your calendar starts with shooting: the top thing, what needs you, today, and what changed. Press the thumb for useful, the bell for noise, the tick when it is settled.
+- **Check-ins** at 3:30, 6:00 and 8:00 PM on school days. One message at most, usually none.
+- **Quiet times**: 9 PM to 6 AM, school, and Faceoff Factory on Thursdays. Change them in **Systems**, **Quiet times and alerts**. Four messages a day is the limit.
+- **Conflicts**: things that overlap, too little time to get there, work due right after a late game, three things due on one day.
+- **Open loops**: tell Golem what you will do. If nothing happens it asks once: push it or drop it.
+- **Watches**: "tell me when my essay is graded". Golem tells you once and stops.
+
+**Automations**, **What it noticed** shows what is waiting and why Golem did or did not speak up.

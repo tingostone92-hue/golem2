@@ -1,0 +1,269 @@
+# Change log
+
+## 4.11.0
+
+New
+- Update Requests, a tab under Email: a request becomes a prompt for ChatGPT, which changes the code on a branch of a separate private copy (ChatGPT-Workspace). Golem watches that one branch every two minutes while a request is open, judges it with fixed rules, shows the test result, the changed lines and a summary, and asks for a fix twice before it asks the owner.
+- CodeBot, a built-in agent. It writes the prompts from the code at one exact commit, keeps a map of the code, and never writes app code. In a chat, "Write down an update request" does the first step; nothing is emailed from there until the owner presses Send.
+- Emails of the prompts through AgentMail, to one address, after one permission. Each prompt goes out once, also after a crash.
+- Approve starts the merge of one exact commit. Red points need a second yes.
+- "Update done" when the new version can be installed, a reminder after a day without code.
+- Supermemory: the code map and one note for each change, with their own switch.
+- GitHub: the job "Publish". It publishes one approved change, goes back to an older version, or publishes main as it is.
+
+Fixed
+- Phone: a tap could be lost while the PC was away, because the page was drawn again under the finger.
+
+Changed
+- A commit message can no longer publish anything. `[release]` has no meaning any more.
+- The tests on Windows and the installer moved into one shared job, so what is published goes through the same tests as every change.
+- For update requests the GitHub key also needs ChatGPT-Workspace, and "Actions" set to read and write. Updates alone work as before.
+- An own agent called CodeBot is now called "CodeBot (yours)".
+
+## 4.10.0
+
+New
+- Golem checks the pages it makes against what you asked for. The AI writes up to ten checks, Golem runs them in the hidden window, fixes what fails and shows the list under "What Golem checked". A fix that makes it worse is taken back. It also tries a phone width, and finds dates taken in UTC, alert boxes, fields without a label and rows of buttons with the same name.
+- Pages keep what you type into them, up to 200 KB each. "Clear what is saved in it" is under the three dots.
+- Seven lessons for agents that write code, such as CodeBot: sort by the entered date, today without UTC, honest tests, the plan and the code agree, only say what is there, labels for repeated buttons, and code goes into a creation. They are in the Classroom and can be changed or deleted.
+- A new habit, "Build small apps". The habits about testing, checking and saving were sharpened.
+- "Fix with Claude" is also under every creation card in a chat.
+- Usage: every key has its own card with where the requests came from (the chat, each agent, projects, Research, Classroom and more), use per model, and its limit. OpenRouter and Groq name the limit themselves, and so does Google when it says no. AgentMail and Supermemory are counted too.
+- Usage: Athena (Nana), read from the count it keeps on this PC.
+- Answers of projects and creations say which AI and which habit they were written with.
+
+Fixed
+- In a project, the answer of an agent did not show the card of what it made, the test, or a note about a limit.
+- A page that the AI typed into its answer instead of saving it was never tested. Now it becomes a creation and is tested like one.
+- For a request with the word "test" in it, the habit about testing went along instead of the one about building.
+- One empty answer from the strong model sent the next two minutes of work to a lighter one. It now gets a second try, and so does a project task that fails for a passing reason.
+- Names of creations that do not exist are taken out of answers.
+- Phone: a new note that was not sent to the PC yet did not open when you tapped it.
+
+## 4.9.0
+
+New
+- Creation boost: projects, and chats that make something, use the strongest free model there is and let it think longer. When its free limit is reached, Golem moves on to the next one, ends with its own AI, and says so. A model that is used up for the day is left alone until midnight Pacific time.
+- Pick the AI for all projects, and another one for a single project: Gemini, OpenRouter, Groq, Ollama, Claude, OpenAI, Grok or DeepSeek. The key can be pasted in the same window. A model on this PC never hands over to one on the internet.
+- A new page or picture is opened out of sight, one button and a few keys are pressed, and what is wrong is fixed, up to two times. The hidden window has no internet and is ended after 15 seconds. Can be switched off in Systems, AI provider.
+- "Fix with Claude" on every creation: copies the code with a ready message, takes Claude's whole answer back, and saves it as the next version. Golem writes up to five notes on what was wrong and gives the ones that fit to later projects and creations. "Notes" on the Creations page shows them and deletes them. Private creations leave no notes.
+- Golem's habits: 25 built-in skills for coding, testing, checking facts, research, writing and teamwork. The one that fits a request goes along with it, for Golem and every agent except Hermes. Each update brings the newest ones. They are under Plugins, Installed.
+- With Supermemory connected, a copy of each habit is kept there and helps to find the one that fits. It has its own switch.
+
+Changed
+- The uploaded Better Agents plugin is switched off once, because the habits include it.
+
+Fixed
+- Page headers ran off the side when a plugin had a long description.
+- The Copy buttons said "Copied" but put nothing on the clipboard.
+- A used up free limit at Gemini was sometimes called missing credit.
+
+## 4.8.0
+
+New
+- Pick who the Teacher in the Classroom is: Claude (the default), Gemini, Groq, OpenRouter, ChatGPT, Grok, DeepSeek, Ollama or the same AI as Golem. Each shows what it costs. A key is checked before it is saved. The agent that learns keeps using Golem's own AI, and the Teacher also writes and marks "Prove it".
+- Until Claude has a key, Golem's own AI teaches, and the Classroom says so. Every Teacher message shows which AI wrote it.
+- Grok, DeepSeek and Groq can also be Golem's own AI, and the Usage tab counts them.
+
+Changed
+- When an AI account has no credit left, Golem says that instead of calling it a limit.
+
+## 4.7.0
+
+New
+- Classroom, in Modules: a group chat of you, a Teacher and one of your agents. One topic runs a whole lesson: explain, one question, the agent's answer, a strict check, one more try, and a rule that starts with "When". Teacher and agent are separate AI requests without tools, at most 6 for each lesson.
+- An agent takes the lessons it understood along to its chats, project tasks and planning. They stay with that agent, can be changed, switched off and deleted, and keep earlier versions. When there are many, the ones that fit the question best are used, within a fixed size.
+- A lesson from a chat with text from outside waits for your yes. Nothing that looks like a password, key or code is saved.
+- "Prove it" asks the agent ten new questions without the lesson and with it, and shows both scores.
+- Lessons and Classroom chats are in backups. Lessons go to Supermemory under "Memory", marked with agent and topic, and are deleted there too.
+
+Changed
+- Removing an agent that has lessons asks whether to delete them or give them to another agent.
+
+## 4.6.0
+
+New
+- The Chats menu lists every chat in a part that scrolls by itself, with Golem Main, Orchestrator, Projects and Creations always below it.
+- Creations: documents, code, web pages and SVG pictures, made with make_creation and change_creation. They open next to the chat with preview, code, versions, copy, download, own changes and "Use this version". Up to 30 versions each, encrypted, part of backups.
+- Code of ten lines or more in an answer is kept as a creation too. Code from older chats is brought in once.
+- Pages and pictures run in a frame at golem://creation with its own rules: no network, no storage, no Golem, no pop-ups, no microphone. A frame can no longer open the browser either.
+- A page that gets stuck in an endless loop does not freeze Golem, and its process is ended when the page is closed.
+
+Changed
+- Projects moved from Modules to Chats and shows every project, with who works on it.
+- Creations from a private chat live only in memory and go with the chat.
+
+## 4.5.0
+
+New
+- Golem decides when to speak with fixed rules: a score, four messages a day, quiet times and good moments. Every decision and its reason is on the page Automations, What it noticed.
+- Quiet check-ins on school days, a conflict catcher for 14 days ahead, and a comparison of coach email with the calendar.
+- Watches that fire once and end, open loops with Push, Done and Drop, and a list of things already talked through.
+- Golem learns from Dismiss, from what you act on, and from the marks in a briefing.
+- Optional: the AI helps to sort new email. Off until you switch it on.
+
+Changed
+- The briefing has one fixed shape and comes at 6:00 (5:55 on days that start with shooting) unless you chose a time. It looks at the calendar and Canvas again first when the last look is over an hour old.
+- New mail, Canvas news and deadlines no longer pop up one by one. Bedtime nudges, reminders you set and sign-in problems still do.
+- Quiet hours start at 21:00 and end at 6:00 unless you changed them. The setting moved to Quiet times and alerts.
+
+## 4.4.0
+
+New
+- Every project has a conversation. New messages can hand out more work, also after it finished. Older projects get theirs when opened.
+- Looping an agent into a direct message, by asking, with a button or with @Name, turns it into a project. New built-in agent: Operator.
+- Hermes Agent as a member of the team, over its own API server. Its questions and its requests for permission show up in the chat.
+- To, Cc and details in every open email, recipients in the lists, Reply all with the right people for Gmail.
+
+Changed
+- A new chat shows only the turning ball with the assignment moons and the message box. Golem starts there unless you chose another page.
+- The inbox with all email and all messages from Golem moved from Chats to Email.
+- An open email is laid out like Gmail.
+
+## 4.3.0
+
+New
+- Liquid glass look for the whole window, with Clear, Frosted and Off in Systems, Look.
+
+Changed
+- The brightness of the sky inside a pane is limited, so small grey text keeps a contrast of at least 4.5 to 1.
+
+## 4.2.0
+
+New
+- Supermemory as Golem's memory: memories, knowledge and the owner's own chat words are kept there, changes and deletions follow, and chats use the facts it worked out. This PC keeps the full copy.
+- A page that shows what it learned, with Forget, and a way to bring everything back on a new PC.
+
+## 4.1.0
+
+New
+- AgentMail accounts, connected with an API key: inbox, search, conversations, spam, trash, labels, drafts and sending, next to the Gmail accounts.
+- Emails that go out later, for AgentMail inboxes.
+- A page to make, rename, switch off and delete AgentMail inboxes and to choose who can write to them.
+- Reply to all and forward. Attaching files and saving received files, for Gmail and AgentMail.
+
+Fixed
+- Emails that only have an HTML version opened without their text.
+- A library that reads web pages and HTML email was updated because of a security notice from 2026-12-22.
+
+## 4.0.0
+
+New
+- New layout: Chats, Systems, Modules and Email on the far left, a list next to them, and the starry sky behind it all. Colours and shapes follow Claude.
+- Inbox: email from all accounts and Golem's updates in one list. Golem opens on it.
+- Agent team: an orchestrator, a researcher, a writer, a planner, a study coach and a reviewer, plus agents of your own. Compose writes to one of them or starts a project.
+- Projects shows the tasks the team is working on, what each agent did, and the result.
+- Email as its own section: folders, search, star, archive, read and unread, drafts and sending, for all accounts or one.
+- Systems: the settings in four groups. Keys and sign-ins has every key and account on one page.
+- Usage: Gemini for Golem, Gemini for Crew, Tavily and Steel.
+
+Changed
+- School, Grades and Planner were rebuilt for the new window and use the same data.
+- Research, Computer and Recruiting are reached with the search bar.
+
+Fixed
+- A change could be lost if Golem was killed while Windows held a data file, for example during a virus scan. Golem now tries again at once and also finishes an interrupted save when it opens.
+
+Removed
+- The Command Center and every screen from Golem 2. Their data stays encrypted on the PC and in backups.
+- The gold accent colour. Golem is clay now; the other four colours stay.
+
+## 3.4.0
+
+Changed
+- Plugins are now packages in Claude's own format: skills, commands and connections in one file. The page has Installed and Discover, as in Claude. Everything that was connected before moves over by itself.
+
+New
+- Upload a plugin made for Claude (`.zip`, `.plugin`), a skill (`.skill`) or a single `SKILL.md`. Golem shows what is inside, and what will not work, before it installs anything.
+- Create a plugin: write it yourself or let Golem write a first version. Save it as a file that follows Claude's format. A chat can make one too, after a yes.
+- Plugin libraries on GitHub, with Anthropic's two public ones ready to open. One button installs and one updates.
+- Type / in a chat for the skills and commands of your plugins. Golem also opens a fitting skill by itself.
+- Google Calendar can also go through a Zapier account, with sign-ins only.
+
+Not included on purpose
+- Parts of a plugin that run programs on the PC: hooks, local servers, scripts. Golem names them when it shows the plugin.
+
+## 3.3.2
+
+Fixed
+- Google sign-in stopped with "Golem could not see which account this is" when the Calendar or Gmail API was still off in the owner's project. Golem now learns the account from the sign-in itself, then names each switch that is off, links to it and checks again.
+
+## 3.3.1
+
+New
+- The Google setup and sign-in windows explain Google's "Access blocked" page: add your address as a test user of your own project.
+
+## 3.3.0
+
+New
+- Google calendars without a sign-in, read only: an API key for public calendars, and the secret iCal link for private ones. Both are stored in the vault. Repeating events, moved and cancelled days and time zones are worked out on this PC.
+
+Changed
+- When one calendar cannot be read, Golem keeps the events it already had from it instead of dropping them.
+
+## 3.2.0
+
+New
+- One search bar at the top (Ctrl+K) for settings, tools, plugins, tabs, chats and pages of Windows' own Settings. A setting opens at the right line. The Search tab and a box inside Settings use the same search. A test compares the list with the settings pages, so nothing goes missing from it.
+
+## 3.1.0
+
+New
+- Plugins: Golem connects to other services through MCP, the open standard Claude's connectors use. Over 30 services in the store, a search in the public MCP list, and any remote address of your own. You sign in on the service's own page. Each tool can be allowed, ask every time, or off; tools that change something can never be set to "allowed".
+- Google Drive, Docs, Sheets, Slides and Tasks, through Google's own MCP servers.
+- Setting up Google takes one page: it makes the project, switches on what is needed and makes the app details. Each account keeps the details it signed in with, so a second account does not break the first.
+
+Changed
+- When an AI provider refuses a message because of a plugin's tools, Golem answers without them and says so.
+
+## 3.0.2
+
+New
+- Golem updates itself. It downloads a new version in the background, checks it, and shows "Update ready, restart". Nothing is installed before you press Restart, and a backup is made first. Add the update key once in Settings, Updates.
+
+Fixed
+- With the side menu hidden, the button that opens it again did nothing: it sat on the part of the window that Windows uses for dragging. A test now checks every button for this, and asks Windows itself.
+- When Golem was killed within seconds of its very first start, it could not unlock its data afterwards. It now starts fresh by itself. Older data is never touched by this.
+
+## 3.0.1
+
+Fixed
+- Chat with Google Gemini failed with "error 400 ... cannot be empty". Two Recruiting actions offered an empty choice, and Gemini then refuses the whole message. A test now checks every action against Gemini's rules.
+
+## 3.0.0
+
+New
+- Window laid out like the Claude desktop app, with your Golem 2 tabs in the sidebar. Light and dark, five accent colours.
+- Chat that can use tools, with permission levels, approvals, undo and an activity log.
+- Command Center, Knowledge, Research with checked quotes, Computer control, Voice, Automations, Inbox, Recruiting Center, background checks, phone app.
+- Gmail, Google Calendar and Canvas through their official ways.
+- Everything on disk is encrypted. Keys and sign-ins are in a separate vault locked by Windows.
+
+Changed
+- Electron 45 instead of 40, which no longer gets security updates.
+- The lock PIN is yours. The one built into 2.2 is gone.
+- A new install starts empty, without sample items.
+
+Removed
+- Penthouse.
+- Golem Actions (free PowerShell scripts) and the old Computer mode, which did not work in 2.2.
+
+### Moving from 2.2
+
+Happens by itself at the first start: copy, locked backup, read back, compare. If anything does not match, 2.2's data is left alone and Golem says so. The API key leaves plain storage at once. Other old copies go only after your yes in Settings, Privacy and lock.
+
+### Data format
+
+Each collection is one encrypted file with a format number. A newer Golem upgrades it step by step when it opens. An older Golem refuses a newer file instead of damaging it. The previous copy of each file is kept next to it.
+
+## Going back
+
+**To an earlier state of your data:** Settings, Backups, pick a backup, Restore. Golem makes a backup of the current state first.
+
+**To Golem 2.2:**
+1. In 3.0, leave "Old unencrypted copies" alone. If you already removed them, 2.2 starts empty.
+2. Uninstall Golem 3. Your data folder stays.
+3. Start Golem 2.2 again (release `Golemtag`). It finds its own old data. Type your Gemini key again.
+4. What you added in 3.0 stays in the locked files and is there again when you reinstall 3.0.
+
+**A damaged file:** Golem sets it aside, uses the previous copy, and says so in Settings, About.

@@ -1,0 +1,22 @@
+---
+name: build-good-screens
+description: "Use when making or changing what people see and click in an app or site. Clear, quick, works on every size and by keyboard."
+words: "ui, interface, screen, button, layout, design, menu, look, style, theme, css, page, window, mobile"
+since: "4.9"
+area: code
+---
+
+# Build good screens
+
+1. **One main thing per screen.** The most useful action is the easiest to see.
+2. **Copy the app that is there.** Same spacing, colours, buttons and words. Look at a similar page and use its parts before you make new ones.
+3. **Draw every state:** nothing yet, loading, some, very many, error, done, switched off.
+4. **Answer at once.** Every click shows something within a tenth of a second. Long work shows progress and can be stopped. A button that is working cannot be pressed twice.
+5. **Plain words.** A button says what it does: "Delete 3 notes", not "OK". An error says what happened and what to do next.
+6. **For everyone:** keyboard in a sensible order, visible focus, labels for screen readers, enough contrast, not colour alone.
+7. **All sizes:** 360 px, a small laptop, a big screen, text at 150 percent, long names.
+8. **Nothing jumps.** Keep the scroll place, the typed text and the focus when the page redraws.
+
+**Look at it.** Take a screenshot or open it, and check: is it lined up, is anything cut off, what does the eye see first? Code that looks right can look wrong.
+
+When the owner says "make it nicer", change spacing, size order and contrast first. More decoration is the last step.

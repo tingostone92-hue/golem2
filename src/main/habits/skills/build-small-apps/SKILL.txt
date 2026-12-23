@@ -1,0 +1,28 @@
+---
+name: build-small-apps
+description: "Use when building a small web app, tracker, form, calculator or tool in one HTML file. Every wish met, dates right, claims true."
+words: "web app, single-file, index.html, one file, html file, localstorage, tracker, form, calculator, planner app, no libraries, page with, app called"
+since: "4.10"
+area: code
+---
+
+# Build small apps
+
+**Before the code.** Turn the request into a numbered list of wishes, in its own words. For each one, decide what the person sees when it works, and one case that could break it.
+
+**While writing**
+- **Order.** "Newest first" goes by the date the person entered. Sort a copy each time you draw: by date, then by when it was added. Putting the new one on top is wrong as soon as somebody adds an older day.
+- **Today and this week.** Take the parts with getFullYear, getMonth() + 1 and getDate. toISOString is UTC: in Seattle it is tomorrow from the late afternoon on, and on Sunday evening the week jumps. A week from Monday starts (getDay() + 6) % 7 days back.
+- **Dates from a field** are text such as 2026-03-01. Compare them as text, or build new Date(year, month - 1, day). new Date(text) is UTC.
+- **Checks on input.** Show the message next to the field, put the focus on the first wrong one, and clear it when it is right. parseInt takes "12abc" and 1.5: use Number and Number.isInteger. A maxlength hides the "too long" message, so leave it out when that message was asked for.
+- **Saving.** Read with try and catch, and check that it is the list you expect. When saving fails, say so on the page.
+- **Text from people** goes in with textContent.
+- **Repeated buttons** say what they belong to: aria-label "Delete Lacrosse, March 3, 60 minutes". After deleting, put the focus somewhere sensible.
+- **Narrow windows:** 375 px without scrolling sideways, buttons at least 44 px high.
+
+**Before you hand it over**
+1. Go through the numbered list and find the line that does each wish. No line means it is not done.
+2. Compare your plan with the code. Same order, same limits, same words?
+3. Take out every claim about the page that you cannot point to, such as "the counter turns red".
+
+**What you say about tests.** You cannot run code. Golem opens the page, runs checks and shows the results. Write your own cases as "To check: do this, expect that". Never say you tested them, and never write "nothing is missing" unless step 1 was done for every wish.

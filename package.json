@@ -1,0 +1,91 @@
+{
+  "name": "golem-desktop",
+  "productName": "Golem",
+  "version": "4.11.0",
+  "description": "Golem, a personal command center for Windows",
+  "private": true,
+  "golemUpdates": "https://api.github.com/repos/geegolem1-droid/golem2",
+  "golemWorkshop": "https://api.github.com/repos/geegolem1-droid/ChatGPT-Workspace",
+  "main": "src/main/main.cjs",
+  "author": "Golem",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-reporter=spec tests/unit/*.test.cjs",
+    "test:e2e": "node tests/e2e/run.cjs",
+    "dist": "npm run helper && electron-builder --win nsis --publish never",
+    "dist:old": "electron-builder --win nsis --publish never -c.directories.output=dist-old -c.extraMetadata.version=3.0.0 -c.extraMetadata.golemUpdates=http://127.0.0.1:47831",
+    "helper": "dotnet build helper/GolemControl.csproj -c Release -o helper/bin",
+    "test:windows": "node --test --test-reporter=spec tests/windows/helper.test.cjs",
+    "test:installed": "node tests/windows/installed.cjs",
+    "test:live": "node tests/live/web.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.63.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@mozilla/readability": "^0.6.0",
+    "fflate": "^0.8.4",
+    "ical.js": "^2.2.1",
+    "linkedom": "^0.18.15",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode-generator": "^2.0.4",
+    "selfsigned": "^5.5.0"
+  },
+  "build": {
+    "appId": "com.golem.commandcenter",
+    "productName": "Golem",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "package.json",
+      "!**/*.{md,map,ts}"
+    ],
+    "icon": "src/renderer/assets/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Golem-Setup-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "helper/bin/GolemControl.exe",
+        "to": "helper/GolemControl.exe"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    }
+  },
+  "overrides": {
+    "htmlparser2": {
+      "domutils": "^4.1.2"
+    }
+  }
+}

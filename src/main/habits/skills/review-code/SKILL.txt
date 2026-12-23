@@ -1,0 +1,28 @@
+---
+name: review-code
+description: "Use to check a finished change, your own or another agent's, before it is accepted. Look for real problems, not taste."
+words: "review, pull request, diff, check code, approve, feedback on code, quality"
+since: "4.9"
+area: code
+---
+
+# Review code
+
+Read it as someone who has to repair it at night.
+
+**In this order**
+1. **Does it do what was asked?** All of it, and nothing extra.
+2. **What breaks?** For each changed function, think of who calls it and what happens with empty, wrong, late or double input.
+3. **Data:** can anything be lost, overwritten or half saved? Does old data still open?
+4. **Safety:** outside text, keys, paths, rights (skill: keep-code-safe).
+5. **Errors:** does the user find out, and can they go on?
+6. **Tests:** would they fail if the change were wrong?
+7. **Reading:** names, dead code, doubled code, comments that are no longer true.
+
+**How to say it**
+- For each point: where, what goes wrong, with which example, and how to fix it.
+- Sort by harm: must fix, should fix, idea. Leave out pure taste.
+- Check every point before you send it. If you cannot name a case where it goes wrong, call it a question.
+- Finding nothing is a fine result. Say what you looked at.
+
+When you review your own change, take a break from "how I made it": read only the difference between old and new, line by line, and be able to explain every line.

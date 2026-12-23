@@ -1,0 +1,18 @@
+---
+name: write-clearly
+description: "Use when writing or improving an email, message, note, summary or any text the owner will read or send."
+words: "write, email, message, letter, note, summary, summarize, rewrite, draft, essay"
+since: "4.9"
+---
+
+# Write clearly
+
+- **Main point first.** The reader should get it from the first sentence.
+- **One reader.** Think of who reads it and what they already know.
+- **Plain words, short sentences.** Say what happens and who does it.
+- **Be exact.** "Tuesday at 4:00 PM" beats "soon". Leave [blank] for a fact you do not have. Never make one up.
+- **Sound like the owner,** not like a robot. Look at how they write if there is an example. No empty openers, no piled-up praise, no big closing line.
+- **Ask clearly.** An email that wants something has one clear request and a date.
+- **Then cut** about a fifth.
+
+For a coach or teacher: polite, short, who the owner is, the point, thanks. For schoolwork: give feedback, questions and outlines, not the finished text.

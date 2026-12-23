@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+dist-old/
+*.log
+.env
+*.pem
+*.p12
+golem-local.js
+test-results/
+helper/bin/
+helper/obj/

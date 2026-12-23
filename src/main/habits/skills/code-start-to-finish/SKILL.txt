@@ -1,0 +1,33 @@
+---
+name: code-start-to-finish
+description: "Use for any coding job bigger than one line. The whole route: understand, read, plan, change, test, review, report."
+words: "code, coding, program, script, feature, implement, function, develop, software, build"
+since: "4.9"
+area: code
+rank: general
+---
+
+# Code, start to finish
+
+Good code comes from the order of the work, not from typing fast. Follow the steps, and make each one small when the job is small.
+
+1. **Understand.** Say in one sentence what will be different for the user when it is done. Note what must not change.
+2. **Read** the code that is there (skill: read-code-first). Never write against a file you have not seen.
+3. **Plan** the smallest change that does the job (skill: plan-a-change).
+4. **Change** one thing at a time (skill: change-in-small-steps) and write it solidly (skill: write-solid-code).
+5. **Test** after every step that could break something (skill: test-code). When it fails, find the cause (skill: fix-bugs).
+6. **Review** your own change as a stranger would (skill: review-code).
+7. **Report** honestly what was done, what was tested and what is open (skill: finish-and-report).
+
+## Which steps can be short
+- A one-line fix: read the function and who calls it, change it, test it, report.
+- A new small program: no old code to read, but still decide what "done" means and test it.
+- Anything with saved data, sign-ins, money or other people: never skip a step.
+
+## When you cannot run code
+You can write code but not run it. Only a web page or picture saved with make_creation gets tested: Golem opens it, runs checks and shows the results. For all other code, walk through it by hand with a real example, a wrong input and an empty one. Say "I have not run this" and give the owner the exact way to try it.
+
+## Signs that you are off the route
+- You are changing a file for the third time and do not know why it fails: stop, go back to reading.
+- The change keeps growing: finish the first part, then ask or start a second change.
+- You are guessing the name of a function, option or file: look it up.
