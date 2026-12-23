@@ -63,6 +63,11 @@ jobs:
         if: ${{ matrix.part == 1 }}
         timeout-minutes: 4
         run: npm run test:windows
+      # A service of Windows itself sometimes took a whole processor for a minute, and then clicks in the app tests timed out.
+      - name: Keep Windows from updating and indexing during the app tests
+        shell: pwsh
+        run: |
+          foreach ($s in 'wuauserv', 'UsoSvc', 'DoSvc', 'BITS', 'WSearch', 'SysMain', 'DiagTrack') { Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue; Stop-Service $s -Force -NoWait -ErrorAction SilentlyContinue }
       - name: Whole app on real Windows
         timeout-minutes: 10
         run: npm run test:e2e
@@ -70,7 +75,9 @@ jobs:
       - name: What is still running
         if: ${{ always() }}
         shell: pwsh
-        run: Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 Name, Id, CPU, WorkingSet64
+        run: |
+          $of = @{}; Get-CimInstance Win32_Service -Filter 'ProcessId > 0' | ForEach-Object { $of[[int]$_.ProcessId] += $_.Name + ' ' }
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 Name, Id, CPU, WorkingSet64, @{ n = 'Services'; e = { $of[$_.Id] } } | Format-Table -AutoSize | Out-String -Width 200
       - name: Live public services (for information, does not fail the check)
         if: ${{ matrix.part == 1 }}
         continue-on-error: true
