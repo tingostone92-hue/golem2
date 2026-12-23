@@ -58,10 +58,11 @@ const undraggable = page => page.evaluate(() => {
   if (!areas.some(a => a[0])) return ['no drag area found'];
   return [...document.querySelectorAll('button, input, select, textarea, a, summary')].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (!r.width || !e.contains(document.elementFromPoint(x, y))) return false; let drag = false; for (const [d, a] of areas) if (inside(a, x, y)) drag = d; return drag; }).map(e => e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40) || e.tagName);
 });
-// What Windows itself says is at the middle of an element: 1 is the page, 2 is the title bar.
-async function windowsSees(g, selector) {
-  const box = await g.page.locator(selector).boundingBox(), at = await g.app.evaluate(({ BrowserWindow, screen }, b) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL() === 'golem://app/shell/index.html'), c = w.getContentBounds(), p = screen.dipToScreenPoint({ x: Math.round(c.x + b.x + b.width / 2), y: Math.round(c.y + b.y + b.height / 2) }); return { ...p, hwnd: w.getNativeWindowHandle().readBigUInt64LE().toString() }; }, box);
-  const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); [W]::SendMessageW([IntPtr]${at.hwnd}, 0x84, [IntPtr]::Zero, [IntPtr]${((at.y & 0xffff) * 65536) + (at.x & 0xffff)}).ToInt64()`;
-  return Number(await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 30000 }, (e, out) => e ? no(e) : ok(out.trim()))));
+// What Windows itself says is at the middle of each element: 1 is the page, 2 is the title bar. One PowerShell answers for all of them, because starting it can take half a minute on a busy test machine.
+async function windowsSees(g, selectors) {
+  const points = []; for (const sel of selectors) { const box = await g.page.locator(sel).boundingBox(); points.push(await g.app.evaluate(({ BrowserWindow, screen }, b) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL() === 'golem://app/shell/index.html'), c = w.getContentBounds(), p = screen.dipToScreenPoint({ x: Math.round(c.x + b.x + b.width / 2), y: Math.round(c.y + b.y + b.height / 2) }); return { ...p, hwnd: w.getNativeWindowHandle().readBigUInt64LE().toString() }; }, box)); }
+  const asks = points.map(at => `[W]::SendMessageW([IntPtr]${at.hwnd}, 0x84, [IntPtr]::Zero, [IntPtr]${((at.y & 0xffff) * 65536) + (at.x & 0xffff)}).ToInt64()`).join('; ');
+  const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); ${asks}`;
+  return (await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 60000 }, (e, out) => e ? no(e) : ok(out.trim())))).split(/\s+/).map(Number);
 }
 module.exports = { step, open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };

@@ -4,7 +4,7 @@ module.exports = {
   async 'side menu: hide it and open it again, and no button sits where Windows drags the window'() {
     const g = await H.launch(), { page } = g; await H.ready(g); const width = () => page.evaluate(() => { const e = document.querySelector('#sidebar'); return getComputedStyle(e).visibility === 'hidden' ? 0 : e.getBoundingClientRect().width; }), ok = async where => assert.deepEqual(await H.undraggable(page), [], where), button = '[aria-label^="Hide or show the menu"]';
     await ok('at the start'); assert.ok(await width() > 200); await page.click(button); assert.equal(await width(), 0); await ok('menu hidden');
-    if (process.platform === 'win32') { assert.equal(await H.windowsSees(g, button), 1, 'Windows gives the click to the button'); assert.equal(await H.windowsSees(g, '.searchbar'), 1, 'and to the search bar'); assert.equal(await H.windowsSees(g, '#top > .grow >> nth=0'), 2, 'the empty part still drags the window'); }
+    if (process.platform === 'win32') { assert.deepEqual(await H.windowsSees(g, [button, '.searchbar', '#top > .grow >> nth=0']), [1, 1, 2], 'Windows gives clicks to the button and the search bar, and the empty part still drags the window'); }
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-hidden.png' });
     for (const view of ['inbox', 'computer', 'settings', 'email', 'usage', 'chat']) { await H.open(g, view); await page.waitForTimeout(150); await ok('menu hidden, ' + view); }
     await page.click(button); assert.ok(await width() > 200); await page.keyboard.press('Control+b'); assert.equal(await width(), 0); await page.keyboard.press('Control+b'); assert.ok(await width() > 200);
