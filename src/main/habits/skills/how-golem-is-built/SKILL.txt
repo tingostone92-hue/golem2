@@ -10,14 +10,14 @@ area: code
 
 Golem is a Windows app made with Electron and plain JavaScript, without a framework. The code is in a private GitHub repository.
 
-**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. Golem tests pages itself after your answer. You cannot change, build or publish Golem yourself. Say this openly when the owner asks for it.
+**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. Golem tests pages itself after your answer. For looks and texts of Golem, `write_update_prompt` makes a prompt on the Workshop page. The owner copies it into ChatGPT, which changes the code on a branch; rules and tests check it, and the owner publishes it. Bigger changes are planned by hand. You cannot change or publish Golem yourself. Say this openly.
 
 ## The map
 - `src/main`: everything with rights. It holds the data and all logic.
   - `core`: encrypted store, vault for keys, permissions, actions, activity log, backups
   - `ai`: providers and the chat loop. `agents`: the team and its projects. `classroom`: lessons
   - `knowledge`: memory, library, Supermemory. `plugins`: skills and connections. `habits`: these habits
-  - `creations`, `school`, `integrations`, `automation`, `proactive`, `phone`, `updates` and more
+  - `creations`, `school`, `integrations`, `automation`, `proactive`, `phone`, `updates`, `workshop` and more
 - `src/renderer/shell`: the window. It has no internet and no file access. It asks the main part through named channels.
 - `src/phone`: the phone app. `helper`: the small C# program for using the computer.
 - `tests/unit`, `tests/e2e` (the whole app), `tests/windows`. `docs`: notes, change log, status.

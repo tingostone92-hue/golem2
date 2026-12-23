@@ -1,5 +1,19 @@
 # Change log
 
+## 4.11.0
+
+New
+- Workshop: a wish becomes a prompt for ChatGPT, which changes the code on a branch of a separate private copy (golem-workshop). Golem reads the branch, judges it with fixed rules, shows the test result, the changed lines and a summary, and writes the next prompt when something is wrong.
+- An agent of the owner with a name like CodeBot writes the prompts, with its own instructions. In a chat the action "Write a prompt for a change to Golem" does the same.
+- "Update done" after Golem starts in a newer version.
+- Supermemory: a code map and one note for each Workshop change, with their own switch.
+- GitHub: the job "Publish", started by hand. It publishes one approved change, goes back to an older version, or publishes main as it is.
+
+Changed
+- A commit message can no longer publish anything. `[release]` has no meaning any more.
+- The tests on Windows and the installer moved into one shared job, so what is published goes through the same tests as every change.
+- The update key also needs to read "Actions" and golem-workshop for the Workshop. Updates alone work as before.
+
 ## 4.10.0
 
 New

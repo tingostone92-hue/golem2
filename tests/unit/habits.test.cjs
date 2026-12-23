@@ -45,4 +45,4 @@ test('Supermemory keeps every habit, finds the right one, and never mixes them u
   // A new PC has its own habits already: nothing to bring back, nothing doubled.
   const two = build({ S }); await two.call('supermemory:key', { key: S.key }); await two.core.supermemory.sync({ force: true }); assert.equal((await two.call('supermemory:get')).extra, 1, 'only the memory'); assert.equal((await two.call('supermemory:bring-back')).count, 1); assert.equal(two.core.library.list().length, 0); assert.equal(texts(S).length, n);
 });
-test('settings saved before there were habits keep working', () => { const { core } = build(); core.store.set('supermemory', { on: true, send: { memory: true, library: false, chats: false } }); assert.deepEqual(core.supermemory.state().send, { memory: true, library: false, chats: false, habits: true }); });
+test('settings saved before there were habits keep working', () => { const { core } = build(); core.store.set('supermemory', { on: true, send: { memory: true, library: false, chats: false } }); assert.deepEqual(core.supermemory.state().send, { memory: true, library: false, chats: false, habits: true, build: true }); });

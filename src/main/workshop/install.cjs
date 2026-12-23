@@ -1,0 +1,14 @@
+'use strict';
+const { s, id } = require('../core/schema.cjs'), { Workshop } = require('./workshop.cjs'), about = require('../../../package.json');
+const BUTTON = 'https://github.com/geegolem1-droid/golem2/actions/workflows/publish.yml';
+function install({ core, on, ui, app }) {
+  const pretend = !app?.isPackaged && process.env.GOLEM_TEST_WORKSHOP || '', shop = core.workshop = core.supermemory.workshop = new Workshop({ ...core, version: about.version, home: pretend ? pretend + '/golem2' : about.golemUpdates, copy: pretend ? pretend + '/golem-workshop' : about.golemWorkshop, team: () => core.team.own(), now: () => +core.now() }), byId = s.obj({ id: id() }); // pretend: automated tests only
+  let timer = null; shop.listeners.add(() => { clearTimeout(timer); timer = setTimeout(() => { if (!core.sentry.locked) ui.send('workshop', shop.view()); }, 60); });
+  // CodeBot, or Golem itself, can write such a prompt in a chat. It ends on the Workshop page; nothing is changed by it.
+  core.actions.add({ id: 'write_update_prompt', title: 'Write a prompt for a change to Golem', about: 'Only when the owner asks to change how Golem itself looks or what it says. Writes a ready prompt that the owner copies into ChatGPT, which changes the code on a separate branch. It works for looks and texts, not for new features. You do not change anything yourself.', scope: 'golem', level: 1, use: ['chat'], input: s.obj({ wish: s.str({ min: 5, max: 2000, description: 'What should look or read differently, in full, in the owner\'s words' }) }), summary: i => i.wish,
+    run: (i, ctx) => { if (ctx.tainted) throw new Error('This chat read something from outside, so a change to Golem has to be asked for on the Workshop page.'); const j = shop.start(i.wish, { by: 'chat' }); return { note: 'The prompt is being written', id: j.id, tell: 'Say that the prompt will be ready in a minute on the Workshop page (Modules, Workshop), with a Copy button. Do not say that anything was changed.' }; } });
+  on('workshop:get', s.none(), () => shop.view()); on('workshop:setup', s.none(), () => shop.setup()); on('workshop:start', s.obj({ wish: s.str({ min: 5, max: 2000 }) }), v => shop.start(v.wish)); on('workshop:again', byId, v => { const j = shop.get(v.id); if (!['error', 'impossible', 'waiting'].includes(j.status)) throw new Error('This prompt is in use already.'); shop.write(v.id); return shop.get(v.id); });
+  on('workshop:look', byId, v => shop.look(v.id)); on('workshop:follow', byId, v => shop.follow(v.id)); on('workshop:drop', byId, v => shop.drop(v.id)); on('workshop:approve', byId, async v => ({ ...await shop.approve(v.id), button: BUTTON })); on('workshop:versions', s.none(), async () => ({ versions: await shop.versions(), button: BUTTON }));
+  shop.started({ had: !!core.store.get('updates')?.checked }); core.addJob('workshop', 5, () => shop.watch());
+}
+module.exports = { install };

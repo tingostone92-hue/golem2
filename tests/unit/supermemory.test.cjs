@@ -1,9 +1,9 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), { protector, tmp, diskHas } = require('./helpers.cjs'), { createCore } = require('../../src/main/core/core.cjs'), { fakeSupermemory } = require('../fake-supermemory.cjs');
-async function build(S) {
+async function build(S, { build = false } = {}) {
   S ||= await fakeSupermemory(); process.env.GOLEM_TEST_SUPERMEMORY = S.url; const dir = tmp(), core = createCore({ dir, protector: protector() }), map = new Map(); core.ui = { send() {}, openLink() {}, save: () => true };
   require('../../src/main/features.cjs').install({ core, ipc: { on: (c, sch, fn) => map.set(c, i => fn(sch.check(i))) }, ui: core.ui, app: null, getWindow: () => null }); const cloud = core.supermemory; cloud.wait = async () => {};
-  core.packs.turn(core.habits.row().id, false);
+  core.packs.turn(core.habits.row().id, false); if (!build) cloud.change({ send: { ...cloud.state().send, build: false } }); // counted in tests of their own
   const call = async (c, i) => map.get(c)(i), connect = async send => { await call('supermemory:key', { key: S.key, ...(send ? { send } : {}) }); await cloud.sync({ force: true }); };
   const chat = (text, { old = true, isPrivate = false, project = '', reply = 'An answer that quotes an email' } = {}) => { const c = core.chats.create({ title: 't', isPrivate, project }); c.messages.push({ id: 'g1', role: 'user', text, t: new Date().toISOString() }, { id: 'g2', role: 'assistant', text: reply, t: new Date().toISOString() }); if (old) c.updated = new Date(Date.now() - 36e5).toISOString(); core.chats.put(c); return c; };
   return { S, core, dir, call, connect, cloud, chat };
@@ -39,4 +39,9 @@ test('Supermemory: check what it learned, forget, bring back on a new PC, leave 
   const one = await build(); const { S } = one; one.core.memory.add('Main sport: lacrosse'); one.core.memory.add('Keep answers short', { kind: 'system' }); one.core.library.add({ title: 'Plan', text: 'Wall ball' }); one.chat('I like baking'); await one.connect(); const l = await one.call('supermemory:learned'), m = l.items.find(x => /baking/.test(x.text)); await one.call('supermemory:forget', { id: m.id }); assert.ok(!(await one.call('supermemory:learned')).items.some(x => x.id === m.id));
   const two = await build(S); await two.connect(); assert.equal(S.docs.size, 4, 'an empty new PC deletes nothing'); assert.equal((await two.call('supermemory:get')).extra, 4); assert.equal((await two.call('supermemory:bring-back')).count, 3); await two.cloud.sync({ force: true }); assert.deepEqual(two.core.memory.list().map(x => [x.kind, x.text]).sort(), [['personal', 'Main sport: lacrosse'], ['system', 'Keep answers short']]); assert.equal(two.core.library.get(two.core.library.list()[0].id).text, 'Wall ball'); assert.equal(S.texts().filter(t => t === 'Main sport: lacrosse').length, 1);
   await two.call('supermemory:key', { key: '' }); assert.ok(S.docs.size > 0); await two.connect(); assert.equal(S.texts().filter(t => t === 'Main sport: lacrosse').length, 1, 'connecting again does not double'); await two.call('supermemory:wipe', { sure: true }); assert.equal(S.docs.size, 0); assert.equal(two.core.memory.list().length, 2); assert.equal((await two.call('supermemory:get')).on, false); S.close();
+});
+test('Supermemory: the code map and what the Workshop changed, with a switch, for looking up only', async () => {
+  const { S, core, cloud, connect, call } = await build(undefined, { build: true }); core.store.set('workshop', { ...core.workshop.data(), done: [{ version: '4.11.1', wish: 'Bigger cards', title: 'Bigger cards', files: ['src/renderer/shell/shell.css'], at: new Date().toISOString() }] }); await connect(); assert.equal((await call('supermemory:get')).count.build, 2);
+  const docs = [...S.docs.values()]; assert.ok(docs.every(d => d.metadata.golem === 'build')); assert.ok(docs.some(d => /src\/main\/updates\/updates\.cjs: Keeps Golem up to date/.test(d.content))); assert.ok(docs.some(d => /Bigger cards/.test(d.content)));
+  await cloud.sync({ force: true }); assert.equal(S.docs.size, 2); await call('supermemory:settings', { build: false }); await cloud.sync({ force: true }); assert.equal(S.docs.size, 0); S.close();
 });

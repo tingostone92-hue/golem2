@@ -1,10 +1,11 @@
 {
   "name": "golem-desktop",
   "productName": "Golem",
-  "version": "4.10.0",
+  "version": "4.11.0",
   "description": "Golem, a personal command center for Windows",
   "private": true,
   "golemUpdates": "https://api.github.com/repos/geegolem1-droid/golem2",
+  "golemWorkshop": "https://api.github.com/repos/geegolem1-droid/golem-workshop",
   "main": "src/main/main.cjs",
   "author": "Golem",
   "license": "UNLICENSED",

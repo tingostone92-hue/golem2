@@ -21,8 +21,9 @@ import { installBackground } from './background.js';
 import { installMind } from './mind.js';
 import { installCreations } from './creations.js';
 import { installClassroom } from './classroom.js';
+import { installWorkshop } from './workshop.js';
 export function installFeatures(addView) {
   installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
-  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom]) install(addView);
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installWorkshop]) install(addView);
   loadAccounts();
 }

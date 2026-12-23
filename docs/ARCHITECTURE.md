@@ -100,8 +100,10 @@ sequenceDiagram
 
 **Relay: in the owner's own account.** Nobody has to pay for or trust a shared server, and nothing on the PC has to be opened to the internet.
 
+**Changes by ChatGPT: a second repository and a button.** The free plan of GitHub cannot protect a branch in a private repository, and ChatGPT's commits carry the owner's name. So ChatGPT works in a copy, golem-workshop. `src/main/workshop/rules.cjs` decides what a change may touch, both in the app and in the jobs. `publish.yml` in golem2 is started by hand with the approval code, which is the full commit id: it fetches that commit, runs the rules, makes one release commit with `tools/workshop.cjs`, sends it as a file to `build.yml` for all tests and the installer, and only then a last job that runs no new code stores the commit on main and publishes. Afterwards main is copied to the workshop. Going back is the same way with the code of an older version under a higher number. The rules and jobs themselves never go back.
+
 ## Build
 
-`npm ci`, `npm run helper`, `npm run dist` on Windows with Node 24 and .NET. Versions are pinned in `package-lock.json`. GitHub Actions runs all tests on Windows for every push. A commit message with `[installer]` also builds the installer and tests it: install, take over 2.2 data, kill, install again, remove. `[release]` publishes it with its SHA-256.
+`npm ci`, `npm run helper`, `npm run dist` on Windows with Node 24 and .NET. Versions are pinned in `package-lock.json`. GitHub Actions runs all tests on Windows for every push. A commit message with `[installer]` also builds the installer and tests it: install, take over 2.2 data, kill, install again, remove. `[publish-test]` tries the whole way of a publish with a pretend change, except the last step. Nothing in a commit message can publish: that is only the Publish job.
 
 `safeStorage` calls without `Async` are deprecated and go away in Electron 46. Change them in `src/main/main.cjs` before that upgrade.

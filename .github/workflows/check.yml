@@ -4,10 +4,32 @@ on:
     branches: ['**']
 permissions:
   contents: read
+# ChatGPT often saves in several steps. Only its newest save is tested, so it does not use up the free minutes.
+concurrency:
+  group: check-${{ github.ref }}-${{ startsWith(github.ref_name, 'chatgpt/') && 'chatgpt' || github.run_id }}
+  cancel-in-progress: true
 jobs:
+  # Changes by ChatGPT first go through the rules and the quick tests. The slow Windows tests only start when those pass.
+  rules:
+    if: ${{ startsWith(github.ref_name, 'chatgpt/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Rules
+        run: |
+          git worktree add -q --detach ../rules origin/main
+          node ../rules/tools/workshop.cjs check "$(git merge-base origin/main HEAD)" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - name: Unit tests
+        run: npm test
   # Do the services in the plugin store still work the way Golem expects? For information: they can change any day.
   # Put [plugins] in a commit message to also try registering, as the Connect button does.
   plugins:
+    if: ${{ !endsWith(github.repository, '-workshop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -38,93 +60,41 @@ jobs:
         if: ${{ always() }}
         shell: pwsh
         run: Get-Process | Sort-Object CPU -Descending | Select-Object -First 12 Name, Id, CPU, WorkingSet64
-  windows:
-    if: ${{ !contains(github.event.head_commit.message, '[update-test]') && !contains(github.event.head_commit.message, '[try-creations]') }}
-    # The app tests are shared out over two machines: one machine gets slow after many app starts, and then clicks time out.
-    strategy: { fail-fast: false, matrix: { part: [1, 2] } }
-    runs-on: windows-latest
-    timeout-minutes: 25
+  # Put [installer] in a commit message to build and test the installer too. [update-test] goes straight to the installer tests.
+  # Nothing here publishes. That only happens with the Publish job, which the owner starts by hand.
+  # In the workshop only ChatGPT's branches are tested; its main is a copy of code that was tested here.
+  golem:
+    needs: rules
+    if: ${{ !cancelled() && needs.rules.result != 'failure' && (!endsWith(github.repository, '-workshop') || startsWith(github.ref_name, 'chatgpt/')) && !contains(github.event.head_commit.message, '[try-creations]') && !contains(github.event.head_commit.message, '[publish-test]') }}
+    uses: ./.github/workflows/build.yml
+    with:
+      installer: ${{ !startsWith(github.ref_name, 'chatgpt/') && contains(github.event.head_commit.message, '[installer]') }}
+      only-installer: ${{ !startsWith(github.ref_name, 'chatgpt/') && contains(github.event.head_commit.message, '[update-test]') }}
+  # Put [publish-test] in a commit message to try the whole way of a publish, except the last step: a pretend change goes
+  # through the rules, becomes a release commit, and that commit is tested, built and installed. Nothing is published.
+  pretend-change:
+    if: ${{ !endsWith(github.repository, '-workshop') && contains(github.event.head_commit.message, '[publish-test]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.make.outputs.commit }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - name: Get Electron
-        run: node node_modules/electron/install.js
-      - name: Known security problems in what ships
-        if: ${{ matrix.part == 1 }}
-        run: npm audit --omit=dev
-      - name: Build the Windows helper
-        run: npm run helper
-      - name: Unit tests
-        if: ${{ matrix.part == 1 }}
-        run: npm test
-      - name: Helper on real Windows
-        if: ${{ matrix.part == 1 }}
-        timeout-minutes: 4
-        run: npm run test:windows
-      # A service of Windows itself sometimes took a whole processor for a minute, and then clicks in the app tests timed out.
-      - name: Keep Windows from updating and indexing during the app tests
-        shell: pwsh
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: make
         run: |
-          foreach ($s in 'wuauserv', 'UsoSvc', 'DoSvc', 'BITS', 'WSearch', 'SysMain', 'DiagTrack') { Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue; Stop-Service $s -Force -NoWait -ErrorAction SilentlyContinue }
-      - name: Whole app on real Windows
-        timeout-minutes: 10
-        run: npm run test:e2e
-        env: { E2E_AT_ONCE: 2, E2E_PART: '${{ matrix.part }}/2' }
-      - name: What is still running
-        if: ${{ always() }}
-        shell: pwsh
-        run: |
-          $of = @{}; Get-CimInstance Win32_Service -Filter 'ProcessId > 0' | ForEach-Object { $of[[int]$_.ProcessId] += $_.Name + ' ' }
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 Name, Id, CPU, WorkingSet64, @{ n = 'Services'; e = { $of[$_.Id] } } | Format-Table -AutoSize | Out-String -Width 200
-      - name: Live public services (for information, does not fail the check)
-        if: ${{ matrix.part == 1 }}
-        continue-on-error: true
-        timeout-minutes: 3
-        run: npm run test:live
-  # Put [installer] in a commit message to build and test the installer, or [release] to publish it too.
-  # [update-test] goes straight to the installer tests, for working on them; it never publishes.
-  # It waits for the whole check above, so nothing that failed a test is ever published.
-  installer:
-    needs: windows
-    if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[update-test]') || (needs.windows.result == 'success' && (contains(github.event.head_commit.message, '[installer]') || contains(github.event.head_commit.message, '[release]')))) }}
-    runs-on: windows-latest
-    timeout-minutes: 25
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - name: Get Electron
-        run: node node_modules/electron/install.js
-      - name: Build the installer
-        run: npm run dist
-      - name: Build an old version that looks for updates on this machine, for the update test
-        run: npm run dist:old
-      - name: Install, use, kill, upgrade and remove it
-        timeout-minutes: 10
-        run: npm run test:installed
-      - name: Fingerprint
-        shell: bash
-        run: cd dist && sha256sum Golem-Setup-*.exe | tee SHA256.txt && ls -l Golem-Setup-*.exe
+          here=$(git rev-parse HEAD); git checkout -q -b chatgpt/pretend
+          sed -i '1a /* a pretend change */' src/renderer/shell/shell.css
+          git -c user.name=Test -c user.email=test@example.com commit -qam "Pretend change"
+          change=$(git rev-parse HEAD); git checkout -q --detach "$here"
+          node tools/workshop.cjs prepare update "$change"
+          git branch -f release HEAD && git bundle create release.bundle "$here..release"
       - uses: actions/upload-artifact@v5
-        with:
-          name: golem-installer
-          path: |
-            dist/Golem-Setup-*.exe
-            dist/SHA256.txt
-          retention-days: 30
-      - name: Publish
-        if: ${{ needs.windows.result == 'success' && contains(github.event.head_commit.message, '[release]') }}
-        shell: bash
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          v=$(node -p "require('./package.json').version")
-          gh release create "v$v" dist/Golem-Setup-*.exe dist/SHA256.txt --target "$GITHUB_SHA" --title "Golem $v" --notes-file docs/RELEASE_NOTES.md
-      - name: The published version can be found and downloaded with a key
-        if: ${{ needs.windows.result == 'success' && contains(github.event.head_commit.message, '[release]') }}
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: node tests/live/update.cjs
+        with: { name: release-commit, path: release.bundle, retention-days: 3 }
+  pretend-publish:
+    needs: pretend-change
+    uses: ./.github/workflows/build.yml
+    with:
+      installer: true
+      base: ${{ github.sha }}
+      commit: ${{ needs.pretend-change.outputs.commit }}

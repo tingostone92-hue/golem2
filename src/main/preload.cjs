@@ -48,6 +48,7 @@ const CHANNELS = new Set([
   'upgrade:remove-old',
   'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe',
   'windows:open',
+  'workshop:again', 'workshop:approve', 'workshop:drop', 'workshop:follow', 'workshop:get', 'workshop:look', 'workshop:setup', 'workshop:start', 'workshop:versions',
   'phone:state', 'phone:set', 'phone:relay', 'phone:relay-remove', 'phone:offer', 'phone:cancel', 'phone:answer', 'phone:shares', 'phone:revoke'
 ]);
 contextBridge.exposeInMainWorld('golem', {

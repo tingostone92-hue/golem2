@@ -19,7 +19,21 @@ The repository is private, so Golem needs a key once:
 2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
 3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
 
-The key can only read that one repository. You can remove it in Golem, or delete it on GitHub, at any time.
+The key can only read. For the **Workshop** it also needs **golem-workshop** and, under **Permissions**, **Actions: Read-only**. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
+
+## The Workshop: change Golem with ChatGPT
+
+For how Golem looks and what it says. New features, safety, keys and saved data are not possible here.
+
+1. Open **Modules, Workshop**, write what should be different, and press **Write the prompt**. An agent of yours with a name like CodeBot writes it, otherwise Golem does. You can also ask in a chat.
+2. Press **Copy prompt** and paste it into a new ChatGPT chat that is connected to golem-workshop.
+3. When ChatGPT says "Done", open the change in Golem. You see what changed, whether the rules allow it, and whether the tests passed. If something is wrong, press **Copy next prompt** and paste it into the same ChatGPT chat.
+4. When it says **Ready for your yes**, press **Publish it**. Golem copies the approval code and opens GitHub. Press **Run workflow**, paste the code, and press the green button. The code counts for exactly that change.
+5. After about 15 minutes the normal update arrives. After the restart Golem says **Update done**.
+
+**Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
+
+**Check the connection** shows what is missing. Once, on GitHub: the private copy golem-workshop, ChatGPT connected to that copy and not to golem2, and a key named `WORKSHOP_KEY` in golem2 under **Settings, Secrets and variables, Actions**. That key may change golem-workshop only (**Contents** and **Workflows**: Read and write).
 
 ## The window
 
@@ -27,7 +41,7 @@ Four big sections sit on the far left. What belongs to the open section is liste
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
-- **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
+- **Modules** holds School, Grades, Classroom, Planner, Automations, Knowledge and Workshop.
 - **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time.
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
@@ -52,7 +66,7 @@ Projects use a stronger AI than your normal chats. So do chats in which you ask 
 
 ## Golem's habits
 
-Golem and its agents come with 25 habits: how to plan, code, find bugs, test, check facts, research and write. The one that fits your request goes along by itself. Each update brings the newest ones.
+Golem and its agents come with 26 habits: how to plan, code, find bugs, test, check facts, research and write. The one that fits your request goes along by itself. Each update brings the newest ones.
 
 - See or read them: **Plugins**, **Installed**, **Golem's habits**. There you can also switch them off, or copy and change them.
 - Start one yourself: type **/** in a chat.
