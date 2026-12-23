@@ -50,7 +50,7 @@ function createWindow() {
     if (!win.isMinimized()) core.store.set('window', { ...win.getNormalBounds(), maximized: win.isMaximized() });
     if (!quitting && core.prefs.get().keepInTray && tray) { e.preventDefault(); win.hide(); }
   });
-  win.on('closed', () => { win = null; });
+  win.on('focus', () => core.mind?.breakpoint('You opened Golem')); win.on('closed', () => { win = null; });
   win.webContents.on('render-process-gone', (_e, d) => { core.audit.add({ action: 'The window stopped working and was reopened', outcome: 'failed', detail: d.reason }); if (!quitting && d.reason !== 'clean-exit') setTimeout(() => win?.reload(), 500); });
   win.loadURL(HOME);
 }
@@ -117,6 +117,7 @@ async function start() {
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());
   setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.stopForLock(); signal('locked'); } }, 15000);
   setTimeout(() => core.tick(), 1500);
+  powerMonitor.on('unlock-screen', () => core.mind?.breakpoint('You unlocked this computer'));
   powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); core.stopForLock(); signal('locked'); } });
 }
 if (!app.requestSingleInstanceLock()) app.quit();

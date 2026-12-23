@@ -5,15 +5,17 @@ const { newId, nowIso, localTime, clip } = require('./util.cjs');
 class Notices {
   constructor({ store, prefs, show = () => {}, now = () => new Date() }) { this.store = store; this.prefs = prefs; this.show = show; this.now = now; this.listeners = new Set(); }
   quiet() { const p = this.prefs(), t = localTime(this.now()); if (!p.quietFrom || !p.quietTo || p.quietFrom === p.quietTo) return false; return p.quietFrom < p.quietTo ? t >= p.quietFrom && t < p.quietTo : t >= p.quietFrom || t < p.quietTo; }
-  // key: the same key is never shown twice
-  add({ id, key, kind = 'info', title, body = '', open = '', actions = [], ref = null, important = false, why = '', source = '', proposal = null }) {
+  // key: the same key is never shown twice. silent: only in the list. direct: he asked for it at this time, so quiet hours do not hold it back.
+  add({ id, key, kind = 'info', title, body = '', open = '', actions = [], ref = null, important = false, why = '', source = '', proposal = null, mind = '', silent = false, direct = false }) {
     const list = this.store.get('notices', []); if (key && list.some(n => n.key === key)) return null;
-    const row = { id: id || newId('n'), key: key || '', t: nowIso(), kind, title: clip(title, 160), body: clip(body, 400), open, actions, ref, important, why: clip(why, 300), source, proposal, read: false };
+    const row = { id: id || newId('n'), key: key || '', t: nowIso(), kind, title: clip(title, 160), body: clip(body, 400), open, actions, ref, important, why: clip(why, 300), source, proposal, ...(mind ? { mind } : {}), read: false };
     this.store.update('notices', [], rows => { rows.unshift(row); rows.splice(300); });
-    if (this.prefs().notifications !== false && (important || !this.quiet())) this.show(row);
-    for (const fn of this.listeners) fn(row);
+    if (this.prefs().notifications !== false && !silent && (important || direct || !this.quiet())) this.show(row);
+    for (const fn of this.listeners) fn(silent ? null : { ...row, direct });
     return row;
   }
+  // One message about several things that are already in the list.
+  announce(row) { if (this.prefs().notifications !== false) this.show(row); for (const fn of this.listeners) fn(row); }
   list() { return this.store.get('notices', []); }
   unread() { return this.list().filter(n => !n.read).length; }
   read(id) { this.store.update('notices', [], rows => { for (const n of rows) if (id === 'all' || n.id === id) { n.read = true; if (id !== 'all') n.actions = []; } }); for (const fn of this.listeners) fn(null); }

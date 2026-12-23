@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-4.4.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.5.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -208,3 +208,16 @@ It needs iOS 16.4 or newer, or a current Chrome on Android. The PC has to be on 
 | The phone says it is not connected | Check that the PC is awake and Golem is open. |
 | You want Golem 2.2 back | See [CHANGELOG.md](CHANGELOG.md#going-back). |
 | You want Golem gone | Windows Settings, Apps, Golem, Uninstall. Your data stays in `%APPDATA%\golem-desktop`. Delete that folder to remove it too. |
+
+## When Golem speaks up
+
+Golem stays quiet unless something matters. Each piece of news gets a score from plain rules on your PC: how much it matters, how soon, whether it is new, and whether you can do something about it. The AI has no say in that.
+
+- **Morning briefing** at 6:00, or 5:55 when your calendar starts with shooting: the top thing, what needs you, today, and what changed. Press the thumb for useful, the bell for noise, the tick when it is settled.
+- **Check-ins** at 3:30, 6:00 and 8:00 PM on school days. One message at most, usually none.
+- **Quiet times**: 9 PM to 6 AM, school, and Faceoff Factory on Thursdays. Change them in **Systems**, **Quiet times and alerts**. Four messages a day is the limit.
+- **Conflicts**: things that overlap, too little time to get there, work due right after a late game, three things due on one day.
+- **Open loops**: tell Golem what you will do. If nothing happens it asks once: push it or drop it.
+- **Watches**: "tell me when my essay is graded". Golem tells you once and stops.
+
+**Automations**, **What it noticed** shows what is waiting and why Golem did or did not speak up.

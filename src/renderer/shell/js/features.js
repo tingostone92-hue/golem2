@@ -18,8 +18,9 @@ import { installAutomations } from './automations.js';
 import { installPhone } from './phone.js';
 import { installUpdates } from './updates.js';
 import { installBackground } from './background.js';
+import { installMind } from './mind.js';
 export function installFeatures(addView) {
   installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
-  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground]) install(addView);
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind]) install(addView);
   loadAccounts();
 }

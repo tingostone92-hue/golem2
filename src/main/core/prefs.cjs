@@ -1,6 +1,6 @@
 'use strict';
 const { s, time } = require('./schema.cjs');
-const DEFAULTS = { nick: 'Big bro', sass: '2', theme: 'dark', accent: 'clay', glass: 'clear', textSize: 1, reduceMotion: false, startPage: 'chat', keepInTray: true, startWithWindows: false, notifications: true, quietFrom: '21:30', quietTo: '07:00', memorySuggestions: true, briefingAt: '07:30', briefing: true,
+const DEFAULTS = { nick: 'Big bro', sass: '2', theme: 'dark', accent: 'clay', glass: 'clear', textSize: 1, reduceMotion: false, startPage: 'chat', keepInTray: true, startWithWindows: false, notifications: true, quietFrom: '21:00', quietTo: '06:00', memorySuggestions: true, briefingAt: '', briefing: true,
   speakReplies: false, voice: '', voiceRate: 1, voiceMode: 'hold', pushToTalk: 'Control+Shift+Space', voiceEngine: 'auto', voiceSend: true, wakeWord: false, stopKey: 'Control+Alt+S', hotkey: 'Control+Shift+G', setupDone: false, developer: false };
 const ACCENTS = ['clay', 'ice', 'green', 'red', 'violet'];
 const START = ['inbox', 'chat', 'planner', 'school', 'projects', 'email'];

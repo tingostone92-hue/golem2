@@ -7,12 +7,12 @@ export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look', 'e
 // The big groups. An entry with a slash in front is a page of its own instead of a settings page.
 export const SYSTEMS = [
   { label: 'Connections', about: 'Keys, sign-ins, plugins and how much you use', icon: 'link', pages: ['keys', '/plugins', '/usage', 'accounts', 'ai', 'research'] },
-  { label: 'How Golem works', about: 'Name, look, voice, phone and this computer', icon: 'settings', pages: ['general', 'look', 'voice', 'phone', 'computer'] },
+  { label: 'How Golem works', about: 'Name, look, voice, phone and this computer', icon: 'settings', pages: ['general', 'alerts', 'look', 'voice', 'phone', 'computer'] },
   { label: 'Safety', about: 'What Golem may do, and what it did', icon: 'shield', pages: ['permissions', 'privacy', 'activity'] },
   { label: 'Data and updates', about: 'Backups, new versions and details', icon: 'download', pages: ['backups', 'updates', 'about'] }
 ];
 const PAGES = { '/plugins': ['plugins', 'Plugins', 'plugin'], '/usage': ['usage', 'Usage', 'usage'] };
-const ABOUT = { keys: 'Every key and account in one list', '/plugins': 'Install, make and share plugins', '/usage': 'Gemini, Tavily and Steel', accounts: 'Email, calendars and Canvas', ai: 'Which AI answers, and its key', research: 'Web search and its limits', general: 'Name, window, notifications', look: 'Theme, colour, text size', voice: 'Microphone and reading aloud', phone: 'Golem on your phone', computer: 'Mouse and keyboard control', permissions: 'What needs your OK', privacy: 'PIN, memory, where data is', activity: 'Everything Golem did', backups: 'Copies of your data', updates: 'New versions', about: 'Version and details' };
+const ABOUT = { keys: 'Every key and account in one list', '/plugins': 'Install, make and share plugins', '/usage': 'Gemini, Tavily and Steel', accounts: 'Email, calendars and Canvas', ai: 'Which AI answers, and its key', research: 'Web search and its limits', general: 'Name, window, shortcut', alerts: 'When Golem may speak up', look: 'Theme, colour, text size', voice: 'Microphone and reading aloud', phone: 'Golem on your phone', computer: 'Mouse and keyboard control', permissions: 'What needs your OK', privacy: 'PIN, memory, where data is', activity: 'Everything Golem did', backups: 'Copies of your data', updates: 'New versions', about: 'Version and details' };
 export const sectionOf = id => PAGES[id] || (([to, label, ic]) => ['settings/' + to, label, ic])(SECTIONS.find(x => x[0] === id) || [id, id, 'settings']);
 const DRAW = {};
 export const addSection = (id, label, ic, draw) => { SECTIONS.push([id, label, ic]); DRAW[id] = draw; };
@@ -21,10 +21,8 @@ const group = (title, ...kids) => h('section.group', title && h('h2', title), ..
 
 DRAW.general = root => {
   const p = state.prefs, nick = h('input.input', { value: p.nick, maxLength: 40, onchange: e => e.target.value.trim() && setPref({ nick: e.target.value.trim() }) });
-  const t = (k, v) => h('input.input.short', { type: 'time', value: v, 'aria-label': k, onchange: e => e.target.value && setPref({ [k]: e.target.value }) });
   root.append(group('You and Golem', row('What Golem calls you', '', nick), row('How cheeky Golem is', '', select(p.sass, [['1', 'Polite'], ['2', 'Cheeky'], ['3', 'Full big-brother mode']], v => setPref({ sass: v }), 'Cheekiness'))),
-    group('Window', row('Keep running when the window is closed', 'Golem stays by the clock so reminders arrive. Quit from its icon there.', toggle(p.keepInTray, v => setPref({ keepInTray: v }), 'Keep running')), row('Start with Windows', 'Opens quietly by the clock when you sign in. Off unless you turn it on.', toggle(p.startWithWindows, v => setPref({ startWithWindows: v }), 'Start with Windows')), row('Show or hide Golem', 'Shortcut that works from any app', shortcut('hotkey'))),
-    group('Notifications', row('Windows notifications', '', toggle(p.notifications, v => setPref({ notifications: v }), 'Notifications')), row('Quiet hours', 'Only reminders you set yourself come through', h('div.row', t('quietFrom', p.quietFrom), 'to', t('quietTo', p.quietTo)))));
+    group('Window', row('Keep running when the window is closed', 'Golem stays by the clock so reminders arrive. Quit from its icon there.', toggle(p.keepInTray, v => setPref({ keepInTray: v }), 'Keep running')), row('Start with Windows', 'Opens quietly by the clock when you sign in. Off unless you turn it on.', toggle(p.startWithWindows, v => setPref({ startWithWindows: v }), 'Start with Windows')), row('Show or hide Golem', 'Shortcut that works from any app', shortcut('hotkey'))));
 };
 export function shortcut(key) {
   const pretty = v => (v || 'None').replace('Control', 'Ctrl');

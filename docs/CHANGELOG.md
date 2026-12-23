@@ -1,5 +1,19 @@
 # Change log
 
+## 4.5.0
+
+New
+- Golem decides when to speak with fixed rules: a score, four messages a day, quiet times and good moments. Every decision and its reason is on the page Automations, What it noticed.
+- Quiet check-ins on school days, a conflict catcher for 14 days ahead, and a comparison of coach email with the calendar.
+- Watches that fire once and end, open loops with Push, Done and Drop, and a list of things already talked through.
+- Golem learns from Dismiss, from what you act on, and from the marks in a briefing.
+- Optional: the AI helps to sort new email. Off until you switch it on.
+
+Changed
+- The briefing has one fixed shape and comes at 6:00 (5:55 on days that start with shooting) unless you chose a time. It looks at the calendar and Canvas again first when the last look is over an hour old.
+- New mail, Canvas news and deadlines no longer pop up one by one. Bedtime nudges, reminders you set and sign-in problems still do.
+- Quiet hours start at 21:00 and end at 6:00 unless you changed them. The setting moved to Quiet times and alerts.
+
 ## 4.4.0
 
 New

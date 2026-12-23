@@ -23,6 +23,7 @@
 | Reminders, briefings, checks | Works | Runs while Golem is open or by the clock. Not when the PC is off. |
 | Supermemory | Needs you | Your Supermemory key. Sending, following changes, lookups in chat, forgetting, bringing back and deleting were tested against a pretend Supermemory. Not yet tried with a real key. |
 | Hermes | Needs you | Your own Hermes Agent with its API server switched on. Tested against a pretend Hermes only. |
+| When Golem speaks up | Works | Score, limit per day, quiet times, briefing, check-ins, conflicts, watches, open loops, learning. Tested with pretend days, not yet over real ones. |
 | AgentMail | Needs you | Your AgentMail key. Reading, searching, labels, spam, trash, drafts, sending, sending later, files and managing inboxes were tested against a pretend AgentMail. Not yet tried with a real key. |
 | Gmail and Google Calendar | Needs you | Your Google project and sign-in. Tested against a pretend Google. |
 | Search bar | Works | Finds settings, tools, plugins, tabs, chats and Windows Settings pages. It matches words, not meaning. A school can block some Windows pages. |

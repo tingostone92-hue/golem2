@@ -23,7 +23,9 @@ class Proactive {
     for (const c of this.map.values()) {
       const cfg = this.config(c.id), st = this.state(c.id); if (!cfg.on || this.busy.has(c.id) || c.ready?.() || this.permissions.settings().levels[c.scope] < 1) continue; if (st.again) { if (Date.parse(st.again) <= +now) jobs.push(this.run(c.id, { slot: st.slot, retry: true })); continue; }
       if (cfg.every) { if (+now - (Date.parse(st.last) || 0) >= cfg.every * 60e3 - 5000) jobs.push(this.run(c.id)); continue; }
-      const s = this.slot(cfg); if (!s) continue; const key = s.toISOString(); if (st.slot && st.slot >= key) continue; if (!st.slot && !st.last && (now - s) / 60e3 > 10) { this.mark(c.id, { slot: key }); continue; } // just installed: do not catch up
+      const s = this.slot(cfg); if (!s) continue; const key = s.toISOString();
+      // A time that Golem works out can differ from day to day: only today's counts, once.
+      if (c.moves && !this.store.get('checks', {})[c.id]?.at && (localDate(s) !== localDate(now) || (st.slot && localDate(new Date(st.slot)) === localDate(now)))) continue; if (st.slot && st.slot >= key) continue; if (!st.slot && !st.last && (now - s) / 60e3 > 10) { this.mark(c.id, { slot: key }); continue; } // just installed: do not catch up
       if (cfg.since && key < cfg.since) { this.mark(c.id, { slot: key }); continue; } const late = (now - s) / 60e3; this.mark(c.id, { slot: key }); if (late > LATE) { this.note(c, 'missed', 'Golem was not running at ' + s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })); continue; } jobs.push(this.run(c.id, { slot: key, late: late > 10 }));
     }
     return Promise.all(jobs);
