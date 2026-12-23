@@ -40,6 +40,25 @@ A project is a conversation. Write in it whenever you like, also after it is fin
 
 To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
 
+### Which AI your projects use
+
+Projects use a stronger AI than your normal chats. So do chats in which you ask Golem to make a page, game, tool or picture.
+
+- **AI for all projects**, on the Projects page, sets it for all of them. **Best free one** picks the strongest free model your key can use.
+- The button at the top of a project (**AI**) sets another one for that project only.
+- To use OpenRouter: pick it, press **Get a key**, paste the key there and press **Use this**. Only `openrouter/free` and models that end in ":free" cost nothing.
+- The strongest free models allow about 20 requests a day, OpenRouter's free ones about 50. One project can use a good part of that. Then Golem carries on with its own AI and says so under the answer.
+- Switch it off under **Systems, AI provider, Creation boost**.
+
+## Golem's habits
+
+Golem and its agents come with 25 habits: how to plan, code, find bugs, test, check facts, research and write. The one that fits your request goes along by itself. Each update brings the newest ones.
+
+- See or read them: **Plugins**, **Installed**, **Golem's habits**. There you can also switch them off, or copy and change them.
+- Start one yourself: type **/** in a chat.
+- With Supermemory connected, a copy is kept there. Switch that off in **Knowledge**, **Supermemory**.
+- They are instructions, not training. The AI you picked stays the same AI, so hard jobs still depend on it.
+
 ## Classroom
 
 Teach one of your agents something it should do better. Open **Modules**, **Classroom**, pick an agent and type a topic.
@@ -59,6 +78,14 @@ Ask for something you want to keep: "make me a page that quizzes me on Spanish v
 - **Ask for a change** puts you in the message box. To change the text yourself: the three dots, **Change it myself**.
 - The arrows at the bottom go through the versions. **Use this version** brings an older one back.
 - **Creations** in the Chats menu holds all of them, from every chat and project.
+
+Golem tests a new page or picture before it says it is ready: it opens it out of sight, presses a button and a few keys, and fixes what is broken. You see "Test" in the chat.
+
+Is it still not right? Let Claude fix it:
+
+1. Open it and press **Fix with Claude**. Say what is wrong, press **Copy for Claude** and paste it into a chat with Claude.
+2. Copy Claude's whole answer, the code and the explanation, and paste it into the same window. Press **Save the fix**. From the Creations page, **Paste a fix** does the same and finds the creation by itself.
+3. Golem saves it as a new version and writes notes on what was wrong. Notes that fit go along with later projects and creations. **Notes** on the Creations page shows them, and you can delete each one. The AI model itself does not change.
 
 A page made here has no internet, so it cannot load outside pictures, maps or scripts, and what you type into it is gone when you close it. Download it to use it in your browser. React components and Mermaid diagrams, which Claude can show, are kept as code but not shown as a preview.
 

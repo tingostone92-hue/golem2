@@ -1,5 +1,5 @@
 ---
-name: use-git-and-github
+name: Use Git and GitHub
 description: "Use for saving versions of code, branches, commits, pull requests and checks on GitHub."
 words: "git, github, commit, branch, push, pull request, merge, repo, repository, clone"
 since: "4.9"

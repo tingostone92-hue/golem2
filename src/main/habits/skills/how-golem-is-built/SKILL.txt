@@ -1,5 +1,5 @@
 ---
-name: how-golem-is-built
+name: How Golem is built
 description: "Use when the owner talks about changing Golem itself: its code, pages, buttons, actions or updates. The map and the house rules."
 words: "golem, golem code, golem app, change golem, golem interface, yourself, your code, edit golem"
 since: "4.9"

@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), { pro
 async function build(S) {
   S ||= await fakeSupermemory(); process.env.GOLEM_TEST_SUPERMEMORY = S.url; const dir = tmp(), core = createCore({ dir, protector: protector() }), map = new Map(); core.ui = { send() {}, openLink() {}, save: () => true };
   require('../../src/main/features.cjs').install({ core, ipc: { on: (c, sch, fn) => map.set(c, i => fn(sch.check(i))) }, ui: core.ui, app: null, getWindow: () => null }); const cloud = core.supermemory; cloud.wait = async () => {};
-  core.packs.turn(core.habits.row().id, false); // Golem's own habits have their own tests
+  core.packs.turn(core.habits.row().id, false);
   const call = async (c, i) => map.get(c)(i), connect = async send => { await call('supermemory:key', { key: S.key, ...(send ? { send } : {}) }); await cloud.sync({ force: true }); };
   const chat = (text, { old = true, isPrivate = false, project = '', reply = 'An answer that quotes an email' } = {}) => { const c = core.chats.create({ title: 't', isPrivate, project }); c.messages.push({ id: 'g1', role: 'user', text, t: new Date().toISOString() }, { id: 'g2', role: 'assistant', text: reply, t: new Date().toISOString() }); if (old) c.updated = new Date(Date.now() - 36e5).toISOString(); core.chats.put(c); return c; };
   return { S, core, dir, call, connect, cloud, chat };

@@ -4,6 +4,7 @@ description: "Use when writing functions, scripts or programs in any language. C
 words: "javascript, python, html, css, function, class, script, code, algorithm, node, typescript, lua, java, c#"
 since: "4.9"
 area: code
+rank: general
 ---
 
 # Write solid code

@@ -4,6 +4,7 @@ description: "Use for any coding job bigger than one line. The whole route: unde
 words: "code, coding, program, script, feature, implement, function, develop, software, build"
 since: "4.9"
 area: code
+rank: general
 ---
 
 # Code, start to finish

@@ -1,8 +1,9 @@
-## New in 4.8
-- **Pick the Teacher in the Classroom.** Claude is picked from the start. You can switch to Gemini, Groq, OpenRouter, ChatGPT, Grok, DeepSeek, Ollama or the same AI as Golem. Look for "Teacher" on the right.
-- **What it costs is shown first.** Gemini, Groq and OpenRouter have free plans. Claude, ChatGPT, Grok and DeepSeek need prepaid credit; their free apps do not count. Until Claude has a key, Golem's own AI teaches, and the page says so.
-- **Every Teacher message shows which AI wrote it.** The agent that learns keeps using Golem's own AI.
-- **Golem says when an AI account has no credit left,** instead of calling it a limit.
+## New in 4.9
+- **Creation boost.** Projects, and chats that make something, now use the strongest free model and let it think longer. The best ones allow only about 20 requests a day for free. After that Golem carries on with a lighter one and says so.
+- **Pick the AI for your projects.** Open Projects and press "AI for all projects", or press the button at the top of one project. OpenRouter, Gemini, Groq and more; paste the key right there.
+- **Golem tests what it makes.** It opens a new page out of sight, presses a few things and fixes what is broken.
+- **Fix with Claude.** Open a creation, press "Fix with Claude", and paste the answer back. Golem saves the fixed version and writes notes for later projects.
+- **The Copy buttons work again.** They said "Copied" but copied nothing.
 - Tested with pretend AIs, not yet with real keys.
 
-Installing by hand: run `Golem-Setup-4.8.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-4.9.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.

@@ -39,9 +39,15 @@ function resolve(config = {}) {
 }
 async function checked(response, label) {
   if (response.ok) return response;
-  let detail = '';
-  try { const t = await response.text(); detail = JSON.parse(t)?.error?.message || ''; } catch { /* body is optional */ }
+  let detail = '', info = null;
+  try { const e = JSON.parse(await response.text())?.error; detail = e?.message || ''; info = Array.isArray(e?.details) ? e.details : null; } catch { /* body is optional */ }
   const s = response.status, more = detail ? ` (${detail.slice(0, 200)})` : '';
+  // Google words every limit as "exceeded your current quota". Its details say which one: for a minute, or for the day.
+  const quota = s === 429 && info?.find(d => /QuotaFailure/.test(d?.['@type'] || ''));
+  if (quota) {
+    const daily = /PerDay/i.test(JSON.stringify(quota)) || /\blimit: 0\b/.test(detail), wait = parseFloat(info.find(d => /RetryInfo/.test(d?.['@type'] || ''))?.retryDelay) || 0;
+    throw Object.assign(new ProviderError(daily ? `${label} says this model has no free requests left today. It starts again at midnight Pacific time. You can pick another model in Systems.` : `${label} says you have hit its limit. Wait a bit and try again.`, 'limit'), { daily, wait });
+  }
   // No money left is something else than going too fast: waiting does not help.
   if (s === 402 || /credit balance|insufficient[_ ](quota|balance|credits?|funds)|exceeded your current quota|used all available credits|no credits/i.test(detail)) throw new ProviderError(`${label} says this account has no credit. Add some on its website, or pick another AI.${more}`, 'credit');
   if (s === 401 || s === 403 || (s === 400 && /api key/i.test(detail))) throw new ProviderError(`${label} refused the key. Check it in Systems.${more}`, 'auth');
@@ -96,7 +102,7 @@ function bodyFor(p, config, messages, options = {}) {
     if (system) body.systemInstruction = { parts: [{ text: system }] };
     if (tools) body.tools = [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, ...(Object.keys(t.parameters?.properties || {}).length ? { parameters: plainSchema(t.parameters) } : {}) })) }];
     if (options.searchWeb && !tools) body.tools = [{ google_search: {} }];
-    body.generationConfig = { ...(options.json ? { responseMimeType: 'application/json' } : {}), ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}) };
+    body.generationConfig = { ...(options.json ? { responseMimeType: 'application/json' } : {}), ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}), ...(options.thinking && /^(models\/)?gemini-([3-9]|\d\d)/.test(model) ? { thinkingConfig: { thinkingLevel: options.thinking } } : {}) };
     return { path: `/models/${encodeURIComponent(model.replace(/^models\//, ''))}:streamGenerateContent?alt=sse`, body, format: 'sse' };
   }
   if (p.kind === 'anthropic') {
