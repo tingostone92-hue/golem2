@@ -19,7 +19,7 @@ The repository is private, so Golem needs a key once:
 2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
 3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
 
-The key cannot change code. For **Update Requests** it also needs **golem-workshop** and, under **Permissions**, **Actions: Read and write**, so that Approve can start the Publish job. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
+The key cannot change code. For **Update Requests** it also needs **ChatGPT-Workspace** and, under **Permissions**, **Actions: Read and write**, so that Approve can start the Publish job. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
 
 ## Update Requests: change Golem with ChatGPT
 
@@ -35,7 +35,7 @@ The key cannot change code. For **Update Requests** it also needs **golem-worksh
 
 **Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
 
-**Check the connection** shows what is missing. Once, on GitHub: the private copy golem-workshop, ChatGPT connected to that copy and not to golem2, and a key named `WORKSHOP_KEY` in golem2 under **Settings, Secrets and variables, Actions**. That key may change golem-workshop only (**Contents** and **Workflows**: Read and write).
+**Check the connection** shows what is missing. Once, on GitHub: the private copy ChatGPT-Workspace, ChatGPT connected to that copy and not to golem2, and a key named `WORKSHOP_KEY` in golem2 under **Settings, Secrets and variables, Actions**. That key may change ChatGPT-Workspace only (**Contents** and **Workflows**: Read and write).
 
 ## The window
 

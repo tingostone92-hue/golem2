@@ -18,7 +18,7 @@ permissions:
   contents: read
 concurrency: { group: publish, cancel-in-progress: false }
 env:
-  WORKSHOP: geegolem1-droid/golem-workshop
+  WORKSHOP: geegolem1-droid/ChatGPT-Workspace
 jobs:
   # Makes the release commit with the rules and tools of main. Nothing from the workshop is run here.
   prepare:

@@ -5,7 +5,7 @@
   "description": "Golem, a personal command center for Windows",
   "private": true,
   "golemUpdates": "https://api.github.com/repos/geegolem1-droid/golem2",
-  "golemWorkshop": "https://api.github.com/repos/geegolem1-droid/golem-workshop",
+  "golemWorkshop": "https://api.github.com/repos/geegolem1-droid/ChatGPT-Workspace",
   "main": "src/main/main.cjs",
   "author": "Golem",
   "license": "UNLICENSED",

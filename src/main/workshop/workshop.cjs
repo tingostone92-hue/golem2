@@ -36,7 +36,7 @@ class Workshop {
     const old = this.data().jobs, drop = old.filter(j => CLOSED.includes(j.status)).slice(Math.max(0, KEEP - 11)); this.save({ jobs: [job, ...old.filter(j => !drop.includes(j))] }); this.audit.add({ actor: by, action: 'Update request', target: job.title }); this.write(job.id); return this.get(job.id);
   }
   // Both repositories have to be at the same commit, or ChatGPT would start from something that is not Golem.
-  async base() { const main = (await this.read(this.home, '/commits/main')).sha, there = (await this.read(this.copy, '/commits/main')).sha; if (!SHA.test(main) || main !== there) throw problem('golem-workshop is not the same as golem2 right now. Run Publish once on GitHub, it brings the copy up to date.', 'sync'); return main; }
+  async base() { const main = (await this.read(this.home, '/commits/main')).sha, there = (await this.read(this.copy, '/commits/main')).sha; if (!SHA.test(main) || main !== there) throw problem('ChatGPT-Workspace is not the same as golem2 right now. Run Publish once on GitHub, it brings the copy up to date.', 'sync'); return main; }
   write(id) {
     if (this.running.has(id)) return this.running.get(id); const j = this.get(id), who = this.coder(); this.change(id, { status: 'writing', note: '', kind: '' });
     const ask = m => this.ai.json(m, { from: 'CodeBot, update requests', send: (a, o) => this.boost.settings().on ? this.boost.chat(a, o) : this.ai.chat(a, o) });
@@ -73,7 +73,7 @@ class Workshop {
     try { return await this.fetcher(base + where, { method, signal: AbortSignal.timeout(30e3), headers: { Accept: accept, 'User-Agent': 'Golem', 'X-GitHub-Api-Version': '2022-11-28', Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); } catch { throw problem('Could not reach GitHub. Check your internet connection.', 'network'); }
   }
   async read(base, where, { text = false, missing = false, raw = false } = {}) {
-    const r = await this.ask(base, where, raw ? { accept: 'application/vnd.github.raw+json' } : {}), name = base === this.home ? 'golem2' : 'golem-workshop';
+    const r = await this.ask(base, where, raw ? { accept: 'application/vnd.github.raw+json' } : {}), name = base === this.home ? 'golem2' : 'ChatGPT-Workspace';
     if (r.ok) return text ? r.text() : r.json(); r.body?.cancel().catch(() => {}); if (r.status === 404 && missing) return null;
     if (r.status === 401) throw problem('GitHub does not accept the key any more. Make a new one in Systems, Updates.', 'key'); if (r.status === 409) throw problem(`${name} is still empty. Run Publish once on GitHub, it fills it.`, 'sync');
     if (r.status === 429 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0')) throw problem('GitHub is busy. Golem tries again later.', 'limit');
@@ -88,7 +88,7 @@ class Workshop {
   // Does the key open everything this page needs? Whether it may start Publish shows only when it is used.
   async setup() {
     const out = { key: this.vault.has(KEY), parts: [] }; if (!out.key) return out; const part = async (name, fn) => { let error = ''; try { await fn(); } catch (e) { error = e.message; } out.parts.push({ name, ok: !error, error }); };
-    for (const [name, base, where] of [['Golem\'s code (golem2)', this.home, '/commits?per_page=1'], ['Publishing, in golem2', this.home, '/actions/runs?per_page=1'], ['The copy for ChatGPT (golem-workshop)', this.copy, '/commits?per_page=1'], ['Test results in golem-workshop', this.copy, '/actions/runs?per_page=1']]) await part(name, () => this.read(base, where));
+    for (const [name, base, where] of [['Golem\'s code (golem2)', this.home, '/commits?per_page=1'], ['Publishing, in golem2', this.home, '/actions/runs?per_page=1'], ['The copy for ChatGPT (ChatGPT-Workspace)', this.copy, '/commits?per_page=1'], ['Test results in ChatGPT-Workspace', this.copy, '/actions/runs?per_page=1']]) await part(name, () => this.read(base, where));
     if (out.parts.every(p => p.ok)) { await part('The Publish job is on main', () => this.read(this.home, JOB)); await part('Both are the same version', () => this.base()); } return out;
   }
 
@@ -109,7 +109,7 @@ class Workshop {
     // ChatGPT often saves in several steps, so a commit counts only when it is still the newest one at a later look.
     if (sha !== j.seen?.sha) return { status: 'waiting', moving: true, sha: '', seen: { sha, at: this.now() }, ...(j.sha || !j.seen ? { log: [['CodeBot', j.sha ? 'saw that the branch changed again, so earlier checks do not count' : 'found the branch']] } : {}) }; if (this.now() - j.seen.at < this.still) return {};
     // Compared with the real Golem, not with the copy's own main, because that one could have been changed.
-    const main = (await this.read(this.home, '/commits/main')).sha, diff = await this.read(this.copy, `/compare/${main}...${sha}`, { missing: true }); if (!diff) throw problem('golem-workshop does not have the newest Golem yet, so the change cannot be compared.', 'sync');
+    const main = (await this.read(this.home, '/commits/main')).sha, diff = await this.read(this.copy, `/compare/${main}...${sha}`, { missing: true }); if (!diff) throw problem('ChatGPT-Workspace does not have the newest Golem yet, so the change cannot be compared.', 'sync');
     const files = (diff.files || []).map(f => ({ file: f.filename, from: f.previous_filename, status: f.status === 'changed' ? 'type' : f.status, patch: f.patch, lines: f.changes })), found = judge(files, { only: j.files }), same = sha === j.sha;
     const out = { sha, base: main, moving: false, found: [...found, ...(same ? j.found.filter(x => x.ai) : [])], changed: files.slice(0, 45).map(f => ({ file: f.file, status: f.status, lines: f.lines, patch: clip(f.patch || '', 30000), what: same ? j.changed?.find(x => x.file === f.file)?.what || '' : '' })), said: (diff.commits || []).map(c => clip(redact(c.commit?.message || '').split('\n')[0], 160)).slice(-8), tests: null, ...(same ? {} : { summary: '', log: [['CodeBot', `is checking ${sha.slice(0, 7)}`]] }) };
     if (stops(found).length) return this.bad(j, out);
