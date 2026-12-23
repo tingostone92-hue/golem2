@@ -29,7 +29,7 @@ jobs:
   # Do the services in the plugin store still work the way Golem expects? For information: they can change any day.
   # Put [plugins] in a commit message to also try registering, as the Connect button does.
   plugins:
-    if: ${{ !endsWith(github.repository, '-workshop') }}
+    if: ${{ github.repository == 'geegolem1-droid/golem2' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -65,7 +65,7 @@ jobs:
   # In the workshop only ChatGPT's branches are tested; its main is a copy of code that was tested here.
   golem:
     needs: rules
-    if: ${{ !cancelled() && needs.rules.result != 'failure' && (!endsWith(github.repository, '-workshop') || startsWith(github.ref_name, 'chatgpt/')) && !contains(github.event.head_commit.message, '[try-creations]') && !contains(github.event.head_commit.message, '[publish-test]') }}
+    if: ${{ !cancelled() && needs.rules.result != 'failure' && (github.repository == 'geegolem1-droid/golem2' || startsWith(github.ref_name, 'chatgpt/')) && !contains(github.event.head_commit.message, '[try-creations]') && !contains(github.event.head_commit.message, '[publish-test]') }}
     uses: ./.github/workflows/build.yml
     with:
       installer: ${{ !startsWith(github.ref_name, 'chatgpt/') && contains(github.event.head_commit.message, '[installer]') }}
@@ -73,7 +73,7 @@ jobs:
   # Put [publish-test] in a commit message to try the whole way of a publish, except the last step: a pretend change goes
   # through the rules, becomes a release commit, and that commit is tested, built and installed. Nothing is published.
   pretend-change:
-    if: ${{ !endsWith(github.repository, '-workshop') && contains(github.event.head_commit.message, '[publish-test]') }}
+    if: ${{ github.repository == 'geegolem1-droid/golem2' && contains(github.event.head_commit.message, '[publish-test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
