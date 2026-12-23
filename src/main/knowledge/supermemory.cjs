@@ -6,7 +6,7 @@ const HOST = 'https://api.supermemory.ai', NS = 'golem', KEY = 'supermemory', CO
 const LONGEST = 400000, PASTED = 1500, enc = encodeURIComponent, sleep = ms => new Promise(r => setTimeout(r, ms));
 const ABOUT = { memory: 'A fact the owner of the assistant Golem saved about themself, or a rule for how Golem should work for them.', note: 'A note from the owner of the assistant Golem.', chat: 'Messages the owner of the assistant Golem typed to it. Learn lasting facts, preferences, goals and plans of the owner. Ignore one-time questions. Never store passwords, codes, health details, or facts about other people beyond their name and relation to the owner.' };
 class Supermemory {
-  constructor({ store, vault, audit, memory, library, chats, fetcher, base = '', wait = sleep, now = () => Date.now() }) { Object.assign(this, { store, vault, audit, memory, library, chats, wait, now, base: base || HOST, fetcher: fetcher || ((...a) => fetch(...a)) }); this.listeners = new Set(); this.busy = null; this.again = false; }
+  constructor({ store, vault, audit, memory, library, chats, fetcher, base = '', wait = sleep, now = () => Date.now() }) { Object.assign(this, { store, vault, audit, memory, library, chats, wait, now, base: base || HOST, fetcher: fetcher || ((...a) => fetch(...a)) }); this.classroom = null; this.listeners = new Set(); this.busy = null; this.again = false; }
   state() { return { on: false, send: { memory: true, library: true, chats: true }, at: '', error: '', pause: 0, refused: false, about: [], extra: 0, ...this.store.get('supermemory', {}) }; }
   change(p) { this.store.set('supermemory', { ...this.state(), ...p }); for (const fn of this.listeners) fn(); }
   sent() { return this.store.get('supermemory-sent', {}); }
@@ -37,8 +37,9 @@ class Supermemory {
   async remote({ key, content = false } = {}) {
     const out = []; let cursor; for (let n = 0; n < 200; n++) { let d; try { d = await this.request(`/${NS}/list/documents`, { key, query: { limit: 100, ...(cursor ? { cursor } : {}) }, body: content ? { include: { content: true } } : {} }); } catch (e) { if (e.code === 'missing' && !n) return out; throw e; } out.push(...(d.documents || [])); cursor = d.pagination?.nextCursor; if (!cursor) break; } return out;
   }
-  kindOf(g) { return g === 'memory' ? 'memory' : g === 'chat' ? 'chats' : 'library'; }
-  known() { return new Set([...this.memory.all(), ...this.library.all(), ...this.chats.index()].map(x => 'g-' + x.id)); }
+  kindOf(g) { return ['memory', 'lesson'].includes(g) ? 'memory' : g === 'chat' ? 'chats' : 'library'; }
+  known() { return new Set([...this.memory.all(), ...this.library.all(), ...this.chats.index(), ...this.lessonRows()].map(x => 'g-' + x.id)); }
+  lessonRows() { return this.classroom?.lessons.all() || []; }
   settings(send) { this.change({ send: { ...this.state().send, ...send } }); this.audit.add({ actor: 'owner', action: 'Supermemory settings changed' }); return this.describe(); }
   describe() { const { on, send, at, error, about, refused, extra } = this.state(), sent = Object.values(this.sent()), want = this.on ? this.wanted() : new Map(), have = this.sent(); return { on: on && this.vault.has(KEY), send, at, error, refused, extra, about, busy: !!this.busy, count: Object.fromEntries(KINDS.map(k => [k, sent.filter(x => x.k === k).length])), waiting: [...want].filter(([id, d]) => have[id]?.h !== d.h).length, held: this.held(), console: CONSOLE }; }
   held() { return { private: this.library.list().filter(d => d.private).length }; }
@@ -47,6 +48,8 @@ class Supermemory {
   wanted() {
     const { send } = this.state(), out = new Map(), today = localDate(), add = (ref, k, golem, content, date, more = {}) => { const text = clip(redact(content), LONGEST), h = sha256(golem + text + JSON.stringify(more)).slice(0, 16); out.set(ref, { ref, k, h, task: OWN.includes(golem) ? 'memory' : 'superrag', doc: { id: ref, content: text, date, metadata: { golem, ref, v: h, ...more }, ...(ABOUT[golem] ? { supportingContext: ABOUT[golem] } : {}) } }); };
     if (send.memory) for (const m of this.memory.list()) if (!m.expires || m.expires >= today) add('g-' + m.id, 'memory', 'memory', m.text, m.updated, { about: m.kind === 'system' ? 'golem' : 'owner' });
+    // Lessons of the agents. Search only: learned from, they would become facts about the owner and reach every agent.
+    if (send.memory && this.classroom) for (const l of this.classroom.toSend()) add('g-' + l.id, 'memory', 'lesson', l.rule, l.updated, { title: l.topic, agent: l.agent, agent_name: l.agentName });
     if (send.library) for (const d of this.library.list()) { if (d.private) continue; const text = this.store.get('doc-' + d.id, {}).text; if (!text?.trim()) continue; add('g-' + d.id, 'library', d.type === 'note' && !d.source.outside ? 'note' : d.type === 'note' ? 'document' : d.type, `${d.title}\n\n${text}`, d.updated, { title: d.title, ...(d.source.url ? { url: redact(d.source.url) } : {}) }); }
     // Only what the owner typed. Answers can quote email and web pages, and a very long message is usually something pasted.
     if (send.chats) for (const c of this.chats.list({ talks: true })) { if (c.private || this.now() - Date.parse(c.updated) < 180000) continue; const said = (this.store.get('chat-' + c.id)?.messages || []).filter(m => m.role === 'user' && m.text && m.text.length <= PASTED && !m.text.startsWith('/')).map(m => `${m.t.slice(0, 10)}: ${m.text}`); if (said.length) add('g-' + c.id, 'chats', 'chat', 'The owner said to Golem:\n' + said.join('\n'), c.updated); }
@@ -63,7 +66,7 @@ class Supermemory {
   async run() {
     const want = this.wanted(), have = this.sent(), send = this.state().send; let skipped = '';
     const gone = Object.keys(have).filter(id => !want.has(id) && !(have[id].k === 'chats' && send.chats && this.chats.index().some(c => 'g-' + c.id === id))); // a chat still in use only waits
-    for (const k of KINDS) if (send[k] && Object.values(have).filter(x => x.k === k).length > 5 && !(k === 'memory' ? this.memory.all() : k === 'library' ? this.library.all() : this.chats.index()).length) throw Object.assign(new Error('Golem has nothing left of this kind on this PC, so it did not delete the copy in Supermemory. Use Bring back, or Delete everything there.'), { code: 'guard' });
+    for (const k of KINDS) if (send[k] && Object.values(have).filter(x => x.k === k).length > 5 && !(k === 'memory' ? [...this.memory.all(), ...this.lessonRows()] : k === 'library' ? this.library.all() : this.chats.index()).length) throw Object.assign(new Error('Golem has nothing left of this kind on this PC, so it did not delete the copy in Supermemory. Use Bring back, or Delete everything there.'), { code: 'guard' });
     for (let i = 0; i < gone.length; i += 100) { const ids = gone.slice(i, i + 100), r = await this.request(`/${NS}/document`, { method: 'DELETE', body: { ids } }).catch(e => { if (e.code !== 'missing') throw e; return {}; }), bad = new Set((r.errors || []).filter(e => !/not.?found|missing|does not exist/i.test(e.error || '')).map(e => e.id)); for (const id of ids) if (!bad.has(id)) this.mark(id); if (bad.size) skipped = 'Supermemory could not delete some items yet.'; }
     const fresh = [...want.values()].filter(d => !have[d.ref]), changed = [...want.values()].filter(d => have[d.ref] && have[d.ref].h !== d.h);
     for (const task of ['memory', 'superrag']) {
@@ -90,7 +93,7 @@ class Supermemory {
     let r; try { r = await this.request(`/${NS}/search`, { body: { query: clip(redact(query), 500), searchMode: 'hybrid', limit: 12, include: { documents: true } }, signal, timeout }); } catch (e) { if (signal?.aborted) throw e; if (e.code === 'credit') this.change({ error: e.message, pause: this.now() + 6 * 36e5 }); if (e.code === 'key') this.change({ error: e.message, refused: true }); return none; }
     const have = this.sent(), facts = [], passages = [], same = (t, list) => list.some(x => x === t || similarity(x, t) > 0.75);
     for (const x of r.results || []) {
-      const meta = { ...x.included?.document?.metadata, ...x.metadata }, text = clip(redact(x.memory || x.chunk || '').trim(), x.memory ? 500 : 1800); if (!text || x.isLatest === false || (meta.ref && !have[meta.ref])) continue; // deleted here, not yet there
+      const meta = { ...x.included?.document?.metadata, ...x.metadata }, text = clip(redact(x.memory || x.chunk || '').trim(), x.memory ? 500 : 1800); if (!text || x.isLatest === false || (meta.ref && !have[meta.ref]) || meta.golem === 'lesson') continue; // deleted here, not yet there; lessons go to their own agent only, from this PC
       if (x.memory) { if (!same(text, [...known, ...facts.map(f => f.text)])) facts.push({ id: String(x.id), text }); } else if (meta.golem !== 'memory' && meta.golem !== 'chat') passages.push({ title: clip(String(meta.title || 'From your Knowledge'), 160), text, ref: String(meta.ref || '').replace(/^g-/, ''), own: meta.golem === 'note' });
     }
     return { facts: facts.slice(0, limit), passages: passages.slice(0, 3) };
@@ -102,7 +105,7 @@ class Supermemory {
   // ---- bringing back, and leaving ----
   async bringBack() {
     const local = this.known(), rows = (await this.remote({ content: true })).filter(d => d.metadata?.ref && !local.has(d.metadata.ref) && d.metadata.golem !== 'chat' && d.content); let n = 0;
-    for (const d of rows) { const m = d.metadata; if (m.golem === 'memory') this.memory.add(d.content, { kind: m.about === 'golem' ? 'system' : 'personal', source: { type: 'owner', ref: 'supermemory' } }); else { const title = String(m.title || d.title || 'Untitled'), text = d.content.startsWith(title) ? d.content.slice(title.length).trimStart() : d.content; this.library.add({ type: ['note', 'document', 'page', 'report'].includes(m.golem) ? m.golem : 'document', title, text, source: { kind: 'supermemory', ...(m.url ? { url: String(m.url) } : {}), ...(m.golem === 'note' ? {} : { outside: true }) } }); } this.mark(m.ref, { h: 'old', k: this.kindOf(m.golem) }); n++; } // the old copy is replaced by the new item at the next sync
+    for (const d of rows) { const m = d.metadata; if (m.golem === 'lesson') { if (!this.classroom?.bringBack(m, d.content)) continue; } else if (m.golem === 'memory') this.memory.add(d.content, { kind: m.about === 'golem' ? 'system' : 'personal', source: { type: 'owner', ref: 'supermemory' } }); else { const title = String(m.title || d.title || 'Untitled'), text = d.content.startsWith(title) ? d.content.slice(title.length).trimStart() : d.content; this.library.add({ type: ['note', 'document', 'page', 'report'].includes(m.golem) ? m.golem : 'document', title, text, source: { kind: 'supermemory', ...(m.url ? { url: String(m.url) } : {}), ...(m.golem === 'note' ? {} : { outside: true }) } }); } this.mark(m.ref, { h: 'old', k: this.kindOf(m.golem) }); n++; } // the old copy is replaced by the new item at the next sync
     this.change({ extra: 0 }); this.audit.add({ actor: 'owner', action: 'Brought back from Supermemory', detail: `${n} items` }); return { count: n };
   }
   async wipe() { if (this.busy) await this.busy; await this.request(`/${NS}`, { method: 'DELETE' }).catch(e => { if (e.code !== 'missing') throw e; }); this.audit.add({ actor: 'owner', action: 'Everything Golem kept in Supermemory was deleted' }); return this.setKey(''); }

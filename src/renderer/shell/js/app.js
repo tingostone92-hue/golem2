@@ -17,8 +17,8 @@ const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView,
 // Other parts of Golem add their own page with this.
 export const addView = (id, view) => { VIEWS[id] = view; };
 const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox']];
-const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
-const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
+const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['classroom', 'Classroom', 'classroom'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
+const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
 // Pages that are not in a menu but can be found with the search bar.
 const MORE = [['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
 // Links saved by older versions still lead somewhere sensible.

@@ -62,9 +62,10 @@ class Chats {
   post(id, { agent = '', text }) {
     const chat = this.clean(id), m = { id: newId('g'), role: 'assistant', ...(agent ? { agent } : {}), text, t: nowIso(), steps: [] }; chat.messages.push(m); chat.updated = m.t; this.put(chat); this.emit({ type: 'add', chatId: id, message: m }); return m;
   }
-  system(agent) {
+  // question: what this request is about, for the lessons of the agent.
+  system(agent, question = '', how) {
     const prefs = this.prefs(), rules = this.memory.list({ kind: 'system' }).slice(0, 40).map(m => '- ' + m.text).join('\n');
-    return [POLICY, persona(prefs), agent && this.team?.brief(agent), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
+    return [POLICY, persona(prefs), agent && this.team?.brief(agent, question, how), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
   }
   // Hermes answers with its own brain and tools; Golem only carries the words and the questions.
   async viaHermes(chat, question, reply, push, signal) {
@@ -99,9 +100,10 @@ class Chats {
       const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';
       const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
-      const talk = [{ role: 'system', content: this.system(who) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
+      const topic = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '); for (const l of this.team?.learned(who, topic) || []) used.push({ kind: 'lesson', title: `${l.topic}: ${l.rule}`, ref: l.id });
+      const talk = [{ role: 'system', content: this.system(who, topic) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
-      const about = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '), found = new Set(), may = this.team?.allows(chat, who) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
+      const about = topic, found = new Set(), may = this.team?.allows(chat, who) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
       push();
       for (let step = 0; ; step++) {
         const before = reply.text ? reply.text + '\n\n' : '';

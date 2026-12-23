@@ -22,6 +22,6 @@ function install({ core, on, ui, app }) {
   on('team:get', s.none(), state); on('team:open', byId, v => ({ chatId: team.talk(v.id) }));
   on('team:loop-in', s.obj({ chatId: id(), agent: id() }), v => team.loopIn(v.chatId, v.agent));
   on('team:start', s.obj({ title: s.str({ max: 80, optional: true }), goal: s.str({ min: 5, max: 6000 }) }), v => team.start(v)); on('team:stop', byId, v => team.stop(v.id)); on('team:resume', byId, v => team.resume(v.id)); on('team:remove', byId, v => team.remove(v.id));
-  on('team:save-agent', s.obj({ id: id({ optional: true }), name: s.str({ min: 1, max: 40 }), role: s.str({ min: 1, max: 120 }), instructions: s.str({ min: 1, max: 4000 }) }), v => team.saveAgent(v)); on('team:remove-agent', byId, v => team.removeAgent(v.id));
+  on('team:save-agent', s.obj({ id: id({ optional: true }), name: s.str({ min: 1, max: 40 }), role: s.str({ min: 1, max: 120 }), instructions: s.str({ min: 1, max: 4000 }) }), v => team.saveAgent(v)); on('team:remove-agent', s.obj({ id: id(), lessons: s.str({ enum: ['delete', 'move'], optional: true }), to: id({ optional: true }) }), v => team.removeAgent(v.id, v));
 }
 module.exports = { install };

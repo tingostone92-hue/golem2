@@ -32,6 +32,7 @@ flowchart LR
 | --- | --- |
 | `src/main/core` | Store, vault, permissions, actions, audit log, backups, move from 2.2, IPC gate |
 | `src/main/ai` | Providers, chat loop, fixed instructions |
+| `src/main/classroom` | Lessons (`lessons.cjs`), the group chat with the Teacher (`class.cjs`) and the test (`proof.cjs`). `team.brief()` adds an agent's lessons wherever it works |
 | `src/main/computer`, `helper/` | Computer sessions; the C# helper |
 | `src/main/voice` | Speech to text (Windows or the AI provider) |
 | `src/main/knowledge`, `research` | Library, search, web reading, research |

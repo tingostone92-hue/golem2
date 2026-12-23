@@ -27,7 +27,7 @@ Four big sections sit on the far left. What belongs to the open section is liste
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
-- **Modules** holds School, Grades, Planner, Automations and Knowledge.
+- **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
 - **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time.
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
@@ -39,6 +39,16 @@ Press **Compose**, pick **Orchestrator** and say what you want done. It splits t
 A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
 
 To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
+
+## Classroom
+
+Teach one of your agents something it should do better. Open **Modules**, **Classroom**, pick an agent and type a topic.
+
+- The Teacher explains, asks one question, and checks the answer. If it is wrong, the agent tries once more. Type at any time, and what you write counts in the next step. The square stops the lesson, and **Try again** carries on.
+- The AI model itself does not change. Golem keeps the rule from each lesson and gives it to that agent in its chats and projects. Other agents do not get it.
+- On the right you can change a lesson, switch it off or delete it. Lessons that were not understood are kept for practice and never used.
+- When you paste text or a link, the lesson waits for your yes, because that text could hold hidden instructions.
+- **Prove it** asks ten new questions without the lesson and then with it. It uses about 22 AI requests, so a free AI plan can take several minutes. One point more or less means nothing.
 
 ## Creations
 

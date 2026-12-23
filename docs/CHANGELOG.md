@@ -1,5 +1,17 @@
 # Change log
 
+## Not released yet
+
+New
+- Classroom, in Modules: a group chat of you, a Teacher and one of your agents. One topic runs a whole lesson: explain, one question, the agent's answer, a strict check, one more try, and a rule that starts with "When". Teacher and agent are separate AI requests without tools, at most 6 for each lesson.
+- An agent takes the lessons it understood along to its chats, project tasks and planning. They stay with that agent, can be changed, switched off and deleted, and keep earlier versions. When there are many, the ones that fit the question best are used, within a fixed size.
+- A lesson from a chat with text from outside waits for your yes. Nothing that looks like a password, key or code is saved.
+- "Prove it" asks the agent ten new questions without the lesson and with it, and shows both scores.
+- Lessons and Classroom chats are in backups. Lessons go to Supermemory under "Memory", marked with agent and topic, and are deleted there too.
+
+Changed
+- Removing an agent that has lessons asks whether to delete them or give them to another agent.
+
 ## 4.6.0
 
 New

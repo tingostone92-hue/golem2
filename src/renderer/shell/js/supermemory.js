@@ -3,7 +3,7 @@ import { h, fill, icon, iconBtn, call, run, toast, badge, dialog, confirmBox, pr
 import { nav } from './state.js';
 import { addKnowledgeTab } from './knowledge.js';
 const CONSOLE = 'https://console.supermemory.ai', link = (label, url) => h('button.link', { onclick: () => call('app:open', { url }) }, label);
-const SEND = [['memory', 'Memory', 'Facts about you and how Golem should work'], ['library', 'Notes, documents, saved pages and reports', 'Everything in Knowledge that is not marked Private'], ['chats', 'Learn from my chats', 'What you type to Golem, so it learns about you by itself. Not its answers, not private chats, not long pasted texts']];
+const SEND = [['memory', 'Memory', 'Facts about you, how Golem should work, and what your agents learned in the Classroom'], ['library', 'Notes, documents, saved pages and reports', 'Everything in Knowledge that is not marked Private'], ['chats', 'Learn from my chats', 'What you type to Golem, so it learns about you by itself. Not its answers, not private chats, not long pasted texts']];
 // Says whether a key was saved. first: also asks what may go there.
 export async function memoryKey(first = true) {
   const key = h('input.input', { type: 'password', autocomplete: 'off', placeholder: 'sm_…', 'aria-label': 'Supermemory key' }), send = { memory: true, library: true, chats: true };

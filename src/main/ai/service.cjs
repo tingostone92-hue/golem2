@@ -28,9 +28,10 @@ class AI {
     this.vault.set(provider, k, { label: SPECS[provider].label }); this.audit.add({ actor: 'owner', action: 'API key saved', target: SPECS[provider].label });
   }
   models(signal) { return models(this.config(), signal || AbortSignal.timeout(15000), this.fetcher); }
-  async chat(messages, { signal, onText, timeout = 180000, ...options } = {}) {
+  // onStart: called before every request that is really sent, so a caller can count them and stop at a limit.
+  async chat(messages, { signal, onText, onStart, timeout = 180000, ...options } = {}) {
     if (this.settings().privateMode && !this.isLocal()) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Systems or switch to Ollama.', 'private');
-    const id = newId('r'), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(new ProviderError('The AI took too long to answer.', 'timeout')), timeout);
+    onStart?.(); const id = newId('r'), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(new ProviderError('The AI took too long to answer.', 'timeout')), timeout);
     const stop = () => ctl.abort(signal.reason); if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     this.running.set(id, ctl);
     const config = this.config();

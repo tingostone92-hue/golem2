@@ -6,7 +6,7 @@ let own = null, ownEnd = null, tab = 'context', open = false, last = null, rows 
 const OUT = { done: 'ok', failed: 'bad', blocked: 'warn', denied: 'warn', waiting: 'warn', stopped: 'warn', expired: 'warn' };
 const WHO = { chat: 'Chat', owner: 'You', golem: 'Golem', automation: 'Automation', computer: 'Computer', proactive: 'Background', agent: 'Agent team', phone: 'Phone' };
 export const auditRow = r => h('div.log', h('i.dot', { class: OUT[r.outcome] || '' }), h('div', h('div', r.action, r.target && h('span.muted', ' · ' + r.target)), h('div.muted.small', `${WHO[r.actor] || r.actor} · ${ago(r.t)}${r.outcome !== 'done' ? ' · ' + r.outcome : ''}`), r.detail && h('div.muted.small', r.detail), r.why && r.actor !== 'owner' && h('div.muted.small', 'Why it was allowed: ' + r.why)));
-const KIND = { memory: ['memory', 'From memory'], document: ['file', 'From your documents'], web: ['research', 'From the web'], college: ['recruiting', 'From recruiting'], mail: ['mail', 'From email'], day: ['planner', 'Your day'] };
+const KIND = { lesson: ['classroom', 'From its lessons'], memory: ['memory', 'From memory'], document: ['file', 'From your documents'], web: ['research', 'From the web'], college: ['recruiting', 'From recruiting'], mail: ['mail', 'From email'], day: ['planner', 'Your day'] };
 function contextTab() {
   const used = last?.used || [], src = (last?.steps || []).flatMap(s => s.sources || []);
   if (!used.length && !src.length) return empty(current.chat ? 'The last answer did not use anything from your memory or documents.' : 'When Golem answers, you can see here which memories, documents and pages it used.');
