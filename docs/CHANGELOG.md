@@ -1,6 +1,6 @@
 # Change log
 
-## Not released yet
+## 4.8.0
 
 New
 - Pick who the Teacher in the Classroom is: Claude (the default), Gemini, Groq, OpenRouter, ChatGPT, Grok, DeepSeek, Ollama or the same AI as Golem. Each shows what it costs. A key is checked before it is saved. The agent that learns keeps using Golem's own AI, and the Teacher also writes and marks "Prove it".

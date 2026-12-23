@@ -1,8 +1,8 @@
-## New in 4.7
-- **Classroom**, in Modules. Pick one of your agents, type a topic, and watch a Teacher and the agent work on it in a group chat with you. Type at any time, stop, or let it try again.
-- **Your agents keep what they learn.** Golem saves one rule from each lesson and gives it to that agent in its chats and projects. The AI model itself does not change. Other agents do not get the lesson.
-- **You decide.** Change a lesson, switch it off or delete it. A lesson from a chat with pasted text or a link waits for your yes.
-- **Prove it.** Golem asks the agent ten new questions without the lesson and then with it, and shows both scores. It uses about 22 AI requests, so a free AI plan can take several minutes.
-- A lesson uses 3 to 6 AI requests. It was tested with a pretend AI, not yet with a real one.
+## New in 4.8
+- **Pick the Teacher in the Classroom.** Claude is picked from the start. You can switch to Gemini, Groq, OpenRouter, ChatGPT, Grok, DeepSeek, Ollama or the same AI as Golem. Look for "Teacher" on the right.
+- **What it costs is shown first.** Gemini, Groq and OpenRouter have free plans. Claude, ChatGPT, Grok and DeepSeek need prepaid credit; their free apps do not count. Until Claude has a key, Golem's own AI teaches, and the page says so.
+- **Every Teacher message shows which AI wrote it.** The agent that learns keeps using Golem's own AI.
+- **Golem says when an AI account has no credit left,** instead of calling it a limit.
+- Tested with pretend AIs, not yet with real keys.
 
-Installing by hand: run `Golem-Setup-4.7.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+Installing by hand: run `Golem-Setup-4.8.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
