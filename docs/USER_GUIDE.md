@@ -31,6 +31,10 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 **Email to ChatGPT:** choose the inbox that sends, type the one address, and switch on **Send requests by email**. That is your permission for these emails only. ChatGPT has no address of its own, so use an inbox it can read, such as your Gmail. Changing the inbox or the address switches it off again.
 
+**CodeBot's memory card:** lessons from changes that went wrong. They go into every prompt. CodeBot adds one by itself after a failed try, and you can add your own or remove any. A lesson only changes the prompt; the rules and your yes stay as they are.
+
+**URC**, on the far left, is the Update Request Center: every request with the steps that are done and still to come, and the finished ones.
+
 **Not possible here:** changes to the updater, to the jobs on GitHub, to the checks themselves, and new packages.
 
 **Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
@@ -39,7 +43,7 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 ## The window
 
-Four big sections sit on the far left. What belongs to the open section is listed next to them.
+Five big sections sit on the far left. What belongs to the open section is listed next to them.
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.

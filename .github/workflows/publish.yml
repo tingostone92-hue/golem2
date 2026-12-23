@@ -8,8 +8,8 @@ on:
       what:
         description: What do you want to do?
         type: choice
-        default: Publish an approved change
-        options: [Publish an approved change, Go back to an older version, Publish main as it is]
+        default: Publish main as it is
+        options: [Publish main as it is, Publish an approved change, Go back to an older version]
       code:
         description: The full commit id of the approved change, or the version to go back to (like 4.11.0). Leave empty for main.
         type: string

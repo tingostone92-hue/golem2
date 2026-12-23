@@ -9,7 +9,7 @@
 | Inbox | Works | Email of all accounts and Golem's own updates in one list. |
 | Agent team and projects | Works, needs an AI key | Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
 | Golem's habits | Works | 26 working and coding skills that come with each update. Tested with a pretend AI and a pretend Supermemory. How much better the answers get with a real AI has not been measured. |
-| Update Requests (changes by ChatGPT) | Needs you | Request, prompt, email, watching, checks, approval, merging and publishing. Tested with a pretend ChatGPT, mailbox and GitHub. Needs the copy ChatGPT-Workspace, ChatGPT connected to it, and two keys. Not tried with the real ChatGPT yet. |
+| Update Requests (changes by ChatGPT) | Needs you | Request, prompt, email, watching, checks, approval, merging and publishing. Tested with a pretend ChatGPT, mailbox and GitHub. Needs the copy ChatGPT-Workspace, ChatGPT connected to it, and two keys. The real ChatGPT received a request and saved code on its branch; no request has gone all the way yet. |
 | Classroom | Works, needs an AI key | Tested with a pretend AI and a pretend Supermemory. Not tried with a real AI yet. A lesson uses 3 to 6 AI requests, "Prove it" about 22. |
 | Other AIs as the Teacher | Works, each needs its own key | Tested with pretend services. No real key of Claude, ChatGPT, Grok, DeepSeek, Groq or OpenRouter was tried. |
 | Creations | Works, needs an AI key | Documents, code, web pages and SVG pictures with versions, like Claude's artifacts. Tested with a pretend AI. React components and Mermaid diagrams have no preview, and a page has no internet. |

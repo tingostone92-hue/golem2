@@ -1,4 +1,4 @@
-// The window: the four sections on the left, the list next to them, the bar at the top, moving around, shortcuts and the lock.
+// The window: the sections on the left, the list next to them, the bar at the top, moving around, shortcuts and the lock.
 import { h, fill, icon, iconBtn, call, run, toast, menu, $ } from './lib.js';
 import { state, on, emit, nav } from './state.js';
 import * as chat from './chat.js';
@@ -16,11 +16,11 @@ import { startGlass, setGlass, refreshGlass } from './glass.js';
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
 // Other parts of Golem add their own page with this.
 export const addView = (id, view) => { VIEWS[id] = view; };
-const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox']];
+const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox'], ['urc', 'URC', 'branch', 'urc']];
 const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['classroom', 'Classroom', 'classroom'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
-const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', requests: 'email', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
+const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', requests: 'email', urc: 'urc', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
 // Pages that are not in a menu but can be found with the search bar.
-const MORE = [['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
+const MORE = [['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['urc', 'Update Request Center', 'branch', 'urc'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
 // Links saved by older versions still lead somewhere sensible.
 const OLD = { 'tab/school': 'school', 'tab/grades': 'grades', 'tab/planner': 'planner', 'tab/workspace': 'projects', 'tab/memory-tree': 'knowledge/map', command: 'inbox', notices: 'inbox', 'inbox/drafts': 'email/drafts', email: 'inbox', workshop: 'requests', 'email/all': 'inbox', 'email/all/inbox': 'inbox' };
 const current = to => OLD[to] || (/^inbox\/.+\/.+/.test(to) ? 'email/open/' + to.slice(6) : to.startsWith('tab/') ? 'chat' : to);
@@ -62,7 +62,7 @@ on('panel', top);
 // ---- the sections ----
 const count = n => n > 0 && h('i.count', n > 99 ? '99+' : String(n)), unread = () => state.notices.filter(n => !n.read).length, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 function rail() {
-  const now = sectionNow(), n = { chats: 0, modules: state.pendingMemories, email: sum(state.mail.unread) + unread() + state.approvals.length, systems: 0 };
+  const now = sectionNow(), n = { chats: 0, modules: state.pendingMemories, email: sum(state.mail.unread) + unread() + state.approvals.length, urc: 0, systems: 0 };
   fill($('#rail'), RAIL.map(([id, label, ic, to]) => h('button', { class: id === now ? 'on' : '', 'aria-current': id === now ? 'page' : null, onclick: () => id === 'chats' ? newChat() : nav.go(to || lastModule) }, h('span.pill', icon(ic, 21), count(n[id])), h('span', label))));
 }
 const link = (to, label, ic, { n = 0, on: lit = route === to || route.startsWith(to + '/'), go } = {}) => h('button.nav', { class: lit ? 'on' : '', 'aria-current': lit ? 'page' : null, onclick: go || (() => nav.go(to)) }, icon(ic, 18), h('span', label), n > 0 && h('b.num', String(n)));
@@ -79,6 +79,7 @@ const LISTS = {
   },
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
   modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
+  urc() { return [heading('Update Request Center'), link('urc', 'All requests', 'branch', { on: route === 'urc' }), link('urc/open', 'In progress', 'clock'), link('urc/finished', 'Finished', 'check')]; },
   email() {
     const [page, box = 'all', folder = 'inbox'] = route.split('/'), at = ['approvals', 'requests'].includes(page) || ['open', 'drafts', 'agentmail'].includes(box) ? '' : box, boxes = state.mail.accounts, agents = boxes.filter(a => a.kind === 'agentmail'), folders = [...FOLDERS, ...(agents.length && (!at || at === 'all' || agents.some(a => a.id === at)) ? HELD : [])], safe = f => FOLDERS.some(x => x[0] === f) ? f : 'inbox';
     return [h('div.makers', h('button.maker', { onclick: () => email() }, icon('edit', 20), 'Compose')),

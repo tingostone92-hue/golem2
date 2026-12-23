@@ -11,6 +11,7 @@ function install({ core, on, ui, app }) {
   on('requests:get', s.none(), () => shop.view()); on('requests:setup', s.none(), () => shop.setup()); on('requests:start', s.obj({ wish: s.str({ min: 5, max: 6000 }) }), v => shop.start(v.wish));
   on('requests:look', byId, v => shop.look(v.id)); on('requests:retry', byId, v => shop.retry(v.id)); on('requests:cancel', byId, v => shop.cancel(v.id)); on('requests:drop', byId, v => shop.drop(v.id)); on('requests:resend', byId, v => shop.deliver(v.id, { again: true }));
   on('requests:send-back', s.obj({ id: id(), note: s.str({ max: 4000 }) }), v => shop.sendBack(v.id, v.note)); on('requests:approve', s.obj({ id: id(), sha: s.str({ pattern: /^[0-9a-f]{40}$/ }), sure: s.bool() }), v => shop.approve(v.id, v.sha, { sure: v.sure }));
+  on('requests:lesson-add', s.obj({ text: s.str({ min: 1, max: 300 }) }), v => shop.lessons.add(v.text)); on('requests:lesson-remove', byId, v => shop.lessons.remove(v.id));
   on('requests:mail', s.obj({ on: s.bool(), inbox: s.str({ max: 80 }), to: s.str({ max: 254 }) }), v => shop.setMail(v)); on('requests:versions', s.none(), () => shop.versions()); on('requests:back', s.obj({ version: s.str({ pattern: /^\d+\.\d+\.\d+$/ }) }), v => shop.back(v.version));
   shop.started({ had: !!core.store.get('updates')?.checked }); core.addJob('update requests', 2, () => shop.watch()); core.addJob('code map', 30, () => shop.remap());
 }

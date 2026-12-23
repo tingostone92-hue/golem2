@@ -16,7 +16,7 @@ async function guarded(fn, ms) {
   catch (e) {
     for (const app of apps) {
       const look = Promise.all(app.windows().map(w => w.evaluate(() => `${location.pathname} ${document.visibilityState}`).catch(() => 'gone')));
-      if (apps.step) e.stack += '\n    last step: ' + apps.step; e.stack += '\n    windows: ' + await Promise.race([look, new Promise(r => setTimeout(r, 2000, 'no answer'))]); endAll(app.process());
+      if (apps.step) e.stack += '\n    last step: ' + apps.step; e.stack += '\n    windows: ' + await Promise.race([look, new Promise(r => setTimeout(r, 2000, 'no answer'))]); let p = null; try { p = app.process(); } catch { /* it had closed already, and asking then would hide the real error */ } if (p) endAll(p);
     }
     throw e;
   } finally { clearTimeout(timer); }

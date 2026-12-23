@@ -1,5 +1,23 @@
 # Change log
 
+## 4.12.0
+
+New
+- CodeBot's memory card: seven starter lessons, lessons CodeBot learns after a failed try, and the owner's own. They go into its planning, every prompt and every fix prompt, and into Supermemory with the code map. A learned lesson that would loosen a check, names a web address or repeats another one is not taken. A lesson the owner removed does not come back.
+- URC, the Update Request Center, on the left rail.
+- After a failed try CodeBot reads the failing lines of the tests and the change, and writes the likely cause into the fix prompt.
+
+Fixed
+- The prompt said never to change a test, also when the request itself makes an old test wrong. ChatGPT then hid what was asked for. The prompt now names the exact value that may change.
+- Fix prompts listed tests that had passed at the second try, and notes of the test machine.
+- A syntax error or a missing import in the window was found only by the tests on Windows. A quick test finds it now.
+- A new branch without a commit could count as a failed try.
+- A test of the whole app that failed after its window had closed showed a wrong error.
+
+Changed
+- CodeBot sees what the tests of the whole app are called, and reads up to five of them before it writes a prompt.
+- The Publish menu on GitHub starts with "Publish main as it is".
+
 ## 4.11.0
 
 New
