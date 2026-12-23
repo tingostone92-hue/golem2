@@ -36,7 +36,7 @@ class AgentMail {
         if (signal?.aborted) throw e; if (turn < 1 && (method === 'GET' || once)) { await this.wait(800); continue; } // the same key makes AgentMail send it only once
         throw new Error(sending ? 'AgentMail did not answer, so this email may or may not have been sent. Look in Sent before you try again.' : 'AgentMail could not be reached.');
       }
-      if (r.ok) return data; if (r.status === 429 && turn < 3 && data.code !== 'limit_exceeded') { await this.wait(Math.min(10, Math.max(1, Number(r.headers.get('retry-after')) || 1)) * 1000); continue; }
+      this.used?.({ from: sending && r.ok ? 'Sending email' : 'Reading and sorting', limited: r.status === 429 }); if (r.ok) return data; if (r.status === 429 && turn < 3 && data.code !== 'limit_exceeded') { await this.wait(Math.min(10, Math.max(1, Number(r.headers.get('retry-after')) || 1)) * 1000); continue; }
       const said = clip(String(data.message || data.fix || ''), 200), fail = (text, code = data.code || String(r.status), status = r.status) => { throw Object.assign(new Error(text), { code, status }); };
       // Its front door answers a wrong or removed key with a bare 403 "Forbidden". The same can come from a filter on one request, so ask once whether the key still works.
       let refused = r.status === 401; if (r.status === 403 && !data.code && !data.name && said === 'Forbidden') refused = path === '/auth/me' || await this.request('/auth/me', { key, region }).then(() => false, e => e.status === 401);

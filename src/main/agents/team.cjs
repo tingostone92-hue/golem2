@@ -3,6 +3,7 @@
 // Agents work one at a time through the normal chat loop, so every tool they use passes the same permission check.
 const { newId, nowIso, clip } = require('../core/util.cjs');
 const MAKE = /^(make|change|list)_creations?$/; // everybody but the reviewer can make things
+const AGAIN = new Set(['empty', 'stream', 'timeout', 'network', 'down']); // problems that are often gone a moment later
 const KEEP = 60, MAX_TASKS = 8, LEAD = 'orchestrator';
 // tools: which tool names an agent may use. Left out means all of them.
 const BUILT_IN = [
@@ -94,16 +95,19 @@ class Team {
   stopAll(note = 'Golem was stopped.') { for (const id of [...this.running.keys()]) this.stop(id, note); }
   remove(id) { const p = this.project(id); this.stop(id); this.store.update('projects', [], rows => rows.filter(x => x.id !== id)); this.forget(p); this.audit.add({ actor: 'owner', action: 'Project deleted', target: p.title }); this.emit(); }
   async plan(p, signal) {
-    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id)), r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal, ...(this.boost ? { send: (m, o) => this.boost.chat(m, o, p.ai) } : {}) });
+    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id)), r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal, from: 'Orchestrator, in projects', ...(this.boost ? { send: (m, o) => this.boost.chat(m, o, p.ai) } : {}) });
     const tasks = (Array.isArray(r?.tasks) ? r.tasks : []).filter(t => t && t.title && t.brief).slice(0, MAX_TASKS).map(t => ({ id: newId('t'), title: clip(String(t.title), 120), agent: crew.some(a => a.id === t.agent) ? t.agent : 'researcher', brief: clip(String(t.brief), 3000), status: 'todo', chatId: '', result: '', error: '' })); if (!tasks.length) throw new Error('The orchestrator could not split this up. Say a bit more about what you want.'); return tasks;
   }
-  // One turn by one agent. Resolves with its answer, throws when it did not get one.
+  // What the owner sees of a turn next to its text: what was made and tested, what it used and which AI wrote it.
+  shown(reply) { const steps = (reply.steps || []).filter(s => s.action === 'test_creation' || (s.creation && s.status === 'done')); return { steps, ...(reply.used?.length ? { used: reply.used } : {}), ...Object.fromEntries(['creations', 'model', 'note', 'cut'].filter(k => reply[k]).map(k => [k, reply[k]])) }; }
+  // One turn by one agent. Resolves with its answer, throws when it did not get one. A passing problem gets a second try.
   async turn(p, agent, title, text, material, ctl, onChat, outside = false) {
-    ctl.signal.throwIfAborted(); const r = this.chats.send({ text, agent, project: p.id, title, material, outside }); onChat(r.chat.id); const reply = await r.done;
-    if (reply.stopped || ctl.signal.aborted) throw Object.assign(new Error('Stopped.'), { name: 'AbortError' }); if (reply.error) throw new Error(reply.error); if (!reply.text) throw new Error('The agent gave no answer.'); return reply.text;
+    ctl.signal.throwIfAborted(); const r = this.chats.send({ text, agent, project: p.id, title, material, outside }); onChat(r.chat.id); let reply = await r.done;
+    if (AGAIN.has(reply.code) && !reply.steps.length && !ctl.signal.aborted) reply = await this.chats.send({ chatId: r.chat.id, text, agent, project: p.id, material, outside }).done;
+    if (reply.stopped || ctl.signal.aborted) throw Object.assign(new Error('Stopped.'), { name: 'AbortError' }); if (reply.error) throw new Error(reply.error); if (!reply.text) throw new Error('The agent gave no answer.'); return { text: reply.tested ? `${reply.text}\n\n${reply.tested}` : reply.text, reply };
   }
   async run(id) {
-    if (this.running.has(id)) return; const ctl = new AbortController(); this.running.set(id, ctl); let title = '', outcome = 'done', note = ''; const round = [];
+    if (this.running.has(id)) return; const ctl = new AbortController(); this.running.set(id, ctl); let title = '', outcome = 'done', note = ''; const round = [], replies = new Map();
     try {
       let p = this.project(id); title = p.title; if (!p.tasks.length) { const tasks = await this.plan(p, ctl.signal); this.change(id, x => { x.tasks = [...tasks, ...x.tasks]; x.status = 'working'; x.members = [...new Set([...(x.members || [LEAD]), ...tasks.map(t => t.agent)])]; }); }
       for (;;) {
@@ -111,13 +115,13 @@ class Team {
         for (let t; (t = (p = this.project(id)).tasks.find(x => x.status === 'todo'));) {
           const tid = t.id, set = v => this.change(id, x => { const row = x.tasks.find(y => y.id === tid); if (row) Object.assign(row, v); }), before = p.tasks.filter(x => x.status === 'done').slice(-8);
           const material = before.map(x => ({ title: `Result of "${x.title}" by ${x.agentName}`, text: clip(x.result, 6000) })); set({ status: 'working', error: '', started: nowIso() });
-          try { const result = await this.turn(p, t.agent, t.title, `Project: ${p.title}\nThe owner's goal: ${p.goal}\n\nYour task: ${t.title}\n${t.brief}\n\nDo this task now and hand back the finished result. Do not ask questions; say what you assumed. A document, code, a page or a picture goes into a creation.`, material, ctl, chatId => set({ chatId }), !!(t.outside || p.outside)); set({ status: 'done', result, ended: nowIso() }); round.push(tid); }
+          try { const { text: result, reply } = await this.turn(p, t.agent, t.title, `Project: ${p.title}\nThe owner's goal: ${p.goal}\n\nYour task: ${t.title}\n${t.brief}\n\nDo this task now and hand back the finished result. Do not ask questions; say what you assumed. A document, code, a page or a picture goes into a creation.`, material, ctl, chatId => set({ chatId }), !!(t.outside || p.outside)); set({ status: 'done', result, ended: nowIso() }); round.push(tid); replies.set(tid, reply); }
           catch (e) { if (ctl.signal.aborted || e.name === 'AbortError') { set({ status: 'todo' }); throw e; } set({ status: 'failed', error: clip(e.message, 300) }); throw e; }
         }
         p = this.project(id); const fresh = p.tasks.filter(t => round.includes(t.id)), use = fresh.length ? fresh : p.tasks.filter(t => t.status === 'done').slice(-MAX_TASKS), later = p.tasks.length > use.length, from = use.length === 1 ? use[0].agent : LEAD;
-        const result = use.length === 1 ? use[0].result : await this.turn(p, LEAD, 'Summary: ' + p.title, `The team finished ${later ? 'new work on' : ''} the project "${p.title}". The owner's goal was: ${p.goal}${later ? `\nThis time the team did: ${use.map(t => t.title).join('; ')}` : ''}\n\nWrite the final result for the owner from the team's results in your notes. Put the answer first. Say what is still open or was not confirmed.`, use.map(t => ({ title: `Result of "${t.title}" by ${t.agentName}`, text: clip(t.result, 8000) })), ctl, chatId => this.change(id, x => { if (x.chatId && x.chatId !== chatId) try { this.chats.remove(x.chatId); } catch { /* already gone */ } x.chatId = chatId; }));
+        const last = use.length === 1 ? { text: use[0].result, reply: replies.get(use[0].id) } : await this.turn(p, LEAD, 'Summary: ' + p.title, `The team finished ${later ? 'new work on' : ''} the project "${p.title}". The owner's goal was: ${p.goal}${later ? `\nThis time the team did: ${use.map(t => t.title).join('; ')}` : ''}\n\nWrite the final result for the owner from the team's results in your notes. Put the answer first. Say what is still open or was not confirmed.`, use.map(t => ({ title: `Result of "${t.title}" by ${t.agentName}`, text: clip(t.result, 8000) })), ctl, chatId => this.change(id, x => { if (x.chatId && x.chatId !== chatId) try { this.chats.remove(x.chatId); } catch { /* already gone */ } x.chatId = chatId; })), result = last.text;
         if (this.project(id).tasks.some(t => t.status === 'todo')) continue; // something came in while the summary was written
-        this.change(id, x => { x.status = 'done'; x.result = result; }); this.chats.post(this.talk(id), { agent: from, text: result }); break;
+        this.change(id, x => { x.status = 'done'; x.result = result; }); this.chats.post(this.talk(id), { agent: from, text: last.reply?.text || result, more: last.reply ? this.shown(last.reply) : {} }); break;
       }
     } catch (e) { const stopped = ctl.signal.aborted || e.name === 'AbortError'; outcome = stopped ? 'stopped' : 'failed'; note = stopped ? ctl.note || 'It was stopped.' : clip(e.message, 300); this.change(id, x => { x.status = outcome; x.note = note; }); }
     finally { this.running.delete(id); this.emit(); }

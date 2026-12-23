@@ -79,15 +79,15 @@ Ask for something you want to keep: "make me a page that quizzes me on Spanish v
 - The arrows at the bottom go through the versions. **Use this version** brings an older one back.
 - **Creations** in the Chats menu holds all of them, from every chat and project.
 
-Golem tests a new page or picture before it says it is ready: it opens it out of sight, presses a button and a few keys, and fixes what is broken. You see "Test" in the chat.
+Golem tests a new page: it opens it out of sight, runs up to ten checks made from your request, tries a phone width, and fixes what fails. Open **What Golem checked** in the chat to see each one. Trust that list more than what the agent says about its own tests. The checks are written by the AI too, so a wrong check can happen.
 
 Is it still not right? Let Claude fix it:
 
-1. Open it and press **Fix with Claude**. Say what is wrong, press **Copy for Claude** and paste it into a chat with Claude.
+1. Press **Fix with Claude** under its card in the chat, or at the bottom when it is open. Say what is wrong, press **Copy for Claude** and paste it into a chat with Claude.
 2. Copy Claude's whole answer, the code and the explanation, and paste it into the same window. Press **Save the fix**. From the Creations page, **Paste a fix** does the same and finds the creation by itself.
 3. Golem saves it as a new version and writes notes on what was wrong. Notes that fit go along with later projects and creations. **Notes** on the Creations page shows them, and you can delete each one. The AI model itself does not change.
 
-A page made here has no internet, so it cannot load outside pictures, maps or scripts, and what you type into it is gone when you close it. Download it to use it in your browser. React components and Mermaid diagrams, which Claude can show, are kept as code but not shown as a preview.
+A page made here has no internet, so it cannot load outside pictures, maps or scripts. Golem keeps what you type into it, up to 200 KB for each page, if the page saves it. To start fresh: the three dots, **Clear what is saved in it**. A downloaded copy in your browser has its own memory. React components and Mermaid diagrams, which Claude can show, are kept as code but not shown as a preview.
 
 ## Hermes
 
@@ -95,8 +95,10 @@ If you run Hermes Agent, open **Systems**, **Accounts**, **Connect Hermes** and 
 
 ## Usage
 
-**Systems, Usage** shows how much of each service you have used.
+**Systems, Usage** has a card for each key. A card shows how much was used, where the requests came from (the Golem chat, each agent by name, projects, Research, Classroom and so on) and the limit.
 
+- **Limits:** a bar for each model or kind of use. "About" means the number comes from other websites, because Google does not publish it. When Google or Groq names the real number, Golem uses that one. OpenRouter tells Golem how many free requests are left today. Claude, ChatGPT, Grok and DeepSeek have no free limit: you pay for what you use.
+- **Athena (Nana):** your screen assistant keeps its own count on this PC, and Golem reads it. Golem does not open Athena's settings or keys. Athena does not note which part of it made a request, so the card is split by AI.
 - **Gemini for Golem:** counted by Golem. Google does not let apps look this up with a key, so the official number is on [Google's page](https://aistudio.google.com/usage).
 - **Gemini for Crew:** Golem can only check that the key works, for the same reason. The button opens Google's page.
 - **Tavily:** credits used and left, from Tavily itself.

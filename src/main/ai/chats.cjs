@@ -5,7 +5,7 @@ const { newId, nowIso, clip } = require('../core/util.cjs');
 const { POLICY, fence, looksLikeSteering, persona, verifyPolicy } = require('./policy.cjs');
 const { noticeFacts } = require('../knowledge/memory.cjs');
 const { tokens } = require('../knowledge/search.cjs');
-const { GUIDE } = require('./boost.cjs');
+const { GUIDE } = require('./boost.cjs'), checking = require('../creations/checks.cjs');
 const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
 
 const topicOf = (...parts) => parts.filter(Boolean).join(' ').slice(0, 4000);
@@ -61,8 +61,9 @@ class Chats {
     this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [], to: last.to || '' });
   }
   // Something an agent has to say in a conversation without being asked just now, such as the finished result.
-  post(id, { agent = '', text }) {
-    const chat = this.clean(id), m = { id: newId('g'), role: 'assistant', ...(agent ? { agent } : {}), text, t: nowIso(), steps: [] }; chat.messages.push(m); chat.updated = m.t; this.put(chat); this.emit({ type: 'add', chatId: id, message: m }); return m;
+  // more: what else the owner should see with it, such as the test of a page and which AI wrote it.
+  post(id, { agent = '', text, more = {} }) {
+    const chat = this.clean(id), m = { id: newId('g'), role: 'assistant', ...(agent ? { agent } : {}), text, t: nowIso(), steps: [], ...more }; chat.messages.push(m); chat.updated = m.t; this.put(chat); this.emit({ type: 'add', chatId: id, message: m }); return m;
   }
   // question: what this request is about, for the lessons of the agent.
   system(agent, question = '', how) {
@@ -75,30 +76,53 @@ class Chats {
     const r = await this.team.hermes.ask(question.text, { session: chat.id, signal, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, allow: step => this.team.hermesAllow(step, { signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } }) });
     row.status = 'done'; row.detail = r.question ? 'Hermes has a question' : ''; delete row.approvalId; reply.text = r.question ? r.question + (r.choices.length ? '\n\n' + r.choices.map(c => '- ' + c).join('\n') : '') : r.answer; push();
   }
-  // Tries out what was just made, like a person would, and lets the AI fix what is wrong. The creation is already saved, so a
-  // problem here never costs the answer.
-  async polish({ chat, question, talk, reply, steps, push, signal, ask, use, strong, taint }) {
-    if (!this.tryOut || !this.creations) return; const seen = new Map(); for (const s of steps) if (s.status === 'done' && ['make_creation', 'change_creation'].includes(s.action) && ['page', 'picture'].includes(s.creation?.kind)) seen.set(s.creation.id, s.creation.title);
+  // Tries out what was just made, like a person would, and lets the AI fix what is wrong. For a page the AI first writes checks
+  // from what the owner asked for, and Golem runs them. The creation is already saved, so a problem here never costs the answer.
+  async polish({ chat, question, goal, talk, reply, steps, push, signal, ask, use, strong, taint }) {
+    if (!this.tryOut || !this.creations) return; const seen = new Map(), said = [], add = c => { if (['page', 'picture'].includes(c?.kind)) seen.set(c.id, c.title); };
+    for (const s of steps) if (s.status === 'done' && ['make_creation', 'change_creation'].includes(s.action)) add(s.creation); for (const c of reply.creations || []) add(c);
+    const wish = clip(goal || question.text, 4000);
     for (const [id, title] of [...seen].slice(-3)) {
-      const row = { id: newId('s'), action: 'test_creation', title: `Test "${clip(title, 60)}"`, status: 'running', detail: 'Opening it and pressing a few things' }; steps.push(row); push(); let fixed = 0;
+      const row = { id: newId('s'), action: 'test_creation', title: `Test "${clip(title, 60)}"`, status: 'running', detail: 'Opening it and pressing a few things' }; steps.push(row); push(); let checks = null, looks = [], missed = '', fixed = 0, best = null;
+      const show = ran => { row.checks = ran.map(c => ({ name: c.name, ok: c.ok, why: c.ok ? '' : clip(c.why, 200) })); };
+      const base = [...talk, ...(talk.at(-1).role === 'user' ? [] : reply.text && talk.at(-1).role === 'tool' ? [{ role: 'assistant', content: reply.text }] : [])];
+      const send = async (start, pics, end, tools) => {
+        const { text } = this.creations.at(id), code = text.length <= 60000 ? `Its text now:\n${fence(title, text)}\n` : '', body = images => ({ role: 'user', content: start + (images.length ? 'The pictures show it at the start' + (images.length > 1 ? ' and afterwards' : '') + '.\n' : '') + code + end, images });
+        try { return await ask([...base, body(pics)], { signal, tools, from: 'Testing creations' }); } catch (e) { if (signal.aborted || !pics.length || e.code === 'limit') throw e; return ask([...base, body([])], { signal, tools, from: 'Testing creations' }); } // not every model can see
+      };
       try {
         for (let round = 0; ; round++) {
-          const at = this.creations.at(id), r = await this.tryOut(at, { signal }), bad = r.errors.length; row.detail = bad ? `Found ${bad === 1 ? 'a problem' : bad + ' problems'}: ${clip(r.errors[0], 160)}` : fixed ? 'Fixed, and it works now' : 'It opened without errors'; push();
-          // Without problems it is looked at once, and only by a strong model: a light one makes a good page worse.
-          if (round >= ROUNDS || (!bad && (round > 0 || !strong))) { if (bad) row.status = 'failed'; break; }
-          row.detail += bad ? '. Fixing it' : '. Looking at it'; push(); if (at.outside) taint();
-          const about = `<app_notes>\nGolem opened the creation "${title}" (${id}, version ${at.version}) in a test window${r.pressed ? ` and pressed "${r.pressed}" and a few keys` : ''}.\n${bad ? 'Problems:\n' + fence('Test of a creation', r.errors.map(e => '- ' + e).join('\n')) : 'No errors.'}\n`, how = `Compare it with what the owner asked for: ${clip(question.text, 1500)}\nFix real problems only: errors, parts that do not work, a blank or broken layout, text that cannot be read, something that is missing. Use change_creation once with everything that has to change. If nothing is wrong, change nothing and answer only: OK\n</app_notes>`;
-          const tools = [this.actions.tool('change_creation')], base = [...talk, ...(talk.at(-1).role === 'user' ? [] : reply.text && talk.at(-1).role === 'tool' ? [{ role: 'assistant', content: reply.text }] : [])], code = at.text.length <= 60000 ? fence(title, at.text) + '\n' : '';
-          const send = pics => ask([...base, { role: 'user', content: about + (pics.length ? 'The pictures show it at the start' + (pics.length > 1 ? ' and afterwards' : '') + '.\n' : '') + `Its text now:\n${code}` + how, images: pics }], { signal, tools });
-          let a; try { a = await send(r.pictures); } catch (e) { if (signal.aborted || !r.pictures.length || e.code === 'limit') throw e; a = await send([]); } // not every model can see
-          const call = a.toolCalls.find(c => c.name === 'change_creation'); if (!call) { row.detail = bad ? row.detail.replace('. Fixing it', '') : 'It works, and nothing had to change'; if (bad) row.status = 'failed'; break; }
-          talk.push({ role: 'assistant', content: a.text, toolCalls: [call], raw: a.toolCalls.length === 1 ? a.raw : null, by: a.toolCalls.length === 1 ? a.by : 'mixed' }); await use({ ...call, args: { ...call.args, id } }); if (steps.at(-1).status !== 'done') { row.status = 'failed'; row.detail = 'The fix did not fit. The version from before is kept.'; break; } fixed++;
+          const at = this.creations.at(id), page = at.kind === 'page', r = await this.tryOut(at, { signal, checks: checks || [] }), head = `<app_notes>\nGolem opened the creation "${title}" (${id}, version ${at.version}) in a test window${r.pressed ? ` and pressed "${r.pressed}" and a few keys` : ''}.\n`; if (at.outside) taint();
+          if (page && !checks) {
+            row.detail = 'Working out what to check'; push(); let got = { checks: [], looks: [] };
+            try { const a = await send(head, strong ? r.pictures : [], `The owner asked for: ${wish}\n${checking.HOW}\n</app_notes>`, [checking.TOOL]); got = checking.clean(a.toolCalls.find(c => c.name === checking.TOOL.name)?.args); } catch (e) { if (signal.aborted) throw e; missed = clip(e.message, 160); }
+            checks = got.checks; looks = strong ? got.looks : []; if (checks.length) { row.detail = `Running ${checks.length === 1 ? '1 check' : checks.length + ' checks'}`; push(); const x = await this.tryOut(at, { signal, checks, only: true }); r.checks = x.checks; r.errors.push(...x.errors.filter(e => !r.errors.includes(e))); }
+          }
+          const ran = r.checks || [], failed = ran.filter(c => !c.ok), bad = [...r.errors, ...(page ? checking.lint(at.text) : []), ...(round ? [] : looks)], n = bad.length + failed.length; show(ran);
+          const tell = (ran, bad) => { if (page) said.push(checking.report(title, ran) + (bad.length ? ' Still wrong: ' + bad.map(t => clip(t, 160)).join(' ') : '')); };
+          // A change that broke more than it repaired is taken back.
+          if (best && n > best.n) { this.creations.save(id, best.text, { by: 'golem', outside: !!at.outside }); show(best.ran); row.status = 'failed'; row.detail = 'The fix made it worse, so Golem went back to the version before.'; tell(best.ran, best.bad); break; }
+          best = { n, text: at.text, ran, bad }; const all = ran.length ? `${ran.length - failed.length} of ${ran.length} checks passed` : '', first = clip(failed[0]?.name || bad[0] || '', 160);
+          const end = () => { row.status = n ? 'failed' : 'done'; row.detail = [n ? `${n === 1 ? 'A problem is' : n + ' problems are'} left: ${first}` : fixed ? 'Fixed, and it works now' : 'It opened without errors', all, missed && 'Golem could not work out more checks: ' + missed].filter(Boolean).join('. '); tell(ran, bad); };
+          if (round >= ROUNDS || (!n && (page || round > 0 || !strong))) { end(); break; }
+          row.detail = n ? `Found ${n === 1 ? 'a problem' : n + ' problems'}: ${first}. Fixing it` : 'It opened without errors. Looking at it'; push();
+          const list = [...bad, ...failed.map(c => `Check "${c.name}" failed: ${c.why}`)], a = await send(head + (n ? 'Problems:\n' + fence('Test of a creation', list.map(e => '- ' + e).join('\n')) : 'No errors.') + '\n', r.pictures, `Compare it with what the owner asked for: ${wish}\nFix real problems only: errors, checks that failed, parts that do not work, a blank or broken layout, text that cannot be read, something that is missing. Find the cause of each first. Use change_creation once with everything that has to change, and keep everything else as it is. When a check itself is wrong and the page is right, leave the page alone. If nothing is wrong, change nothing and answer only: OK\n</app_notes>`, [this.actions.tool('change_creation')]);
+          const call = a.toolCalls.find(c => c.name === 'change_creation'); if (!call) { end(); if (!n) row.detail = 'It works, and nothing had to change'; break; }
+          talk.push({ role: 'assistant', content: a.text, toolCalls: [call], raw: a.toolCalls.length === 1 ? a.raw : null, by: a.toolCalls.length === 1 ? a.by : 'mixed' }); await use({ ...call, args: { ...call.args, id } }); if (steps.at(-1).status !== 'done') { end(); row.status = 'failed'; row.detail = 'The fix did not fit. The version from before is kept.'; break; } fixed++;
         }
-        if (row.status === 'running') row.status = 'done';
-      } catch (e) { if (signal.aborted) throw e; row.status = 'failed'; row.detail = 'Could not finish the check: ' + clip(e.message, 160); }
+      } catch (e) { if (signal.aborted) throw e; row.status = 'failed'; row.detail = 'Could not finish the check: ' + clip(e.message, 160); said.push(`Golem could not finish testing "${title}".`); }
       push();
     }
+    if (said.length) reply.tested = said.join('\n');
   }
+  // A page that was typed into the answer becomes a creation at once, so it is tested like one, and the answer does not keep a
+  // second copy that is out of date after the first fix. Notes with ids of creations that do not exist are taken out.
+  keepCode(chat, reply, outside) {
+    if (!reply.text || !this.creations) return; let { text } = reply; const made = this.creations.collect(chat, reply, { outside, onblock: (b, c) => { if (c.kind !== 'code') text = text.replace(b.raw, () => `*The code is in "${c.title}".*`); } }); if (made.length) reply.creations = made;
+    const real = new Set(this.creations.list({ hidden: true }).map(c => c.id)), fake = t => [...t.matchAll(/\bcr_\w+/g)].some(m => !real.has(m[0])); reply.text = text.replace(/\*?\([^()\n]*\bcr_\w+[^()\n]*\)\*?/g, t => fake(t) ? '' : t).trim();
+  }
+  // Who a request counts for on the Usage page.
+  sourceOf(chat, who) { let name = 'Golem chat'; if (who) try { name = this.team.get(who).name; } catch { /* removed since */ } return chat.project ? `${name}, in projects` : name; }
   async answer(chat, signal, suggestions, material = [], outside = false) {
     const question = chat.messages.at(-1), used = [], steps = [];
     const who = question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
@@ -115,7 +139,7 @@ class Chats {
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       // Projects, and chats that make something, use the stronger AI. pick: what the owner chose for this one project.
       const project = chat.project && this.team?.settings(chat.project), pick = project ? project.ai : null, boosted = !!this.boost && (!!project || this.boost.wants(question.text, !!this.creations?.about(chat).length));
-      const ask = async (messages, options) => { if (!boosted) return this.ai.chat(messages, options); const r = await this.boost.chat(messages, options, pick); if (r.instead) reply.note = r.instead; return r; };
+      const by = this.sourceOf(chat, who), ask = async (messages, more) => { const options = { from: by, ...more }; if (!boosted) return this.ai.chat(messages, options); const r = await this.boost.chat(messages, options, pick); if (r.instead) reply.note = r.instead; if (r.model) reply.model = r.model; return r; };
       const tips = boosted && this.fixes ? this.fixes.pick(topicOf(project?.goal, question.text)) : []; for (const n of tips) used.push({ kind: 'lesson', title: n.rule, ref: n.id });
       const now = this.now();
       // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
@@ -169,7 +193,8 @@ class Chats {
         talk.push({ role: 'assistant', content: r.text, toolCalls: r.toolCalls, raw: r.raw, by: r.by });
         for (const call of r.toolCalls) await use(call);
       }
-      if (boosted && this.boost.settings().test) await this.polish({ chat, question, talk, reply, steps, push, signal, ask, use, strong: this.boost.strong(pick), taint: () => { tainted = true; } });
+      if (boosted) try { this.keepCode(chat, reply, tainted); push(); } catch { /* the answer matters more */ }
+      if (boosted && this.boost.settings().test) await this.polish({ chat, question, goal: project?.goal ? (question.text.startsWith('Project: ') ? project.goal : `${project.goal}\n\nNow: ${question.text}`) : '', talk, reply, steps, push, signal, ask, use, strong: this.boost.strong(pick), taint: () => { tainted = true; } });
       }
     } catch (e) {
       reply.stopped = signal.aborted; if (!signal.aborted) { reply.error = e.message; reply.code = e.code || ''; }
@@ -177,7 +202,9 @@ class Chats {
     }
     if (suggestions.length) reply.remembered = suggestions;
     // Code that was only written into the answer is kept with the creations too.
-    if (reply.text && this.creations) try { const made = this.creations.collect(chat, reply, { outside: tainted }); if (made.length) reply.creations = made; } catch { /* the answer matters more */ }
+    if (reply.text && this.creations) try { const made = this.creations.collect(chat, reply, { outside: tainted }); if (made.length) reply.creations = [...(reply.creations || []), ...made]; } catch { /* the answer matters more */ }
+    // One card for each: a page that was fixed afterwards is already shown with the fix.
+    if (reply.creations) { reply.creations = reply.creations.filter(c => !steps.some(x => x.status === 'done' && x.creation?.id === c.id)); if (!reply.creations.length) delete reply.creations; }
     if (!this.secret.has(chat.id) && !this.store.has('chat-' + chat.id)) return reply; // deleted while answering
     const fresh = this.clean(chat.id); fresh.messages.push(reply); fresh.updated = nowIso(); this.put(fresh);
     this.emit({ type: 'done', chatId: chat.id, message: reply });

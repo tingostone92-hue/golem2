@@ -13,7 +13,8 @@ Read your draft as somebody who wants to find what is wrong with it.
 - **Facts:** for each important fact, where did it come from: a tool result, a source, or your own memory? Look up what came from memory if it can change (prices, dates, scores, rules, versions). If you cannot, say you are not sure.
 - **Numbers:** work each sum out again in a different way. Check units, days of the week and time zones.
 - **Dates:** compare them with today's date.
-- **Done or not:** say something is done only when a tool result shows it.
+- **Done or not:** say something is done or tested only when a tool result shows it.
+- **Plan and result:** does the finished work do what your own plan said? Every feature you name must really be in it.
 - **Missing:** what would the owner ask next? Add it if it is one line.
 - **Cut:** remove anything that does not help.
 

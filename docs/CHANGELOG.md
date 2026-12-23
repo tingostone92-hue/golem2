@@ -1,5 +1,24 @@
 # Change log
 
+## 4.10.0
+
+New
+- Golem checks the pages it makes against what you asked for. The AI writes up to ten checks, Golem runs them in the hidden window, fixes what fails and shows the list under "What Golem checked". A fix that makes it worse is taken back. It also tries a phone width, and finds dates taken in UTC, alert boxes, fields without a label and rows of buttons with the same name.
+- Pages keep what you type into them, up to 200 KB each. "Clear what is saved in it" is under the three dots.
+- Seven lessons for agents that write code, such as CodeBot: sort by the entered date, today without UTC, honest tests, the plan and the code agree, only say what is there, labels for repeated buttons, and code goes into a creation. They are in the Classroom and can be changed or deleted.
+- A new habit, "Build small apps". The habits about testing, checking and saving were sharpened.
+- "Fix with Claude" is also under every creation card in a chat.
+- Usage: every key has its own card with where the requests came from (the chat, each agent, projects, Research, Classroom and more), use per model, and its limit. OpenRouter and Groq name the limit themselves, and so does Google when it says no. AgentMail and Supermemory are counted too.
+- Usage: Athena (Nana), read from the count it keeps on this PC.
+- Answers of projects and creations say which AI and which habit they were written with.
+
+Fixed
+- In a project, the answer of an agent did not show the card of what it made, the test, or a note about a limit.
+- A page that the AI typed into its answer instead of saving it was never tested. Now it becomes a creation and is tested like one.
+- For a request with the word "test" in it, the habit about testing went along instead of the one about building.
+- One empty answer from the strong model sent the next two minutes of work to a lighter one. It now gets a second try, and so does a project task that fails for a passing reason.
+- Names of creations that do not exist are taken out of answers.
+
 ## 4.9.0
 
 New

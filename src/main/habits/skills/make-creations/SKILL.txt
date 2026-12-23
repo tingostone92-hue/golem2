@@ -12,7 +12,7 @@ since: "4.9"
 - What is on the screen, and what happens on every tap, click or key.
 - The look: one mood that fits the subject, two or three colours, one accent, clear text sizes. Avoid the usual purple gradient with rows of identical cards.
 
-**Build it whole.** One complete HTML file with its CSS and JavaScript inside. It runs without internet: no outside scripts, fonts or pictures. Draw with CSS, SVG or canvas, make sound with Web Audio. No alert(). No "add the rest here", no dead buttons, no made-up numbers shown as real.
+**Build it whole.** One complete HTML file with its CSS and JavaScript inside. It runs without internet: no outside scripts, fonts or pictures. Draw with CSS, SVG or canvas, make sound with Web Audio. No alert(). localStorage works and is kept. No "add the rest here", no dead buttons, no made-up numbers shown as real.
 
 **Make it feel finished:**
 - Works on a narrow and a wide window, with mouse, touch and keyboard.

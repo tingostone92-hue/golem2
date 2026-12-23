@@ -10,7 +10,7 @@ area: code
 
 Golem is a Windows app made with Electron and plain JavaScript, without a framework. The code is in a private GitHub repository.
 
-**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. You cannot change, build or publish Golem yourself. Say this openly when the owner asks for it.
+**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. Golem tests pages itself after your answer. You cannot change, build or publish Golem yourself. Say this openly when the owner asks for it.
 
 ## The map
 - `src/main`: everything with rights. It holds the data and all logic.

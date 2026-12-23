@@ -65,3 +65,26 @@ test('usage: Golem counts its own Gemini requests, tokens and refusals per day',
   const { core, time, call } = build(); core.ai.used('gemini', { input: 100, output: 20 }); core.ai.used('gemini', { limited: true }); time.at = '2030-11-05T09:00:00'; core.ai.used('gemini', { input: 5, output: 5 }); core.search.used('tavily'); const { gemini: { counted: c }, tavily } = await call('usage:get'); assert.deepEqual([c.today.requests, c.week.requests, c.month.limited, c.month.tokens], [1, 3, 1, 130]); assert.equal(c.days.length, 30); assert.equal(tavily.counted.today.requests, 1);
   time.at = '2031-03-05T09:00:00'; core.ai.used('gemini', {}); assert.deepEqual(Object.keys(core.store.get('usage').days), ['2031-03-05']);
 });
+test('usage: requests are split by where they came from and by model, with the limit of each key', async () => {
+  const { core, call, time } = build({ fetcher: async (url, init = {}) => {
+    const u = String(url); if (u === 'https://openrouter.ai/api/v1/key') return new Response(JSON.stringify({ data: { usage_monthly: 0, limit: null, limit_remaining: null, free_model_daily_requests: { used: 12, limit: 50, remaining: 38 } } }));
+    if (u.includes('groq.com')) return new Response('data: {"choices":[{"delta":{"content":"hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2}}\n\ndata: [DONE]\n\n', { headers: { 'x-ratelimit-limit-requests': '250' } });
+    if (u.includes('hydrogen')) return new Response(JSON.stringify({ error: { message: 'You exceeded your current quota', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '25' }] }] } }), { status: 429 });
+    void init; return new Response('data: {"candidates":[{"content":{"parts":[{"text":"hi"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":3}}\n\n');
+  } });
+  core.store.set('usage', { days: { [time.at.slice(0, 10)]: { gemini: { requests: 2, input: 4, output: 4, limited: 0 } } } }); // counted by an older Golem
+  for (const k of ['gemini', 'groq', 'openrouter', 'openai']) core.vault.set(k, 'k-' + k); core.ai.save({ provider: 'gemini', model: 'gemini-3.5-flash-lite' }); const ask = [{ role: 'user', content: 'x' }];
+  await core.ai.from('Research').chat(ask); await core.ai.chat(ask, { from: 'CodeBot, in projects' }); await core.ai.chat(ask, { from: 'CodeBot, in projects' }); await core.ai.chat(ask); await assert.rejects(core.ai.chat(ask, { from: 'Research', use: { provider: 'gemini', model: 'gemini-4-hydrogen' } })); await core.ai.chat(ask, { from: 'Golem chat', use: { provider: 'groq', model: 'openai/gpt-oss-120b' } });
+  await call('usage:refresh', {}); const v = await call('usage:get'), g = v.gemini, row = (l, name) => l.rows.find(r => r.name === name), o = id => v.others.find(x => x.id === id);
+  assert.deepEqual(g.counted.by.map(x => [x.name, x.today]).sort(), [['Before Golem 4.10', 2], ['CodeBot, in projects', 2], ['Other', 1], ['Research', 2]]); assert.equal(g.counted.by.reduce((n, x) => n + x.month, 0), g.counted.month.requests);
+  assert.deepEqual(row(g.limit, 'gemini-3.5-flash-lite'), { name: 'gemini-3.5-flash-lite', used: 4, max: 500, sure: false }); assert.deepEqual(row(g.limit, 'gemini-4-hydrogen'), { name: 'gemini-4-hydrogen', used: 0, max: 25, sure: true }, 'Google named its own number');
+  assert.deepEqual(o('groq').limit.rows, [{ name: 'openai/gpt-oss-120b', used: 1, max: 250, sure: true }]); assert.deepEqual(o('openrouter').limit.rows, [{ name: 'Free models', used: 12, max: 50, sure: true }]); assert.match(o('openai').limit.note, /no free limit/); assert.equal(o('xai'), undefined);
+});
+test('usage: Athena\'s own count is read, and a missing, broken or odd file does no harm', () => {
+  const fs = require('node:fs'), path = require('node:path'), { readAthena, fileIn } = require('../../src/main/usage/athena.cjs'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'athena-')), now = new Date('2030-11-05T09:00:00'), file = fileIn(dir); fs.mkdirSync(path.dirname(file));
+  assert.deepEqual(readAthena('', now), { found: false }); assert.deepEqual(readAthena(file, now), { found: false });
+  fs.writeFileSync(file, JSON.stringify({ '2030-11-04': { requests: 4, free: 1, ai: { gemini: { calls: 6, input: 100, output: 10 } } }, '2030-11-05': { requests: 3, free: 2, ai: { gemini: { calls: 2, input: 5, output: 5 }, 'gemini-live': { calls: 1, input: 1, output: 1 }, '<b>x</b>': { calls: 9 } } } }));
+  const a = readAthena(file, now); assert.deepEqual([a.today, a.month], [{ asked: 3, free: 2 }, { asked: 7, free: 3 }]); assert.deepEqual(a.engines.map(e => [e.name, e.today, e.month, e.tokens]), [['Gemini', 2, 8, 120], ['Gemini Live (voice)', 1, 1, 2]]); assert.equal(a.days.at(-1).requests, 3);
+  for (const odd of ['{"2030', '[]', 'null', '{"2030-11-05":{"requests":"9","ai":[1]}}']) { fs.writeFileSync(file, odd); const r = readAthena(file, now); assert.equal(r.found, true); assert.ok(r.error || r.today.asked === 0); }
+  fs.rmSync(dir, { recursive: true });
+});

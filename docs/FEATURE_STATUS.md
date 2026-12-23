@@ -8,16 +8,16 @@
 | --- | --- | --- |
 | Inbox | Works | Email of all accounts and Golem's own updates in one list. |
 | Agent team and projects | Works, needs an AI key | Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
-| Golem's habits | Works | 25 working and coding skills that come with each update. Tested with a pretend AI and a pretend Supermemory. How much better the answers get with a real AI has not been measured. |
+| Golem's habits | Works | 26 working and coding skills that come with each update. Tested with a pretend AI and a pretend Supermemory. How much better the answers get with a real AI has not been measured. |
 | Classroom | Works, needs an AI key | Tested with a pretend AI and a pretend Supermemory. Not tried with a real AI yet. A lesson uses 3 to 6 AI requests, "Prove it" about 22. |
 | Other AIs as the Teacher | Works, each needs its own key | Tested with pretend services. No real key of Claude, ChatGPT, Grok, DeepSeek, Groq or OpenRouter was tried. |
 | Creations | Works, needs an AI key | Documents, code, web pages and SVG pictures with versions, like Claude's artifacts. Tested with a pretend AI. React components and Mermaid diagrams have no preview, and a page has no internet. |
 | Creation boost and AI per project | Works, needs an AI key | Tested with pretend services, among them Google's answers at a used up limit. No real key was tried. The names of the free models change; when one is gone, Golem uses the next. |
-| Testing what it made | Works | Finds errors, empty pages, endless loops and pages that are too wide. It presses one button and a few keys, so it does not find every mistake. |
+| Testing what it made | Works, needs an AI key | Runs up to ten checks written by the AI from your request, and finds errors, empty pages, endless loops, wrong widths, UTC dates and missing labels. A check can be wrong or miss something. Tested with a pretend AI and a real answer of CodeBot. |
 | Fix with Claude | Works | You copy and paste; Golem does not talk to Claude itself. Tested with a pretend answer. The notes help the AI, they do not retrain it. |
 | Email | Needs you | Your Google sign-in for each account. Reading, searching, folders, star, archive, drafts and sending were tested against a pretend Google with three accounts. A list shows the newest 200 emails; search reaches the rest. A school can block its account. |
 | School, Grades, Planner | Works | Rebuilt from Golem 2 with the same data. |
-| Usage | Needs you | Your keys. Tavily and Steel answer Golem, but no real key has been tried. Google offers no way to look up Gemini usage with a key, so Golem counts its own requests and links to Google. |
+| Usage | Needs you | Your keys. Tavily and Steel answer Golem, but no real key has been tried. Google offers no way to look up Gemini usage with a key, so Golem counts its own requests, by where they came from and by model, and links to Google. Gemini's free limits come from other sites until Google names one. Athena's count is read from its own file; tested with a made-up file. |
 | Chat that can act | Works | Needs an AI key. Shows each step, asks first, can be stopped and undone. |
 | Visual automation builder | Works | Mail, calendar and Canvas triggers need those accounts. "App launch" is one of the triggers; free browser events are not. |
 | Knowledge Hub | Works | Full text search on the PC. "Search by meaning" asks the AI for related words; there is no vector index. |

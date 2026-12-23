@@ -16,12 +16,15 @@ const GUIDE = `When you make a page, game, tool or picture for the owner:
 - Give it one look that fits the subject: two or three colours, one accent, clear text sizes, good contrast. No generic purple gradient, no rows of identical cards.
 - Build all of it: no dead buttons, no "rest goes here", no invented numbers shown as real. It must work in a narrow and a wide window, with mouse, touch and keyboard.
 - Start, empty, win, lose and error all need a proper screen. Games move by elapsed time, get harder slowly and can be restarted at once.
-- Read your code once as the person using it before you hand it over, and fix what breaks.`;
+- Read your code once as the person using it before you hand it over, and fix what breaks. Then go through the request point by point and find the line of code that does each one. Where your plan and the code differ, correct one of them.
+- "Newest first" goes by the date a person entered, not by when it was added. For today and this week use getFullYear, getMonth and getDate: toISOString is UTC, and in the evening that is already tomorrow. A repeated button says what it belongs to: "Delete Lacrosse, March 3".
+- Save it with make_creation, and do not paste its code into your answer. Only use ids that a tool gave you.
+- You cannot run code yourself. Golem tests the page after your answer and shows the owner the results. So never say that you tested or checked something. When the owner wants test cases, write what to do and what should happen, under "To check". Name every wish that is not met.`;
 const name = (provider, model) => model || SPECS[provider]?.label || provider;
 const idOf = u => `${u.provider}|${u.model}`;
 // Google counts days in Pacific time.
 function untilMidnightPacific(now) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour12: false, hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(now).map(x => [x.type, +x.value])); return 864e5 - ((p.hour % 24) * 3600 + p.minute * 60 + p.second) * 1000 + 30e3; }
-const restFor = (e, now) => e.code === 'limit' ? e.daily ? untilMidnightPacific(now) : Math.min(Math.max((e.wait || 60) * 1000, 5000), 10 * MIN) : e.code === 'credit' || e.code === 'model' ? 360 * MIN : e.code === 'request' ? 0 : 2 * MIN;
+const restFor = (e, now) => e.code === 'limit' ? e.daily ? untilMidnightPacific(now) : Math.min(Math.max((e.wait || 60) * 1000, 5000), 10 * MIN) : e.code === 'credit' || e.code === 'model' ? 360 * MIN : ['request', 'empty', 'stream'].includes(e.code) ? 0 : 2 * MIN;
 // What tools did so far, as plain text. A model cannot always continue from another model's tool calls.
 function plain(messages) {
   return messages.map(m => {
@@ -58,8 +61,10 @@ class Boost {
     for (const u of tries) {
       const id = idOf(u), moved = messages.some(m => m.toolCalls?.length && m.by && m.by !== id), normal = id === ownId;
       try {
-        const r = await this.ai.chat(moved ? plain(messages) : messages, { ...options, ...(normal && list.length === 1 && !pick?.provider ? {} : { timeout: Math.max(options.timeout || 0, LONG), ...(u.provider === 'gemini' ? { thinking: 'high' } : {}) }), ...(normal ? {} : { use: u }) });
-        return { ...r, by: id, ...(missed ? { instead: this.explain(missed, u) } : {}) };
+        const go = () => this.ai.chat(moved ? plain(messages) : messages, { ...options, ...(normal && list.length === 1 && !pick?.provider ? {} : { timeout: Math.max(options.timeout || 0, LONG), ...(u.provider === 'gemini' ? { thinking: 'high' } : {}) }), ...(normal ? {} : { use: u }) });
+        // An empty or broken answer is often a one-off, also from a strong model. It gets one more chance before a lighter one takes over.
+        const r = await go().catch(e => { if (options.signal?.aborted || !['empty', 'stream'].includes(e.code)) throw e; return go(); });
+        return { ...r, by: id, model: name(u.provider, u.model), ...(missed ? { instead: this.explain(missed, u) } : {}) };
       } catch (e) {
         if (options.signal?.aborted || !ELSEWHERE.has(e.code)) throw e; last = e; const ms = restFor(e, this.now()); if (ms && list.length > 1) this.resting.set(id, { until: +this.now() + ms, why: e.daily ? 'daily' : e.code }); missed ||= { from: u, why: e.daily ? 'daily' : e.code };
       }

@@ -25,6 +25,6 @@ export async function pickAI(project = null) {
 // The part on the AI page of Settings.
 export function boostGroup(box) {
   const draw = async () => { const d = await call('boost:get'), save = v => run(async () => { await call('boost:switch', v); draw(); })();
-    fill(box, h('h2', 'Creation boost'), row('Stronger AI for projects', 'Projects, and chats that make something, use a stronger model that thinks longer', toggle(d.on, v => save({ on: v }), 'Stronger AI for projects')), d.on && row('AI for all projects', d.label, h('button.btn.sm', { onclick: run(async () => { if (await pickAI()) draw(); }) }, 'Change')), d.on && row('Test what it made', 'Golem opens a new page or picture out of sight, presses a few things and fixes what is wrong. This uses one to three more AI requests.', toggle(d.test, v => save({ test: v }), 'Test what it made'))); };
+    fill(box, h('h2', 'Creation boost'), row('Stronger AI for projects', 'Projects, and chats that make something, use a stronger model that thinks longer', toggle(d.on, v => save({ on: v }), 'Stronger AI for projects')), d.on && row('AI for all projects', d.label, h('button.btn.sm', { onclick: run(async () => { if (await pickAI()) draw(); }) }, 'Change')), d.on && row('Test what it made', 'Golem opens a new page or picture out of sight, runs checks made from your request and fixes what fails. This uses one to three more AI requests.', toggle(d.test, v => save({ test: v }), 'Test what it made'))); };
   run(draw)();
 }

@@ -26,3 +26,5 @@ Really click it. Look at a picture of it. Try a narrow window, the keyboard only
 - Say what was run and the numbers: "42 tests, 42 passed."
 - A failing test is news. Never delete, skip or loosen it to make it pass, unless the wish itself changed, and then say so.
 - If nothing could be run, say "not tested" and tell the owner how to try it in two or three steps.
+- Asked for the tests you checked? List only those with a result from a tool. A case you thought through is "to check", not "checked".
+- Try the clock too: late in the evening, on a Sunday, on the last day of a month.
