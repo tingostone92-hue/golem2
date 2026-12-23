@@ -45,6 +45,7 @@ To bring another agent into a chat, press **Loop in** at the top or just say it 
 Teach one of your agents something it should do better. Open **Modules**, **Classroom**, pick an agent and type a topic.
 
 - The Teacher explains, asks one question, and checks the answer. If it is wrong, the agent tries once more. Type at any time, and what you write counts in the next step. The square stops the lesson, and **Try again** carries on.
+- **Teacher** on the right shows which AI teaches. Claude is picked from the start, but it needs its own paid key; until then Golem's own AI teaches. Press **Set up** or **Change** to pick another one. Gemini, Groq and OpenRouter have free plans. ChatGPT, Grok and DeepSeek need prepaid credit.
 - The AI model itself does not change. Golem keeps the rule from each lesson and gives it to that agent in its chats and projects. Other agents do not get it.
 - On the right you can change a lesson, switch it off or delete it. Lessons that were not understood are kept for practice and never used.
 - When you paste text or a link, the lesson waits for your yes, because that text could hold hidden instructions.

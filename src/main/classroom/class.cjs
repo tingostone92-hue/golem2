@@ -2,7 +2,19 @@
 // The Classroom: a group chat of the owner, a Teacher and one agent that learns. Teacher and agent are always separate AI
 // requests, and neither has tools: they only talk. What the agent takes away becomes a lesson, see lessons.cjs.
 const { newId, nowIso, clip } = require('../core/util.cjs'), { fence, looksLikeSteering } = require('../ai/policy.cjs');
-const { Lessons, usable, looksSecret, hideSecrets, asRule, oneLine, NO_SECRET, MOST } = require('./lessons.cjs'), { prove, ABOUT_REQUESTS } = require('./proof.cjs');
+const { SPECS } = require('../ai/providers.cjs'), { Lessons, usable, looksSecret, hideSecrets, asRule, oneLine, NO_SECRET, MOST } = require('./lessons.cjs'), { prove, ABOUT_REQUESTS } = require('./proof.cjs');
+// Who can be the Teacher. What it costs is what the owner sees before adding a key (checked December 2026).
+const TEACHERS = {
+  anthropic: { name: 'Claude', cost: 'Paid, about a cent for ten lessons', note: 'Needs an API account with prepaid credit, usually at least $5. The free Claude app and its plans do not include this. For people 18 or older.', site: 'https://platform.claude.com/settings/keys' },
+  gemini: { name: 'Gemini', cost: 'Has a free plan', note: 'The same key Golem uses. On the free plan Google may read what is sent. For people 18 or older.', site: 'https://aistudio.google.com/apikey' },
+  groq: { name: 'Groq', cost: 'Has a free plan, no card', note: 'Runs gpt-oss, the open model from the makers of ChatGPT. About 100 requests a day are free. Not the same as Grok.', site: 'https://console.groq.com/keys' },
+  openrouter: { name: 'OpenRouter', cost: 'Has free models, no card', note: 'Picks one of the models that are free that day, about 50 requests a day. Quality changes, and some free models learn from what you send.', site: 'https://openrouter.ai/settings/keys' },
+  openai: { name: 'ChatGPT', cost: 'Paid, about a cent for ten lessons', note: 'Needs an OpenAI API account with prepaid credit, at least $5. The free ChatGPT app does not include this.', site: 'https://platform.openai.com/api-keys' },
+  xai: { name: 'Grok', cost: 'Paid, about a cent or two for each lesson', note: 'Needs an xAI API account with prepaid credit. The Grok app does not include this.', site: 'https://console.x.ai' },
+  deepseek: { name: 'DeepSeek', cost: 'Paid, less than a cent for each lesson', note: 'Needs a DeepSeek API account with prepaid credit. The free DeepSeek app does not include this. Its servers are in China.', site: 'https://platform.deepseek.com/api_keys' },
+  ollama: { name: 'Ollama', cost: 'Free, on this PC', note: 'Uses a model you already have in Ollama. Nothing leaves this PC.' },
+  golem: { name: 'Same as Golem', cost: 'No extra key', note: 'The AI that Golem uses for everything else also teaches.' }
+};
 const LIMIT = 6, TRIES = 2, KEEP = 300, SHOWN = 16, LONG = 1500, box = agent => 'class-' + agent;
 // Text the owner did not write: pasted in, very long, with a link, laid out like an email, or trying to give orders.
 const fromOutside = t => t.length > LONG || /https?:\/\/|\bwww\.\w/i.test(t) || (t.match(/^(from|to|cc|subject|sent|date):\s/gim) || []).length > 1 || looksLikeSteering(t);
@@ -22,7 +34,22 @@ class Classroom {
   // work: where a lesson is. It stays when something goes wrong, so "Try again" carries on from the same place.
   chat(agent) { return this.store.get(box(agent), { agent, messages: [], topic: '', question: '', unread: false, work: null }); }
   change(agent, fn) { const c = this.chat(agent); fn(c); c.messages = c.messages.slice(-KEEP); this.store.set(box(agent), c); this.emit({ type: 'change' }); return c; }
-  add(agent, who, text, more = {}) { const m = { id: newId('g'), who, text: clip(who === 'me' ? text : hideSecrets(text), 6000), t: nowIso(), ...more }; this.change(agent, c => { c.messages.push(m); if (who !== 'me') c.unread = true; }); return m; }
+  add(agent, who, text, more = {}) { const by = who === 'teacher' && this.live.get(agent)?.by, m = { id: newId('g'), who, ...(by ? { by } : {}), text: clip(who === 'me' ? text : hideSecrets(text), 6000), t: nowIso(), ...more }; this.change(agent, c => { c.messages.push(m); if (who !== 'me') c.unread = true; }); return m; }
+
+  // ---- who teaches ----
+  // Claude unless the owner picked somebody else. While the picked one has no key, Golem's own AI stands in, and the window says so.
+  teacherNow() {
+    const saved = this.store.get('classroom-teacher', {}), pick = TEACHERS[saved.pick] ? saved.pick : 'anthropic', model = saved.model || '', own = this.ai.settings().provider, name = id => TEACHERS[id]?.name || SPECS[id]?.label || 'Golem';
+    if (pick === 'golem') return { pick, name: name(own), model: '', standIn: false, use: null }; if (SPECS[pick].needsKey && !this.ai.vault.has(pick)) return { pick, name: name(own), model: '', standIn: true, wanted: name(pick), use: null };
+    return { pick, name: name(pick), model, standIn: false, use: { provider: pick, model } };
+  }
+  teachers() { return Object.entries(TEACHERS).map(([id, t]) => ({ id, name: t.name, cost: t.cost, note: t.note, site: t.site || '', needsKey: !!SPECS[id]?.needsKey, hasKey: !!SPECS[id] && this.ai.vault.has(id), model: SPECS[id]?.model || '' })); }
+  async setTeacher({ pick, model = '', key = '' }) {
+    const t = TEACHERS[pick], spec = SPECS[pick]; if (!t) throw new Error('That AI cannot teach here.'); if (key && !spec?.needsKey) throw new Error('This one needs no key.');
+    if (spec?.needsKey && !key && !this.ai.vault.has(pick) && pick !== 'anthropic') throw new Error(`${t.name} needs a key first.`); if (spec && !spec.model && !model.trim()) throw new Error('Write the name of the model.');
+    if (key) { if (this.ai.settings().privateMode) throw new Error('Local-only mode is on, so Golem cannot check a key on the internet.'); await this.ai.checkKey(pick, key); this.ai.setKey(pick, key); } // a key that does not work is not saved
+    this.store.set('classroom-teacher', { pick, model: model.trim() === spec?.model ? '' : model.trim() }); this.audit.add({ actor: 'owner', action: 'Classroom Teacher picked', target: t.name }); this.emit({ type: 'change' });
+  }
 
   // ---- for the window ----
   list() {
@@ -30,7 +57,7 @@ class Classroom {
   }
   get(agent, { seen = false } = {}) {
     const a = this.student(agent); let c = this.chat(agent); if (seen && c.unread) c = this.change(agent, x => { x.unread = false; }); const run = this.live.get(agent), stuck = c.work && !run;
-    return { agent: { id: a.id, name: a.name, role: a.role, own: !a.builtIn }, messages: c.messages, topic: c.topic, question: c.question, live: run ? { kind: run.kind, who: run.who, text: run.text, note: run.note, lesson: run.lesson || '' } : null, problem: stuck ? c.work.problem || 'This lesson was interrupted, because Golem was closed.' : '', lessons: this.lessons.list(agent).map(({ asked, proof, ...l }) => ({ ...l, inUse: usable(l), ...(proof ? { proof: { at: proof.at, off: proof.off, on: proof.on, of: proof.of, verdict: proof.verdict, old: proof.rule !== l.rule } } : {}) })), crowded: this.lessons.crowded(agent) };
+    return { agent: { id: a.id, name: a.name, role: a.role, own: !a.builtIn }, messages: c.messages, topic: c.topic, question: c.question, live: run ? { kind: run.kind, who: run.who, text: run.text, by: run.by || '', note: run.note, lesson: run.lesson || '' } : null, teacher: (({ use, ...t }) => t)(this.teacherNow()), problem: stuck ? c.work.problem || 'This lesson was interrupted, because Golem was closed.' : '', lessons: this.lessons.list(agent).map(({ asked, proof, ...l }) => ({ ...l, inUse: usable(l), ...(proof ? { proof: { at: proof.at, off: proof.off, on: proof.on, of: proof.of, verdict: proof.verdict, old: proof.rule !== l.rule } } : {}) })), crowded: this.lessons.crowded(agent) };
   }
   proof(id) { const l = this.lessons.get(id); if (!l.proof) throw new Error('This lesson has not been tested yet.'); return { ...l.proof, topic: l.topic, old: l.proof.rule !== l.rule }; }
 
@@ -72,13 +99,13 @@ class Classroom {
     finally { if (this.live.get(agent) === run) this.live.delete(agent); this.emit({ type: 'change' }); }
   }
   writing(agent, run, who) { run.who = who; run.text = ''; this.emit({ type: 'live', agent }); }
-  options(agent, run, read) { return { signal: run.ctl.signal, onText: t => { const v = hideSecrets(read(t)); if (v && v !== run.text) { run.text = v; this.emit({ type: 'live', agent }); } }, onStart: () => { if (run.used >= LIMIT) throw new Error(`This lesson used its ${LIMIT} AI requests, so Golem stopped it.`); run.used++; } }; }
+  options(agent, run, read, use) { return { ...(use ? { use } : {}), signal: run.ctl.signal, onText: t => { const v = hideSecrets(read(t)); if (v && v !== run.text) { run.text = v; this.emit({ type: 'live', agent }); } }, onStart: () => { if (run.used >= LIMIT) throw new Error(`This lesson used its ${LIMIT} AI requests, so Golem stopped it.`); run.used++; } }; }
   // What everybody in the chat can read. Text from outside stays marked as such.
   said(c, a) { const name = { me: 'Owner', teacher: 'Teacher', bot: a.name }; return c.messages.filter(m => name[m.who]).slice(-SHOWN).map(m => `${name[m.who]}: ${m.outside ? '\n' + fence('text the owner brought into the chat', clip(m.text, 6000)) : clip(m.text, 2000)}`).join('\n\n'); }
   async teacher(agent, run, job, shape) {
-    const a = this.student(agent), c = this.chat(agent); this.writing(agent, run, 'teacher'); run.seen = c.messages.findLast(m => m.who === 'me')?.id || '';
+    const a = this.student(agent), c = this.chat(agent), t = this.teacherNow(); run.by = t.name; this.writing(agent, run, 'teacher'); run.seen = c.messages.findLast(m => m.who === 'me')?.id || '';
     const known = this.lessons.list(agent).filter(l => !l.waiting).slice(0, 20).map(l => `- ${l.topic}: ${l.rule}${l.ok ? '' : ' (not understood yet)'}`).join('\n') || '- nothing yet';
-    const r = await this.ai.json([{ role: 'system', content: `${this.chats.system('')}\n\nIn this conversation you are the Teacher in a group chat with three members: the owner, who picks what to learn; you; and ${a.name}, an AI agent that is learning. ${a.name}'s job: ${a.role}. You have no tools here. Say so when you are not sure of a fact. ${STYLE}\nReply with JSON only, with these fields in this order: ${shape}` }, { role: 'user', content: `What ${a.name} learned before:\n${known}\n\nTHE CHAT SO FAR\n${this.said(c, a)}\n\nYOUR JOB NOW\n${job}` }], this.options(agent, run, t => soFar(t, 'say')));
+    const r = await this.ai.json([{ role: 'system', content: `${this.chats.system('')}\n\nIn this conversation you are the Teacher in a group chat with three members: the owner, who picks what to learn; you; and ${a.name}, an AI agent that is learning. ${a.name}'s job: ${a.role}. You have no tools here. Say so when you are not sure of a fact. ${STYLE}\nReply with JSON only, with these fields in this order: ${shape}` }, { role: 'user', content: `What ${a.name} learned before:\n${known}\n\nTHE CHAT SO FAR\n${this.said(c, a)}\n\nYOUR JOB NOW\n${job}` }], this.options(agent, run, t => soFar(t, 'say'), t.use));
     this.mine(agent, run); if (typeof r?.say !== 'string' || !r.say.trim()) throw new Error('The Teacher\'s answer did not come through.'); return r;
   }
   async step(agent, run) {
@@ -109,7 +136,7 @@ class Classroom {
     const l = this.lessons.get(id), agent = l.agent, a = this.student(agent); if (l.waiting) throw new Error('Accept this lesson first.'); if (this.live.has(agent)) throw new Error(`${a.name} is still busy. Wait or press stop.`); this.team.ready();
     const run = { kind: 'proof', ctl: new AbortController(), who: '', text: '', note: 'Writing the questions', topic: l.topic, lesson: id, why: '', used: 0 }; this.live.set(agent, run); this.emit({ type: 'change' });
     try {
-      const proof = await prove({ ai: this.ai, signal: run.ctl.signal, wait: this.wait, lesson: l, agent: a, base: this.chats.system(''), system: (question, on) => this.chats.system(agent, question, on ? { also: id } : { without: id }), onNote: t => { run.note = t; this.emit({ type: 'live', agent }); } });
+      const proof = await prove({ ai: this.ai, use: this.teacherNow().use, signal: run.ctl.signal, wait: this.wait, lesson: l, agent: a, base: this.chats.system(''), system: (question, on) => this.chats.system(agent, question, on ? { also: id } : { without: id }), onNote: t => { run.note = t; this.emit({ type: 'live', agent }); } });
       this.mine(agent, run); if (this.lessons.get(id).rule !== l.rule) throw new Error('The lesson was changed during the test, so the scores do not count.'); this.lessons.setProof(id, proof); this.audit.add({ actor: 'agent', action: 'Lesson tested', target: l.topic, detail: `Without ${proof.off} of ${proof.of}, with ${proof.on} of ${proof.of}` }); return this.proof(id);
     } catch (e) { if (run.ctl.signal.aborted) throw Object.assign(new Error((run.why || 'You stopped the test.') + ' There is no score.'), { code: 'stopped' }); throw e; }
     finally { if (this.live.get(agent) === run) this.live.delete(agent); this.emit({ type: 'change' }); }

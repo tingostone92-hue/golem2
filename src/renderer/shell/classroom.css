@@ -23,3 +23,4 @@
 @container (max-width:899px){.class-in{grid-template-columns:240px minmax(0,1fr)}.class-info,.class-in[data-view=info] .class-chat{display:none}.class-bar .to-info{display:inline-grid}.class-in[data-view=info] .class-info{display:flex;border:0}.class-info .to-chat{display:inline-grid}}
 @container (max-width:639px){.class-in{grid-template-columns:minmax(0,1fr)}.class-in:not([data-view=list]) .class-list,.class-in[data-view=list] .class-chat{display:none}.class-list{border:0}.class-bar .to-list{display:inline-grid}.class-msg{max-width:95%}}
 @media(max-width:600px){.sides{grid-template-columns:1fr}}
+.teacher .row{flex-wrap:nowrap;margin-top:7px}.cards.teachers{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:0}.teachers .card{padding:11px 14px;gap:3px}.teachers .small{color:var(--mute)}.teacher-more{display:grid;gap:10px}

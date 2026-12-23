@@ -8,8 +8,11 @@ const SPECS = {
     note: 'Runs on your own computer. Nothing you type leaves the PC, but answers are slower and depend on the model you installed.' },
   anthropic: { label: 'Anthropic Claude', base: 'https://api.anthropic.com/v1', kind: 'anthropic', model: 'claude-haiku-5-5', needsKey: true,
     note: 'Paid by use. API accounts are for people 18 or older.' },
-  openai: { label: 'OpenAI', base: 'https://api.openai.com/v1', kind: 'compatible', model: '', needsKey: true, note: 'Paid by use. Check the provider\'s age and parental permission rules.' },
-  openrouter: { label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', kind: 'compatible', model: '', needsKey: true, note: 'A gateway to many models. Each one has its own price and data rules.' },
+  openai: { label: 'OpenAI', base: 'https://api.openai.com/v1', kind: 'compatible', model: 'gpt-6-luna', needsKey: true, note: 'Paid by use. Check the provider\'s age and parental permission rules.' },
+  xai: { label: 'xAI Grok', base: 'https://api.x.ai/v1', kind: 'compatible', model: 'grok-4.7', needsKey: true, note: 'Paid by use. Check the provider\'s age and parental permission rules.' },
+  deepseek: { label: 'DeepSeek', base: 'https://api.deepseek.com', kind: 'compatible', model: 'deepseek-flash', needsKey: true, note: 'Paid by use. The company and its servers are in China, so its own data rules apply.' },
+  groq: { label: 'Groq', base: 'https://api.groq.com/openai/v1', kind: 'compatible', model: 'openai/gpt-oss-120b', needsKey: true, note: 'Has a free plan without a card, with a small limit for each day. Runs open models such as OpenAI\'s gpt-oss. Not the same as Grok.' },
+  openrouter: { label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', kind: 'compatible', model: 'openrouter/free', keyCheck: '/key', needsKey: true, note: 'A gateway to many models. Each one has its own price and data rules. openrouter/free picks one of the models that are free that day.' },
   custom: { label: 'Compatible endpoint', base: '', kind: 'compatible', model: '', needsKey: false, note: 'Any service that speaks the OpenAI chat format.' }
 };
 class ProviderError extends Error { constructor(message, code) { super(message); this.name = 'ProviderError'; this.code = code; } }
@@ -39,6 +42,8 @@ async function checked(response, label) {
   let detail = '';
   try { const t = await response.text(); detail = JSON.parse(t)?.error?.message || ''; } catch { /* body is optional */ }
   const s = response.status, more = detail ? ` (${detail.slice(0, 200)})` : '';
+  // No money left is something else than going too fast: waiting does not help.
+  if (s === 402 || /credit balance|insufficient[_ ](quota|balance|credits?|funds)|exceeded your current quota|used all available credits|no credits/i.test(detail)) throw new ProviderError(`${label} says this account has no credit. Add some on its website, or pick another AI.${more}`, 'credit');
   if (s === 401 || s === 403 || (s === 400 && /api key/i.test(detail))) throw new ProviderError(`${label} refused the key. Check it in Systems.${more}`, 'auth');
   if (s === 404) throw new ProviderError(`${label} does not know that model. Pick another one in Systems.${more}`, 'model');
   if (s === 429) throw new ProviderError(`${label} says you have hit its limit. Wait a bit and try again.${more}`, 'limit');
@@ -59,6 +64,8 @@ async function models(config, signal, fetcher = fetch) {
   if (p.kind === 'gemini') return (data.models || []).filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
   return (data.data || []).map(m => m.id);
 }
+// Does the key work? Costs nothing. OpenRouter shows its models to everybody, so it is asked about the key itself.
+async function checkKey(config, signal, fetcher = fetch) { const p = resolve(config); await call(p, p.keyCheck || (p.kind === 'gemini' ? '/models?pageSize=1' : '/models'), { signal }, fetcher); }
 function dataPart(url, kinds) {
   const m = String(url || '').match(/^data:([a-z]+\/[a-z0-9.+-]+)(?:;[a-z]+=[^;,]+)*;base64,([A-Za-z0-9+/=]+)$/i);
   return m && kinds.test(m[1]) ? { mime: m[1], data: m[2] } : null;
@@ -193,4 +200,4 @@ async function chat(config, messages, { signal, onText, fetcher = fetch, ...opti
   if (!out && !toolCalls.length) throw new ProviderError(/safety|blocked|prohibited/i.test(finish) ? `${p.label} declined to answer that.` : `${p.label} sent an empty reply. Try again.`, 'empty');
   return { text: out, toolCalls, raw: p.kind === 'gemini' || p.kind === 'anthropic' ? { kind: p.kind, parts: parts.filter(b => b && (b.type !== 'text' || b.text)) } : null, sources, usage, cut: /max|length/i.test(finish) };
 }
-module.exports = { SPECS, ProviderError, resolve, models, bodyFor, chat, records, isLoopback };
+module.exports = { SPECS, ProviderError, resolve, models, checkKey, bodyFor, chat, records, isLoopback };

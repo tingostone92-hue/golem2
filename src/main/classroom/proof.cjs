@@ -30,11 +30,11 @@ function mark(q, text) {
 // One point either way is chance. A test the agent already passes without the lesson cannot show that it helps.
 const verdict = (off, on) => on - off <= -2 ? 'worse' : off >= OF - 1 ? 'easy' : on - off >= 2 ? 'helped' : 'same';
 
-async function prove({ ai, signal, wait = sleep, lesson, agent, base, system, onNote = () => {} }) {
+async function prove({ ai, use, signal, wait = sleep, lesson, agent, base, system, onNote = () => {} }) {
   let used = 0, breaks = 0; const onStart = () => { if (used >= MOST_REQUESTS) throw new Error('This test needed too many AI requests, so Golem stopped it.'); used++; };
   // Free AI plans allow only a few requests a minute, so a test waits instead of giving up.
   const ask = async (fn, note) => { for (;;) { onNote(note); try { return await fn(); } catch (e) { if (signal.aborted || e.code !== 'limit' || ++breaks > BREAKS) throw e; onNote('Your AI wants a short break. The test goes on by itself'); await wait(BREAK, signal); } } };
-  const json = (content, note) => ask(() => ai.json([{ role: 'system', content: `${base}\n\nIn this request you help to test an AI agent. Reply with JSON only.` }, { role: 'user', content }], { signal, onStart }), note);
+  const json = (content, note) => ask(() => ai.json([{ role: 'system', content: `${base}\n\nIn this request you help to test an AI agent. Reply with JSON only.` }, { role: 'user', content }], { signal, onStart, ...(use ? { use } : {}) }), note);
 
   // 1. The questions and their right answers are fixed before the agent answers anything.
   const avoid = lesson.asked || [], questions = [];

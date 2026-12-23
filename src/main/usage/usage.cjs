@@ -46,6 +46,6 @@ class Usage {
     if (/\s/.test(k) || k.length > 400) throw new Error('That does not look like an API key.'); const row = await this[service](k); // a key that does not work is not saved
     this.vault.set(name, k, { label: NAMES[service] }); this.store.update('usage-checks', {}, v => { v[service] = { ...row, error: '', at: this.now().toISOString() }; }); this.audit.add({ actor: 'owner', action: 'API key saved', target: NAMES[service] }); return this.view();
   }
-  view() { const c = this.store.get('usage-checks', {}), one = id => ({ hasKey: this.vault.has(VAULT[id]), link: LINKS[id], check: c[id] || null }); return { gemini: { hasKey: this.vault.has('gemini'), link: LINKS.gemini, counted: this.counted('gemini') }, crew: one('crew'), tavily: { ...one('tavily'), counted: this.counted('tavily') }, steel: one('steel'), others: ['anthropic', 'openai', 'openrouter', 'custom', 'ollama', 'brave'].map(id => ({ id, ...this.counted(id) })).filter(x => x.month.requests) }; }
+  view() { const c = this.store.get('usage-checks', {}), one = id => ({ hasKey: this.vault.has(VAULT[id]), link: LINKS[id], check: c[id] || null }); return { gemini: { hasKey: this.vault.has('gemini'), link: LINKS.gemini, counted: this.counted('gemini') }, crew: one('crew'), tavily: { ...one('tavily'), counted: this.counted('tavily') }, steel: one('steel'), others: ['anthropic', 'openai', 'xai', 'deepseek', 'groq', 'openrouter', 'custom', 'ollama', 'brave'].map(id => ({ id, ...this.counted(id) })).filter(x => x.month.requests) }; }
 }
 module.exports = { Usage, LINKS };

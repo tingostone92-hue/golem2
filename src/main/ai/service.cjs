@@ -1,6 +1,6 @@
 'use strict';
 // Picks the provider, adds the key, and runs requests. Callers never see the key.
-const { SPECS, ProviderError, chat, models, resolve } = require('./providers.cjs');
+const { SPECS, ProviderError, chat, models, checkKey, resolve } = require('./providers.cjs');
 const { newId } = require('../core/util.cjs');
 
 class AI {
@@ -10,10 +10,15 @@ class AI {
     const st = this.settings();
     return { ...st, ready: this.ready(), providers: Object.entries(SPECS).map(([id, x]) => ({ id, label: x.label, note: x.note, needsKey: x.needsKey, local: !!x.local, model: x.model, hasKey: this.vault.has(id) })) };
   }
-  config() { const st = this.settings(); return { provider: st.provider, model: st.model || SPECS[st.provider]?.model || '', base: st.base, key: st.provider ? this.vault.get(st.provider) : '' }; }
+  // use: another provider than Golem's own for one request, { provider, model }.
+  config(use) {
+    if (use) return { provider: use.provider, model: use.model || SPECS[use.provider]?.model || '', base: this.settings().provider === use.provider ? this.settings().base : '', key: this.vault.get(use.provider) };
+    const st = this.settings(); return { provider: st.provider, model: st.model || SPECS[st.provider]?.model || '', base: st.base, key: st.provider ? this.vault.get(st.provider) : '' };
+  }
   ready() { try { const c = this.config(); resolve(c); return !!c.model; } catch { return false; } }
   hears() { const st = this.settings(); return !!SPECS[st.provider]?.audio && this.ready() && !(st.privateMode && !this.isLocal()); }
-  isLocal() { return !!SPECS[this.settings().provider]?.local; }
+  isLocal(use) { return !!SPECS[(use || this.settings()).provider]?.local; }
+  checkKey(provider, key) { return checkKey({ provider, key: String(key).trim() }, AbortSignal.timeout(15000), this.fetcher); }
   save({ provider, model, base, privateMode }) {
     if (provider && !SPECS[provider]) throw new Error('Unknown provider.');
     const st = this.settings();
@@ -29,12 +34,12 @@ class AI {
   }
   models(signal) { return models(this.config(), signal || AbortSignal.timeout(15000), this.fetcher); }
   // onStart: called before every request that is really sent, so a caller can count them and stop at a limit.
-  async chat(messages, { signal, onText, onStart, timeout = 180000, ...options } = {}) {
-    if (this.settings().privateMode && !this.isLocal()) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Systems or switch to Ollama.', 'private');
+  async chat(messages, { signal, onText, onStart, use, timeout = 180000, ...options } = {}) {
+    if (this.settings().privateMode && !this.isLocal(use)) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Systems or switch to Ollama.', 'private');
     onStart?.(); const id = newId('r'), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(new ProviderError('The AI took too long to answer.', 'timeout')), timeout);
     const stop = () => ctl.abort(signal.reason); if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
     this.running.set(id, ctl);
-    const config = this.config();
+    const config = this.config(use);
     try { const r = await chat(config, messages, { ...options, signal: ctl.signal, onText, fetcher: this.fetcher }); this.used?.(config.provider, r.usage); return r; }
     catch (e) { if (e.code === 'limit') this.used?.(config.provider, { limited: true }); if (ctl.signal.aborted) throw ctl.signal.reason instanceof Error ? ctl.signal.reason : Object.assign(new Error('Stopped.'), { name: 'AbortError' }); throw e; }
     finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); this.running.delete(id); }

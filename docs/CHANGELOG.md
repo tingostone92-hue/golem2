@@ -1,5 +1,15 @@
 # Change log
 
+## Not released yet
+
+New
+- Pick who the Teacher in the Classroom is: Claude (the default), Gemini, Groq, OpenRouter, ChatGPT, Grok, DeepSeek, Ollama or the same AI as Golem. Each shows what it costs. A key is checked before it is saved. The agent that learns keeps using Golem's own AI, and the Teacher also writes and marks "Prove it".
+- Until Claude has a key, Golem's own AI teaches, and the Classroom says so. Every Teacher message shows which AI wrote it.
+- Grok, DeepSeek and Groq can also be Golem's own AI, and the Usage tab counts them.
+
+Changed
+- When an AI account has no credit left, Golem says that instead of calling it a limit.
+
 ## 4.7.0
 
 New

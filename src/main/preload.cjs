@@ -13,7 +13,7 @@ const CHANNELS = new Set([
   'calendar:follow', 'calendar:key', 'calendar:unfollow',
   'canvas:disconnect', 'canvas:feed', 'canvas:settings', 'canvas:token',
   'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
-  'classroom:clear', 'classroom:get', 'classroom:lesson-accept', 'classroom:lesson-remove', 'classroom:lesson-save', 'classroom:list', 'classroom:proof', 'classroom:prove', 'classroom:quiz', 'classroom:retry', 'classroom:send', 'classroom:stop',
+  'classroom:clear', 'classroom:get', 'classroom:lesson-accept', 'classroom:lesson-remove', 'classroom:lesson-save', 'classroom:list', 'classroom:proof', 'classroom:prove', 'classroom:quiz', 'classroom:retry', 'classroom:send', 'classroom:stop', 'classroom:teacher', 'classroom:teachers',
   'checks:list', 'checks:run', 'checks:set',
   'creations:download', 'creations:get', 'creations:list', 'creations:remove', 'creations:rename', 'creations:save',
   'command:add-task', 'command:done', 'command:get', 'command:layout',

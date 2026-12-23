@@ -1,6 +1,6 @@
 // The Classroom: pick an agent, type a topic, and watch the Teacher and the agent work on it. On the right is what the agent keeps.
 // Everything the AI writes is put in as text, never as HTML.
-import { h, fill, icon, iconBtn, call, run, toast, dialog, menu, confirmBox, toggle, clock, plural, stamp } from './lib.js';
+import { h, fill, icon, iconBtn, call, run, toast, dialog, menu, confirmBox, toggle, badge, clock, plural, stamp } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { contact, editAgent, removeAgent } from './team.js';
 
@@ -41,6 +41,20 @@ async function prove(l, agent) {
   if (nav.current().startsWith('classroom')) showProof(l.id); else toast(`The test of "${l.topic}" is done.`, { action: 'See it', onaction: () => showProof(l.id), ms: 12000 });
 }
 const needAI = () => { nav.go('settings/ai'); toast('Choose an AI provider first.'); };
+
+// ---- who teaches ----
+async function pickTeacher(now) {
+  const all = await call('classroom:teachers'); let pick = now.pick;
+  const cards = h('div.cards.teachers', { role: 'radiogroup', 'aria-label': 'Teacher' }), more = h('div.teacher-more'), key = h('input.input', { type: 'password', autocomplete: 'off' }), model = h('input.input', { maxLength: 120 });
+  const draw = () => {
+    const t = all.find(x => x.id === pick); fill(cards, all.map(x => h('button.card.pick', { class: x.id === pick ? 'on' : '', role: 'radio', 'aria-checked': String(x.id === pick), data: { id: x.id }, onclick: () => { pick = x.id; key.value = ''; model.value = x.id === now.pick ? now.model : ''; draw(); cards.querySelector('.on').focus(); } }, h('b', x.name), h('span.small', x.cost), x.needsKey && x.hasKey && badge('Key saved', 'ok'))));
+    key.placeholder = t.hasKey ? 'A key is saved. Paste a new one to replace it.' : 'Paste the key here'; model.placeholder = t.model || 'Name of the model';
+    fill(more, h('p', t.note), t.needsKey && [h('label.field', h('span', t.name + ' key'), key), h('div.row', t.site && h('button.link', { onclick: run(() => call('app:open', { url: t.site })) }, 'Get a key'), h('span.muted.small', 'Paste it only here, never in a chat. Golem locks it with Windows.'))],
+      t.id !== 'golem' && h('details', { open: !t.model }, h('summary', 'Model'), h('label.field', h('span', t.model ? `Leave empty for ${t.model}` : 'For example the name that Ollama shows'), model)), t.id !== 'golem' && t.id !== 'ollama' && h('p.muted.small', `${t.name} gets the Classroom chat, the lessons of that agent and your rules under "How Golem should work". Not your other chats, email or files.`));
+  }; model.value = now.model; draw();
+  const ok = await dialog({ title: 'Who is the Teacher?', wide: true, body: [h('p.muted', 'The agent that learns keeps using Golem\'s own AI.'), cards, more], actions: [{ label: 'Cancel', value: null }, { label: 'Use as Teacher', primary: true, value: async () => { try { await call('classroom:teacher', { pick, model: model.value.trim(), ...(key.value.trim() ? { key: key.value.trim() } : {}) }); return true; } catch (e) { toast(e.message, { bad: true }); return undefined; } } }] });
+  if (ok) state.ai = await call('ai:describe');
+}
 
 // ---- lessons ----
 const editLesson = l => run(async () => {
@@ -101,21 +115,22 @@ function classroomView(root, id) {
     if (m.who === 'me') return h('div.class-me', h('div.plain', m.text), m.outside && h('span.small', 'Holds text from outside'));
     if (m.who === 'note') return h('p.class-note', m.text);
     if (m.who === 'lesson') { const l = m.waiting && c.lessons.find(x => x.id === m.lessonId && x.waiting); return h('div.class-card', h('b', { class: m.ok ? 'oktext' : 'badtext' }, m.missed ? 'Missed this time' : !m.ok ? 'Not understood yet' : m.waiting ? `${c.agent.name} could learn this` : `${c.agent.name} learned this`), h('p', m.text), m.missed && h('p.muted.small', 'It keeps the rule it already had.'), l && [h('p.small.muted', 'This chat had text from outside in it. Golem uses the lesson only after your yes.'), yesOrNo(l)]); }
-    const who = m.who === 'teacher' ? TEACHER : c.agent, same = before?.who === m.who;
-    return h('div.class-msg', { class: same ? 'same' : '' }, !same && h('span.who', who.name), !same && face(who.id, 28), h('div.class-bub.plain', m.dots ? h('span.thinking', { role: 'status', 'aria-label': who.name + ' is writing' }, h('i'), h('i'), h('i')) : m.text));
+    const who = m.who === 'teacher' ? TEACHER : c.agent, same = before?.who === m.who && (before.by || '') === (m.by || '');
+    return h('div.class-msg', { class: same ? 'same' : '' }, !same && h('span.who', who.name, m.by && h('span.by', ' · ' + m.by)), !same && face(who.id, 28), h('div.class-bub.plain', m.dots ? h('span.thinking', { role: 'status', 'aria-label': who.name + ' is writing' }, h('i'), h('i'), h('i')) : m.text));
   }
   function drawLog() {
     const low = shown !== sel || atEnd(), at = log.scrollTop, out = []; shown = sel; let day = 0;
     c.messages.forEach((m, i) => { const t = Date.parse(m.t); if (t - day > 3 * 3600e3) out.push(h('p.class-note', stamp(m.t))); day = t; out.push(bubble(m, c.messages[i - 1])); });
     if (!c.messages.length && !c.live) out.push(h('div.class-empty', face(sel, 84), h('h2', `What should ${c.agent.name} learn?`), h('p.muted', 'Type a topic. The Teacher explains it, the agent answers, and you can step in at any time.'), h('div.chips', ideasFor(c.agent).map(t => h('button.chip', { onclick: () => send(t) }, t)))));
-    if (c.live?.who) { const el = bubble({ who: c.live.who, dots: !c.live.text, text: c.live.text }, c.messages.at(-1)); el.id = 'class-now'; out.push(el); }
+    if (c.live?.who) { const el = bubble({ who: c.live.who, by: c.live.who === 'teacher' ? c.live.by : '', dots: !c.live.text, text: c.live.text }, c.messages.at(-1)); el.id = 'class-now'; out.push(el); }
     if (c.problem) out.push(h('div.class-note.class-problem', { role: 'status' }, h('p', c.problem), h('button.btn', { onclick: act('classroom:retry'), data: { k: 'retry' } }, icon('retry', 15), 'Try again')));
     redraw(log, out); log.scrollTop = low ? log.scrollHeight : at;
   }
   function drawInfo() {
-    const now = JSON.stringify([c.agent, c.topic, c.question, c.lessons, c.live && [c.live.kind, c.live.note, c.live.lesson], c.crowded, !!c.messages.length]); if (now === infoWas) return; infoWas = now;
-    const provable = c.lessons.filter(l => !l.waiting), name = c.agent.name;
+    const now = JSON.stringify([c.agent, c.teacher, c.topic, c.question, c.lessons, c.live && [c.live.kind, c.live.note, c.live.lesson], c.crowded, !!c.messages.length]); if (now === infoWas) return; infoWas = now;
+    const t = c.teacher, provable = c.lessons.filter(l => !l.waiting), name = c.agent.name;
     redraw(info, h('figure', h('div.board', h('b', c.topic || 'Nothing on the board yet'), h('span', c.question || (c.topic && c.lessons.find(l => l.topic === c.topic)?.rule) || 'Give a topic in the chat.')), h('figcaption.muted.small', `${name}'s board`)),
+      h('section.teacher', h('h3', 'Teacher'), h('div.row', face('teacher', 28), h('div.grow', h('b', t.standIn ? t.wanted : t.name), h('p.small.muted', t.standIn ? `${t.wanted} has no key yet, so ${t.name} teaches for now.` : t.model || (t.pick === 'golem' ? 'The same AI as Golem' : 'Teaches every agent'))), h('button.btn.sm', { disabled: !!c.live, data: { k: 'teacher' }, onclick: run(() => pickTeacher(t)) }, t.standIn ? 'Set up' : 'Change'))),
       h('section', h('h3', 'What it has learned'), c.lessons.length ? h('ul', c.lessons.map(l => lessonRow(l, c))) : h('p.muted', 'No lessons yet.'), c.crowded && h('p.muted.small', `${name} knows more than fits in one request. Golem picks the lessons that suit each question best, so not all are used every time.`)),
       h('div.class-do', h('button.btn', { disabled: !provable.length || !!c.live, onclick: act('classroom:quiz'), data: { k: 'quiz' } }, `Quiz ${name}`), h('button.btn', { disabled: !provable.length || !!c.live, data: { k: 'prove' }, onclick: e => provable.length === 1 ? prove(provable[0], c.agent) : menu(e.currentTarget, provable.map(l => ({ label: l.topic, run: () => prove(l, c.agent) }))) }, 'Prove it'),
         h('button.btn', { disabled: !c.messages.length || !!c.live, data: { k: 'clear' }, onclick: run(async () => { if (await confirmBox('Clear this chat?', `The messages are gone for good. What ${name} learned stays.`, 'Clear the chat', true)) await call('classroom:clear', { agent: sel }); }) }, 'Clear the chat')), h('p.muted.small', HONEST));
