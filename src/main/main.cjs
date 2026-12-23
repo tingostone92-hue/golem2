@@ -1,16 +1,16 @@
 'use strict';
 const { putAside, onlyFirstSeconds } = require('./core/aside.cjs');
-const { app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell, webFrameMain } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), tls = require('node:tls');
 const { createCore } = require('./core/core.cjs'), { Ipc } = require('./core/ipc.cjs'), { register } = require('./channels.cjs');
 const { handler, PRIVILEGES } = require('./protocol.cjs'), { importOld, removeOld, finishRemoval } = require('./import-old.cjs');
-const { redact } = require('./core/redact.cjs');
+const { redact } = require('./core/redact.cjs'), { watchFrames } = require('./creations/frames.cjs');
 const HOME = 'golem://app/shell/index.html', ICON = path.join(__dirname, '..', 'renderer', 'assets', 'icon.png');
 protocol.registerSchemesAsPrivileged(PRIVILEGES);
 app.setName('golem-desktop'); // same data folder as 2.2
 app.setAppUserModelId('com.golem.commandcenter');
 if (process.platform === 'win32') app.enableSandbox();
-let win = null, tray = null, core = null, quitting = false;
+let win = null, tray = null, core = null, quitting = false, frames = null;
 
 // Windows DPAPI through Electron. The stand-in only exists in a source checkout, for automated tests on Linux.
 function protector() {
@@ -46,7 +46,7 @@ function createWindow() {
     titleBarStyle: 'hidden', titleBarOverlay: titleBar,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: false, spellcheck: false, devTools: !app.isPackaged || core.prefs.get().developer } });
   if (saved.maximized) win.maximize();
-  guard(win.webContents);
+  guard(win.webContents); frames = watchFrames(win.webContents, { fromId: webFrameMain.fromId, metrics: () => app.getAppMetrics(), kill: pid => process.kill(pid) });
   win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
   win.on('close', e => {
     if (!win.isMinimized()) core.store.set('window', { ...win.getNormalBounds(), maximized: win.isMaximized() });
@@ -126,7 +126,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   try { finishRemoval(app.getPath('userData')); } catch { /* tried again next start */ }
   app.on('second-instance', () => core && show());
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => { quitting = true; frames?.stopAll(); });
   app.on('will-quit', () => { globalShortcut.unregisterAll(); core?.computer?.dispose?.(); core?.phone?.tidy(); core?.store.flush(); });
   app.on('window-all-closed', () => { if (!core?.prefs.get().keepInTray || quitting) app.quit(); });
   process.on('uncaughtException', e => { try { core?.audit.add({ action: 'Unexpected problem', outcome: 'failed', detail: redact(e.stack || e.message) }); } catch { /* nothing left to do */ } });

@@ -20,8 +20,26 @@ jobs:
       - run: node tests/live/calendar.cjs
       - run: node tests/live/agentmail.cjs
       - run: node tests/live/supermemory.cjs
+  # Put [try-creations] in a commit message to run only the Creations tests on Windows, for working on them. It never publishes.
+  try-creations:
+    if: ${{ contains(github.event.head_commit.message, '[try-creations]') }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: node tests/e2e/run.cjs phase16
+        timeout-minutes: 5
+        env: { E2E_AT_ONCE: 1 }
+      - name: What is still running
+        if: ${{ always() }}
+        shell: pwsh
+        run: Get-Process | Sort-Object CPU -Descending | Select-Object -First 12 Name, Id, CPU, WorkingSet64
   windows:
-    if: ${{ !contains(github.event.head_commit.message, '[update-test]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[update-test]') && !contains(github.event.head_commit.message, '[try-creations]') }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:

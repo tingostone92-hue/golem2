@@ -5,6 +5,10 @@ const ROOT = path.join(__dirname, '..', '..'), ELECTRON = require('electron');
 // Linux: CI containers run as root. Windows: several test windows share one screen, and Windows tells a covered window to stop drawing, which leaves clicks and waits hanging.
 const extra = process.platform === 'linux' ? ['--no-sandbox'] : ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'];
 const { AsyncLocalStorage } = require('node:async_hooks'), current = new AsyncLocalStorage();
+// Says how far a long test is, for the report when it fails.
+const step = text => { const s = current.getStore(); if (s) s.step = text; };
+// Ends an app with every process it started. On Windows, ending the first one can leave the others running, and one busy leftover slows down all later tests.
+const endAll = p => { if (process.platform === 'win32') try { execFileSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore', timeout: 15000 }); return; } catch { /* already gone */ } p.kill(); };
 // Runs one test. When it fails, says what its windows were doing and ends its apps, so they cannot disturb the next test.
 async function guarded(fn, ms) {
   const apps = []; let timer;
@@ -12,7 +16,7 @@ async function guarded(fn, ms) {
   catch (e) {
     for (const app of apps) {
       const look = Promise.all(app.windows().map(w => w.evaluate(() => `${location.pathname} ${document.visibilityState}`).catch(() => 'gone')));
-      e.stack += '\n    windows: ' + await Promise.race([look, new Promise(r => setTimeout(r, 2000, 'no answer'))]); app.process().kill();
+      if (apps.step) e.stack += '\n    last step: ' + apps.step; e.stack += '\n    windows: ' + await Promise.race([look, new Promise(r => setTimeout(r, 2000, 'no answer'))]); endAll(app.process());
     }
     throw e;
   } finally { clearTimeout(timer); }
@@ -60,4 +64,4 @@ async function windowsSees(g, selector) {
   const code = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'; [void][W]::SetProcessDPIAware(); [W]::SendMessageW([IntPtr]${at.hwnd}, 0x84, [IntPtr]::Zero, [IntPtr]${((at.y & 0xffff) * 65536) + (at.x & 0xffff)}).ToInt64()`;
   return Number(await new Promise((ok, no) => execFile('powershell', ['-NoProfile', '-Command', code], { timeout: 30000 }, (e, out) => e ? no(e) : ok(out.trim()))));
 }
-module.exports = { open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };
+module.exports = { step, open, undraggable, windowsSees, fakeAI, launch, ready, seed22, folder, guarded };
