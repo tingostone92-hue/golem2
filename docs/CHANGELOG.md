@@ -9,6 +9,9 @@ New
 - Supermemory: a code map and one note for each Workshop change, with their own switch.
 - GitHub: the job "Publish", started by hand. It publishes one approved change, goes back to an older version, or publishes main as it is.
 
+Fixed
+- Phone: a tap could be lost while the PC was away, because the page was drawn again under the finger.
+
 Changed
 - A commit message can no longer publish anything. `[release]` has no meaning any more.
 - The tests on Windows and the installer moved into one shared job, so what is published goes through the same tests as every change.

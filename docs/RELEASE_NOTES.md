@@ -6,6 +6,7 @@
 - **"Update done"** shows after an update has worked.
 - **Supermemory** also keeps a list of where things are in Golem's code and what each Workshop change did. You can switch it off there.
 - The Workshop needs a copy of the code on GitHub and a small change to your GitHub key. "Check the connection" shows what is missing.
+- **Phone:** a tap no longer gets lost while your PC is away.
 - Tested with a pretend ChatGPT and a pretend GitHub, not yet with the real ones.
 
 Installing by hand: run `Golem-Setup-4.11.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
