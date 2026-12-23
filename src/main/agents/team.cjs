@@ -17,7 +17,7 @@ const BUILT_IN = [
 // Hermes is not one of Golem's own agents. It is on the team while the owner has it connected.
 const HERMES = { id: 'hermes', name: 'Hermes', icon: 'external', role: 'Your own Hermes Agent, with its own tools and memory', tools: null, outside: true, instructions: 'Your Hermes Agent answers by itself.' };
 class Team {
-  constructor({ store, ai, chats, notices, audit, permissions, hermes = null }) { Object.assign(this, { store, ai, chats, notices, audit, permissions, hermes }); this.classroom = null; this.running = new Map(); this.listeners = new Set(); chats.team = this; this.wake(); }
+  constructor({ store, ai, boost = null, chats, notices, audit, permissions, hermes = null }) { Object.assign(this, { store, ai, boost, chats, notices, audit, permissions, hermes }); this.classroom = null; this.running = new Map(); this.listeners = new Set(); chats.team = this; this.wake(); }
   emit() { for (const fn of this.listeners) fn(); }
   // ---- who is on the team ----
   own() { return this.store.get('agents', []); }
@@ -43,6 +43,9 @@ class Team {
   }
   // ---- projects ----
   projects() { return this.store.get('projects', []).map(p => this.view(p)); }
+  settings(id) { return this.store.get('projects', []).find(x => x.id === id) || {}; }
+  // The AI for one project. Without one it follows the choice for all projects.
+  setAI(id, pick) { this.project(id); this.change(id, x => { if (pick?.provider) x.ai = this.boost.valid(pick); else delete x.ai; }); this.audit.add({ actor: 'owner', action: 'AI for a project changed', target: this.project(id).title }); }
   project(id) { const p = this.store.get('projects', []).find(x => x.id === id); if (!p) throw new Error('That project is gone.'); return this.view(p); }
   // A task whose agent is waiting for an OK shows that, instead of just "working".
   view(p) { const asks = this.permissions.pending(); return { ...p, active: this.running.has(p.id), tasks: p.tasks.map(t => ({ ...t, agentName: this.list().find(a => a.id === t.agent)?.name || 'Golem', ...(t.status === 'working' && asks.some(a => a.ref?.chatId === t.chatId) ? { status: 'waiting' } : {}) })) }; }
@@ -91,7 +94,7 @@ class Team {
   stopAll(note = 'Golem was stopped.') { for (const id of [...this.running.keys()]) this.stop(id, note); }
   remove(id) { const p = this.project(id); this.stop(id); this.store.update('projects', [], rows => rows.filter(x => x.id !== id)); this.forget(p); this.audit.add({ actor: 'owner', action: 'Project deleted', target: p.title }); this.emit(); }
   async plan(p, signal) {
-    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id)), r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal });
+    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id)), r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal, ...(this.boost ? { send: (m, o) => this.boost.chat(m, o, p.ai) } : {}) });
     const tasks = (Array.isArray(r?.tasks) ? r.tasks : []).filter(t => t && t.title && t.brief).slice(0, MAX_TASKS).map(t => ({ id: newId('t'), title: clip(String(t.title), 120), agent: crew.some(a => a.id === t.agent) ? t.agent : 'researcher', brief: clip(String(t.brief), 3000), status: 'todo', chatId: '', result: '', error: '' })); if (!tasks.length) throw new Error('The orchestrator could not split this up. Say a bit more about what you want.'); return tasks;
   }
   // One turn by one agent. Resolves with its answer, throws when it did not get one.

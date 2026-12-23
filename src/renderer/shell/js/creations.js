@@ -2,13 +2,14 @@
 import { h, fill, icon, iconBtn, call, run, toast, menu, markdown, promptBox, confirmBox, ago, stamp, page, empty, plural } from './lib.js';
 import { state, on, nav, scope, emit } from './state.js';
 import * as panel from './panel.js';
+import { fixWithClaude, pasteFix, showNotes } from './fixes.js';
 import { current, focusBox } from './chat.js';
 // In a small window the viewer lies over the chat instead of next to it.
 const roomy = () => innerWidth > 1100;
 const KIND = { document: ['file', 'Document'], code: ['command', 'Code'], page: ['computer', 'Web page'], picture: ['image', 'Picture'] };
 const LANG = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', html: 'HTML', css: 'CSS', json: 'JSON', cpp: 'C++', csharp: 'C#', cs: 'C#', php: 'PHP', sql: 'SQL', sh: 'Shell', bash: 'Shell' };
 export const kindOf = c => c.kind === 'code' && c.language ? LANG[c.language] || c.language[0].toUpperCase() + c.language.slice(1) : KIND[c.kind][1];
-const who = by => by === 'owner' ? 'you' : by === 'golem' ? 'Golem' : state.team.agents.find(a => a.id === by)?.name || 'an agent';
+const who = by => by === 'owner' ? 'you' : by === 'golem' ? 'Golem' : by === 'claude' ? 'Claude' : state.team.agents.find(a => a.id === by)?.name || 'an agent';
 
 // ---- code with colours ----
 const WORDS = new Set('abstract and as async await begin bool boolean break case catch char class const continue def default del do double elif else elseif end enum export extends false final finally float for foreach from func function global if implements import in instanceof int interface is lambda let local long match namespace new nil none None not null or package pass private protected public raise repeat require return self static string struct super switch then this throw True False true try type typeof undefined union until using var void when where while with yield select insert update delete into values join on group order by'.split(' '));
@@ -29,9 +30,9 @@ const codeView = (text, language) => { const n = text.split('\n').length; return
 // ---- the viewer ----
 // beside: it sits next to a chat, so changes can be asked for right there.
 export function viewer(root, id, { version = 0, beside = false, onclose } = {}) {
-  let c = null, show = 'preview', n = version, gone = false, full = null; const head = h('div.made-head'), body = h('div.made-body'), foot = h('div.made-foot'), sc = scope(); fill(root, h('div.made', head, body, foot));
+  let problem = '', c = null, show = 'preview', n = version, gone = false, full = null; const head = h('div.made-head'), body = h('div.made-body'), foot = h('div.made-foot'), sc = scope(); fill(root, h('div.made', head, body, foot));
   const fail = e => { if (gone) return; c = null; fill(head, h('span.grow'), iconBtn('close', 'Close', onclose)); fill(body, empty(e.message)); fill(foot); };
-  const load = async (v = n) => { try { const x = await call('creations:get', { id, version: v }); if (gone) return; c = x; n = v; draw(); } catch (e) { fail(e); } };
+  const load = async (v = n) => { try { const x = await call('creations:get', { id, version: v }); if (gone) return; if (c && x.version !== c.version) problem = ''; c = x; n = v; draw(); } catch (e) { fail(e); } };
   const newest = () => c.versions.at(-1).n, step = d => { const i = c.versions.findIndex(v => v.n === c.version) + d; if (c.versions[i]) load(c.versions[i].n === newest() ? 0 : c.versions[i].n); };
   const ask = text => { if (beside) { if (!roomy()) panel.toggle(false); focusBox(text); return; } if (c.hasChat) { nav.go('chat/' + c.chatId); setTimeout(() => { beforeOpen = { id, chatId: c.chatId, text }; tryOpen(); }, 0); } else nav.draft(text); };
   const isPage = () => ['page', 'picture'].includes(c.kind), canPreview = () => c.kind !== 'code';
@@ -44,12 +45,12 @@ export function viewer(root, id, { version = 0, beside = false, onclose } = {}) 
       iconBtn('close', beside ? 'Close' : 'All creations', onclose));
     full = null; fill(body, show === 'preview' && canPreview() ? isPage() ? frame() : h('div.paper', markdown(c.text)) : codeView(c.text, c.kind === 'code' ? c.language : c.kind === 'document' ? 'markdown' : 'html'));
     fill(foot, iconBtn('back', 'Older version', () => step(-1), c.versions[0].n === c.version ? 'dim' : ''), h('span.small', `Version ${c.version} of ${newest()}`), iconBtn('forward', 'Newer version', () => step(1), old ? '' : 'dim'), h('span.muted.small.grow', stamp(c.versions.find(v => v.n === c.version).t)),
-      old ? h('button.btn.sm', { onclick: run(async () => { await call('creations:save', { id, text: c.text }); toast('This is the newest version again.'); load(0); }) }, 'Use this version') : h('button.btn.sm', { onclick: () => ask(beside ? `Change "${c.title}": ` : `Change my creation "${c.title}": `) }, icon('edit', 14), 'Ask for a change'));
+      old ? h('button.btn.sm', { onclick: run(async () => { await call('creations:save', { id, text: c.text }); toast('This is the newest version again.'); load(0); }) }, 'Use this version') : h('button.btn.sm', { onclick: () => ask(beside ? `Change "${c.title}": ` : `Change my creation "${c.title}": `) }, icon('edit', 14), 'Ask for a change'), !old && h('button.btn.sm', { onclick: () => fixWithClaude(c, problem) }, 'Fix with Claude'));
   }
   // The page runs cut off from Golem and the internet. The only thing it can tell us is that something in it went wrong.
   function frame() { full = h('iframe.live', { title: c.title, sandbox: 'allow-scripts allow-forms', referrerPolicy: 'no-referrer', src: `golem://creation/${id}/${c.version}` }); return full; }
   const heard = e => {
-    if (!full || e.source !== full.contentWindow || e.data?.golem !== 'problem' || typeof e.data.text !== 'string' || body.querySelector('.problem')) return; const text = e.data.text.slice(0, 300);
+    if (!full || e.source !== full.contentWindow || e.data?.golem !== 'problem' || typeof e.data.text !== 'string' || body.querySelector('.problem')) return; const text = e.data.text.slice(0, 300); problem = text;
     body.append(h('div.problem', icon('warning', 16), h('span', 'Something in this page does not work: ' + text), h('button.link', { onclick: () => ask(`Fix this problem in "${c.title}": ${text}`) }, 'Ask Golem to fix it')));
   }; addEventListener('message', heard);
   function edit() {
@@ -74,7 +75,7 @@ export function madeCard(m) { const [ic] = KIND[m.kind] || KIND.document; return
 function creationsView(root, id) {
   if (id) { const box = h('div.made-page'); root.append(box); const v = viewer(box, id, { onclose: () => nav.go('creations') }); return () => v.end(); }
   const sc = scope(), out = h('div'), find = h('input.input', { type: 'search', placeholder: 'Find a creation', 'aria-label': 'Find a creation', oninput: () => draw() }), kinds = h('div.chips'); let rows = null, kind = '', shown = 60;
-  root.append(page('Creations', 'Everything you, Golem and your agents made: documents, code, web pages and pictures.', h('div.row.made-tools', find, kinds, h('span.grow'), h('button.btn.primary', { onclick: () => nav.draft('Make me ') }, icon('plus', 15), 'New creation')), out));
+  root.append(page('Creations', 'Everything you, Golem and your agents made: documents, code, web pages and pictures.', h('div.row.made-tools', find, kinds, h('span.grow'), h('button.btn', { onclick: run(showNotes) }, 'Notes'), h('button.btn', { onclick: () => pasteFix() }, 'Paste a fix'), h('button.btn.primary', { onclick: () => nav.draft('Make me ') }, icon('plus', 15), 'New creation')), out));
   const draw = () => {
     if (!rows) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), hits = rows.filter(c => (!kind || c.kind === kind) && words.every(w => `${c.title} ${kindOf(c)}`.toLowerCase().includes(w)));
     fill(kinds, [['', 'All'], ...Object.entries(KIND).map(([k, v]) => [k, { document: 'Documents', code: 'Code', page: 'Web pages', picture: 'Pictures' }[k]])].map(([k, l]) => h('button.chip', { class: kind === k ? 'on' : '', 'aria-pressed': String(kind === k), onclick: () => { kind = k; draw(); } }, l)));

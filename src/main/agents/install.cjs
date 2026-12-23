@@ -22,6 +22,13 @@ function install({ core, on, ui, app }) {
   on('team:get', s.none(), state); on('team:open', byId, v => ({ chatId: team.talk(v.id) }));
   on('team:loop-in', s.obj({ chatId: id(), agent: id() }), v => team.loopIn(v.chatId, v.agent));
   on('team:start', s.obj({ title: s.str({ max: 80, optional: true }), goal: s.str({ min: 5, max: 6000 }) }), v => team.start(v)); on('team:stop', byId, v => team.stop(v.id)); on('team:resume', byId, v => team.resume(v.id)); on('team:remove', byId, v => team.remove(v.id));
+  // ---- which AI projects use ----
+  const AI = { provider: s.str({ max: 20 }), model: s.str({ max: 120, optional: true }), key: s.str({ max: 400, optional: true }) };
+  const keep = async ({ provider, key }) => { if (!key) return; if (core.ai.settings().privateMode) throw new Error('Local-only mode is on, so Golem cannot check a key on the internet.'); await core.ai.checkKey(provider, key); core.ai.setKey(provider, key); }; // a key that does not work is not saved
+  on('boost:get', s.none(), () => core.boost.describe()); on('boost:switch', s.obj({ on: s.bool({ optional: true }), test: s.bool({ optional: true }) }), v => core.boost.save(v));
+  on('boost:pick', s.obj(AI), async v => { await keep(v); return core.boost.save({ on: true, provider: v.provider, model: v.model || '' }); });
+  on('boost:project', s.obj({ id: id(), ...AI }), async v => { await keep(v); team.setAI(v.id, v.provider === 'all' ? null : { provider: v.provider, model: v.model || '' }); return core.boost.describe(); });
+  on('boost:models', s.obj({ provider: s.str({ max: 20 }) }), async ({ provider }) => { if (core.ai.settings().privateMode && !core.ai.isLocal({ provider })) throw new Error('Local-only mode is on.'); return core.ai.models(undefined, { provider }); });
   on('team:save-agent', s.obj({ id: id({ optional: true }), name: s.str({ min: 1, max: 40 }), role: s.str({ min: 1, max: 120 }), instructions: s.str({ min: 1, max: 4000 }) }), v => team.saveAgent(v)); on('team:remove-agent', s.obj({ id: id(), lessons: s.str({ enum: ['delete', 'move'], optional: true }), to: id({ optional: true }) }), v => team.removeAgent(v.id, v));
 }
 module.exports = { install };

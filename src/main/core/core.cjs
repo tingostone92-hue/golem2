@@ -3,7 +3,7 @@
 const { openKeyring } = require('./keyring.cjs'), { Store } = require('./store.cjs'), { Audit } = require('./audit.cjs'), { Vault } = require('./vault.cjs');
 const { Permissions } = require('./permissions.cjs'), { Actions } = require('./actions.cjs'), { Backups } = require('./backup.cjs'), { Files } = require('./files.cjs');
 const { Prefs } = require('./prefs.cjs'), { Records } = require('./records.cjs'), { Sentry } = require('./sentry.cjs'), { Notices } = require('./notices.cjs');
-const { golemActions } = require('./golem-actions.cjs'), { Memory } = require('../knowledge/memory.cjs'), { AI } = require('../ai/service.cjs'), { Chats } = require('../ai/chats.cjs');
+const { golemActions } = require('./golem-actions.cjs'), { Memory } = require('../knowledge/memory.cjs'), { AI } = require('../ai/service.cjs'), { Boost } = require('../ai/boost.cjs'), { Chats } = require('../ai/chats.cjs');
 const { Reminders } = require('../proactive/reminders.cjs'), { verifyPolicy } = require('../ai/policy.cjs');
 // Upgrade steps per collection. Only ever add to the end of a list.
 const MIGRATIONS = {};
@@ -16,8 +16,9 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
   const memory = new Memory(store, audit), ai = new AI({ store, vault, audit, fetcher }), notices = new Notices({ store, prefs: () => prefs.get(), show: showNotice, now });
   for (const a of golemActions({ records, store, memory, now })) actions.add(a);
   const chats = new Chats({ store, ai, actions, memory, audit, prefs: () => prefs.get(), now });
+  const boost = chats.boost = new Boost({ store, ai, audit, now });
   const reminders = new Reminders({ records, notify: n => notices.add(n), now: () => +now() });
-  const jobs = [], core = { dir, key, store, audit, vault, permissions, actions, files, backups, prefs, records, sentry, memory, ai, notices, chats, reminders, now, jobs, fetcher };
+  const jobs = [], core = { dir, key, store, audit, vault, permissions, actions, files, backups, prefs, records, sentry, memory, ai, boost, notices, chats, reminders, now, jobs, fetcher };
   // Small background jobs. every: minutes. A failing job never stops the others.
   core.addJob = (name, every, run) => jobs.push({ name, every: every * 60e3, last: 0, run, busy: false });
   core.addJob('reminders', 0.25, () => { reminders.tick(); notices.tick(); });

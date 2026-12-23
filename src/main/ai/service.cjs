@@ -32,7 +32,7 @@ class AI {
     if (/\s/.test(k) || k.length > 400) throw new Error('That does not look like an API key.');
     this.vault.set(provider, k, { label: SPECS[provider].label }); this.audit.add({ actor: 'owner', action: 'API key saved', target: SPECS[provider].label });
   }
-  models(signal) { return models(this.config(), signal || AbortSignal.timeout(15000), this.fetcher); }
+  models(signal, use) { return models(this.config(use), signal || AbortSignal.timeout(15000), this.fetcher); }
   // onStart: called before every request that is really sent, so a caller can count them and stop at a limit.
   async chat(messages, { signal, onText, onStart, use, timeout = 180000, ...options } = {}) {
     if (this.settings().privateMode && !this.isLocal(use)) throw new ProviderError('Local-only mode is on, and this provider runs on the internet. Turn it off in Systems or switch to Ollama.', 'private');
@@ -44,11 +44,11 @@ class AI {
     catch (e) { if (e.code === 'limit') this.used?.(config.provider, { limited: true }); if (ctl.signal.aborted) throw ctl.signal.reason instanceof Error ? ctl.signal.reason : Object.assign(new Error('Stopped.'), { name: 'AbortError' }); throw e; }
     finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); this.running.delete(id); }
   }
-  // One request that must come back as JSON. Retries once when the reply cannot be read.
-  async json(messages, options = {}) {
+  // One request that must come back as JSON. Retries once when the reply cannot be read. send: another way to ask, such as the boost.
+  async json(messages, { send, ...options } = {}) {
     let last;
     for (let i = 0; i < 2; i++) {
-      const r = await this.chat(i ? [...messages, { role: 'user', content: 'Reply again with valid JSON only. No other text.' }] : messages, { ...options, json: true });
+      const r = await (send || ((m, o) => this.chat(m, o)))(i ? [...messages, { role: 'user', content: 'Reply again with valid JSON only. No other text.' }] : messages, { ...options, json: true });
       const t = r.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
       try { return JSON.parse(t); } catch { const m = t.match(/[[{][\s\S]*[\]}]/); try { if (m) return JSON.parse(m[0]); } catch { /* try again */ } last = t; }
     }

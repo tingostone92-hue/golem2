@@ -1,5 +1,17 @@
 # Change log
 
+## 4.9.0
+
+New
+- Creation boost: projects, and chats that make something, use the strongest free model there is and let it think longer. When its free limit is reached, Golem moves on to the next one, ends with its own AI, and says so. A model that is used up for the day is left alone until midnight Pacific time.
+- Pick the AI for all projects, and another one for a single project: Gemini, OpenRouter, Groq, Ollama, Claude, OpenAI, Grok or DeepSeek. The key can be pasted in the same window. A model on this PC never hands over to one on the internet.
+- A new page or picture is opened out of sight, one button and a few keys are pressed, and what is wrong is fixed, up to two times. The hidden window has no internet and is ended after 15 seconds. Can be switched off in Systems, AI provider.
+- "Fix with Claude" on every creation: copies the code with a ready message, takes Claude's whole answer back, and saves it as the next version. Golem writes up to five notes on what was wrong and gives the ones that fit to later projects and creations. "Notes" on the Creations page shows them and deletes them. Private creations leave no notes.
+
+Fixed
+- The Copy buttons said "Copied" but put nothing on the clipboard.
+- A used up free limit at Gemini was sometimes called missing credit.
+
 ## 4.8.0
 
 New

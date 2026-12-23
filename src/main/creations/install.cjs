@@ -1,5 +1,5 @@
 'use strict';
-const { s, id } = require('../core/schema.cjs'), { Creations, KINDS, LIMIT, shown, ref } = require('./creations.cjs');
+const { s, id } = require('../core/schema.cjs'), { Creations, KINDS, LIMIT, shown, ref } = require('./creations.cjs'), { Fixes } = require('./fixes.cjs');
 function install({ core, on, ui }) {
   const made = core.creations = core.chats.creations = new Creations(core), G = { scope: 'golem', level: 1, use: ['chat', 'automation'] }, byId = s.obj({ id: id() }), TEXT = o => s.str({ min: 1, max: LIMIT, trim: false, ...o });
   let timer = null; made.listeners.add(() => { clearTimeout(timer); timer = setTimeout(() => { if (!core.sentry.locked) ui.send('creations', made.list({ hidden: true })); }, 60); });
@@ -19,6 +19,10 @@ function install({ core, on, ui }) {
   on('creations:save', s.obj({ id: id(), text: TEXT() }), v => ref(made.row(made.save(v.id, v.text))));
   on('creations:rename', s.obj({ id: id(), title: s.str({ min: 1, max: 100 }) }), v => { made.rename(v.id, v.title); }); on('creations:remove', byId, v => made.remove(v.id));
   on('creations:download', s.obj({ id: id(), version: s.num({ int: true, min: 0, max: 1e6, optional: true }) }), v => { const f = made.file(v.id, v.version); return ui.save(f.name, Buffer.from(f.text, 'utf8')); });
+  // ---- fixed by Claude ----
+  const fixes = core.fixes = core.chats.fixes = new Fixes({ store: core.store, ai: core.ai, audit: core.audit, creations: made });
+  on('fixes:copy', s.obj({ id: id(), problem: s.str({ max: 3000, optional: true }) }), v => fixes.handover(v)); on('fixes:paste', s.obj({ id: id({ optional: true }), text: s.str({ min: 1, max: LIMIT * 2, trim: false }) }), v => fixes.paste(v));
+  on('fixes:learn', s.obj({ id: id(), from: s.num({ int: true, min: 0, max: 1e6 }), words: s.str({ max: LIMIT * 2, trim: false }) }), v => fixes.learn(v)); on('fixes:notes', s.none(), () => fixes.notes()); on('fixes:forget', byId, v => fixes.forget(v.id));
   core.shownCreation = (cid, n) => shown(made.at(cid, n));
   // Once: code in the chats from before Golem 4.6.
   core.addJob('older code', 1440, () => {

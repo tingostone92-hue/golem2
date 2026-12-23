@@ -87,4 +87,4 @@ function shown(c) {
   if (c.kind === 'picture') return `<!doctype html><meta charset="utf-8"><title>Picture</title><style>html,body{margin:0;height:100%;background:#fff}body{display:grid;place-items:center}svg{max-width:100vw;max-height:100vh}</style>${c.text.replace(/^\s*<\?xml[^>]*\?>/, '')}`;
   if (c.kind !== 'page') throw new Error('Only pages and pictures are shown this way.'); const at = /^\s*(<!doctype[^>]*>)?\s*(<html(?:\s[^>]*)?>)?\s*(<head(?:\s[^>]*)?>)?/i.exec(c.text)[0]; return (/<!doctype/i.test(at) ? '' : '<!doctype html>') + at + '<meta charset="utf-8">' + HELPER + c.text.slice(at.length);
 }
-module.exports = { Creations, KINDS, LIMIT, FRAME, blocks, shown, ref, nameOf };
+module.exports = { Creations, KINDS, LIMIT, FRAME, blocks, alike, isSvg, shown, ref, nameOf };

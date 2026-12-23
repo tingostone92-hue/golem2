@@ -5,12 +5,14 @@ const { newId, nowIso, clip } = require('../core/util.cjs');
 const { POLICY, fence, looksLikeSteering, persona, verifyPolicy } = require('./policy.cjs');
 const { noticeFacts } = require('../knowledge/memory.cjs');
 const { tokens } = require('../knowledge/search.cjs');
-const MAX_STEPS = 8, HISTORY = 24;
+const { GUIDE } = require('./boost.cjs');
+const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
 
+const topicOf = (...parts) => parts.filter(Boolean).join(' ').slice(0, 4000);
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.boost = null; this.fixes = null; this.tryOut = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
@@ -73,6 +75,30 @@ class Chats {
     const r = await this.team.hermes.ask(question.text, { session: chat.id, signal, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, allow: step => this.team.hermesAllow(step, { signal, ref: { chatId: chat.id }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } }) });
     row.status = 'done'; row.detail = r.question ? 'Hermes has a question' : ''; delete row.approvalId; reply.text = r.question ? r.question + (r.choices.length ? '\n\n' + r.choices.map(c => '- ' + c).join('\n') : '') : r.answer; push();
   }
+  // Tries out what was just made, like a person would, and lets the AI fix what is wrong. The creation is already saved, so a
+  // problem here never costs the answer.
+  async polish({ chat, question, talk, reply, steps, push, signal, ask, use, strong, taint }) {
+    if (!this.tryOut || !this.creations) return; const seen = new Map(); for (const s of steps) if (s.status === 'done' && ['make_creation', 'change_creation'].includes(s.action) && ['page', 'picture'].includes(s.creation?.kind)) seen.set(s.creation.id, s.creation.title);
+    for (const [id, title] of [...seen].slice(-3)) {
+      const row = { id: newId('s'), action: 'test_creation', title: `Test "${clip(title, 60)}"`, status: 'running', detail: 'Opening it and pressing a few things' }; steps.push(row); push(); let fixed = 0;
+      try {
+        for (let round = 0; ; round++) {
+          const at = this.creations.at(id), r = await this.tryOut(at, { signal }), bad = r.errors.length; row.detail = bad ? `Found ${bad === 1 ? 'a problem' : bad + ' problems'}: ${clip(r.errors[0], 160)}` : fixed ? 'Fixed, and it works now' : 'It opened without errors'; push();
+          // Without problems it is looked at once, and only by a strong model: a light one makes a good page worse.
+          if (round >= ROUNDS || (!bad && (round > 0 || !strong))) { if (bad) row.status = 'failed'; break; }
+          row.detail += bad ? '. Fixing it' : '. Looking at it'; push(); if (at.outside) taint();
+          const about = `<app_notes>\nGolem opened the creation "${title}" (${id}, version ${at.version}) in a test window${r.pressed ? ` and pressed "${r.pressed}" and a few keys` : ''}.\n${bad ? 'Problems:\n' + fence('Test of a creation', r.errors.map(e => '- ' + e).join('\n')) : 'No errors.'}\n`, how = `Compare it with what the owner asked for: ${clip(question.text, 1500)}\nFix real problems only: errors, parts that do not work, a blank or broken layout, text that cannot be read, something that is missing. Use change_creation once with everything that has to change. If nothing is wrong, change nothing and answer only: OK\n</app_notes>`;
+          const tools = [this.actions.tool('change_creation')], base = [...talk, ...(talk.at(-1).role === 'user' ? [] : reply.text && talk.at(-1).role === 'tool' ? [{ role: 'assistant', content: reply.text }] : [])], code = at.text.length <= 60000 ? fence(title, at.text) + '\n' : '';
+          const send = pics => ask([...base, { role: 'user', content: about + (pics.length ? 'The pictures show it at the start' + (pics.length > 1 ? ' and afterwards' : '') + '.\n' : '') + `Its text now:\n${code}` + how, images: pics }], { signal, tools });
+          let a; try { a = await send(r.pictures); } catch (e) { if (signal.aborted || !r.pictures.length || e.code === 'limit') throw e; a = await send([]); } // not every model can see
+          const call = a.toolCalls.find(c => c.name === 'change_creation'); if (!call) { row.detail = bad ? row.detail.replace('. Fixing it', '') : 'It works, and nothing had to change'; if (bad) row.status = 'failed'; break; }
+          talk.push({ role: 'assistant', content: a.text, toolCalls: [call], raw: a.toolCalls.length === 1 ? a.raw : null, by: a.toolCalls.length === 1 ? a.by : 'mixed' }); await use({ ...call, args: { ...call.args, id } }); if (steps.at(-1).status !== 'done') { row.status = 'failed'; row.detail = 'The fix did not fit. The version from before is kept.'; break; } fixed++;
+        }
+        if (row.status === 'running') row.status = 'done';
+      } catch (e) { if (signal.aborted) throw e; row.status = 'failed'; row.detail = 'Could not finish the check: ' + clip(e.message, 160); }
+      push();
+    }
+  }
   async answer(chat, signal, suggestions, material = [], outside = false) {
     const question = chat.messages.at(-1), used = [], steps = [];
     const who = question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
@@ -87,11 +113,15 @@ class Chats {
       for (const f of [...far.about, ...far.facts]) used.push({ kind: 'memory', title: f.text, ref: '' });
       const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true })), ...(this.team?.about(chat) || []), ...(this.creations?.about(chat) || [])];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
+      // Projects, and chats that make something, use the stronger AI. pick: what the owner chose for this one project.
+      const project = chat.project && this.team?.settings(chat.project), pick = project ? project.ai : null, boosted = !!this.boost && (!!project || this.boost.wants(question.text, !!this.creations?.about(chat).length));
+      const ask = async (messages, options) => { if (!boosted) return this.ai.chat(messages, options); const r = await this.boost.chat(messages, options, pick); if (r.instead) reply.note = r.instead; return r; };
+      const tips = boosted && this.fixes ? this.fixes.pick(topicOf(project?.goal, question.text)) : []; for (const n of tips) used.push({ kind: 'lesson', title: n.rule, ref: n.id });
       const now = this.now();
       // A message like /plugin:command starts something from a plugin. Text by other people makes changes ask first.
       const cmd = this.packs?.slash(question.text); if (cmd) { used.push({ kind: 'plugin', title: cmd.title, ref: '' }); if (cmd.outside) tainted = true; }
       const facts = [`Right now it is ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.`,
-        this.plugins?.note(), this.packs?.note(),
+        boosted && this.boost.settings().on && GUIDE, tips.length && this.fixes.text(tips), this.plugins?.note(), this.packs?.note(),
         cmd && `The owner started "${cmd.title}" from a plugin they installed. Do what it says, within your rules:\n<plugin_instructions>\n${cmd.text}\n</plugin_instructions>${cmd.files.length ? `\nIts files, readable with use_skill (${cmd.full}): ${cmd.files.join(', ')}` : ''}`,
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
         (far.about.length > 0 || far.facts.length > 0) && 'What you learned about the owner over time (worked out from what they said, so not confirmed):\n' + [...far.about, ...far.facts].map(f => '- ' + f.text).join('\n'),
@@ -104,38 +134,40 @@ class Chats {
       const talk = [{ role: 'system', content: this.system(who, topic) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
       const about = topic, found = new Set(), may = this.team?.allows(chat, who) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
+      const use = async call => {
+        signal.throwIfAborted();
+        let spec = null; try { spec = this.actions.get(call.name); } catch { /* handled below */ }
+        const row = { id: newId('s'), action: call.name, title: spec?.title || call.name, status: 'running', detail: '' }; steps.push(row); push();
+        let out;
+        try {
+          if (spec && !may(call.name)) throw new Error('This agent may not use that tool.');
+          if (spec && !(spec.use || ['chat']).some(u => u === 'chat' || u === 'plugin')) throw new Error('That action is not available in chat.');
+          out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, who, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
+        } catch (e) { if (signal.aborted) throw e; out = { status: 'failed', message: e.message }; }
+        row.status = out.status; delete row.approvalId;
+        row.detail = clip(out.message || out.result?.note || row.detail || '', 300); if (out.result?.undo) row.undo = out.result.undo; if (out.result?.sources) row.sources = out.result.sources.slice(0, 12); if (out.result?.open) row.open = out.result.open; if (out.result?.creation) row.creation = out.result.creation;
+        if (call.name === 'find_plugin_tools' && out.status === 'done') for (const t of out.result.tools) found.add(t.tool);
+        if (out.outside) row.detail = clip(`${out.message} ${out.outside}`, 300);
+        const plain = { ...out.result }; delete plain.outsideAuthor; delete plain.undo; delete plain.open;
+        let content = out.status === 'done' ? JSON.stringify(plain) : `${out.status}: ${out.message || ''}`;
+        content = clip(content, 30000);
+        if (out.untrusted && out.status === 'done') { tainted = true; if (looksLikeSteering(content)) row.warning = 'This page or message contains text that tries to give Golem orders. Golem treats it as plain text.'; content = fence(row.title, content); }
+        if (out.result?.outsideAuthor) tainted = true; // a skill somebody else wrote
+        if (out.outside) { tainted = true; content += '\n' + fence(row.title, out.outside); }
+        talk.push({ role: 'tool', name: call.name, toolCallId: call.id, content }); push();
+      };
       push();
       for (let step = 0; ; step++) {
         const before = reply.text ? reply.text + '\n\n' : '';
-        const tools = kit(), say = list => this.ai.chat(talk, { signal, tools: step < MAX_STEPS ? list : [], onText: t => { reply.text = before + t; push(); } }); let r;
+        const tools = kit(), say = list => ask(talk, { signal, tools: step < MAX_STEPS ? list : [], onText: t => { reply.text = before + t; push(); } }); let r;
         // A provider refuses the whole message over one tool it dislikes. Plugins must never take the chat down with them.
         try { r = await say(tools); } catch (e) { if (e.code !== 'request' || !extras || !this.plugins?.pick(about, found).length || talk.some(m => m.role === 'tool')) throw e; extras = false; r = await say(kit()); reply.note = 'Your AI provider did not accept the plugin tools, so Golem answered without them.'; }
         reply.text = (before + r.text).trim(); if (r.cut) reply.cut = true;
         if (!r.toolCalls.length || step >= MAX_STEPS) break;
-        talk.push({ role: 'assistant', content: r.text, toolCalls: r.toolCalls, raw: r.raw });
-        for (const call of r.toolCalls) {
-          signal.throwIfAborted();
-          let spec = null; try { spec = this.actions.get(call.name); } catch { /* handled below */ }
-          const row = { id: newId('s'), action: call.name, title: spec?.title || call.name, status: 'running', detail: '' }; steps.push(row); push();
-          let out;
-          try {
-            if (spec && !may(call.name)) throw new Error('This agent may not use that tool.');
-            if (spec && !(spec.use || ['chat']).some(u => u === 'chat' || u === 'plugin')) throw new Error('That action is not available in chat.');
-            out = await this.actions.execute(call.name, call.args, { actor: 'chat', tainted, signal, ref: { chatId: chat.id }, who, onStep: t => { if (row.status === 'waiting') { row.status = 'running'; delete row.approvalId; } row.detail = t; push(); }, onApproval: a => { row.status = 'waiting'; row.detail = a.summary; row.approvalId = a.id; push(); } });
-          } catch (e) { if (signal.aborted) throw e; out = { status: 'failed', message: e.message }; }
-          row.status = out.status; delete row.approvalId;
-          row.detail = clip(out.message || out.result?.note || row.detail || '', 300); if (out.result?.undo) row.undo = out.result.undo; if (out.result?.sources) row.sources = out.result.sources.slice(0, 12); if (out.result?.open) row.open = out.result.open; if (out.result?.creation) row.creation = out.result.creation;
-          if (call.name === 'find_plugin_tools' && out.status === 'done') for (const t of out.result.tools) found.add(t.tool);
-          if (out.outside) row.detail = clip(`${out.message} ${out.outside}`, 300);
-          const plain = { ...out.result }; delete plain.outsideAuthor; delete plain.undo; delete plain.open;
-          let content = out.status === 'done' ? JSON.stringify(plain) : `${out.status}: ${out.message || ''}`;
-          content = clip(content, 30000);
-          if (out.untrusted && out.status === 'done') { tainted = true; if (looksLikeSteering(content)) row.warning = 'This page or message contains text that tries to give Golem orders. Golem treats it as plain text.'; content = fence(row.title, content); }
-          if (out.result?.outsideAuthor) tainted = true; // a skill somebody else wrote
-          if (out.outside) { tainted = true; content += '\n' + fence(row.title, out.outside); }
-          talk.push({ role: 'tool', name: call.name, toolCallId: call.id, content }); push();
-        }
+        talk.push({ role: 'assistant', content: r.text, toolCalls: r.toolCalls, raw: r.raw, by: r.by });
+        for (const call of r.toolCalls) await use(call);
       }
+      if (boosted && this.boost.settings().test) await this.polish({ chat, question, talk, reply, steps, push, signal, ask, use, strong: this.boost.strong(pick), taint: () => { tainted = true; } });
       }
     } catch (e) {
       reply.stopped = signal.aborted; if (!signal.aborted) { reply.error = e.message; reply.code = e.code || ''; }

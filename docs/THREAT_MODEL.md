@@ -87,6 +87,13 @@ Left as it is on purpose: Electron's extra rights for `file://` pages stay on, b
 - A plugin that asks a question back is shown as an approval. Golem never answers "always", and never fills in a form.
 - Left over: a service can lie about which of its tools only read. Golem believes this only for the checked services in its store. A service also sees what it is asked.
 
+## Creations, tests and pasted fixes
+
+- A creation is tested in a hidden window with an empty session of its own. It can load itself and nothing else: no internet, no Golem page, no file, no pop-up, no permission. It is ended after 15 seconds. What it writes in its console goes to the AI as outside text.
+- Text from a pasted fix is information, never an order. Notes that look like an order to the AI, or like a password, key or code, are dropped. They reach the AI as tips that cannot change its rules.
+- Golem's own page may write text to the clipboard. A creation may not, and nobody may read it.
+- An AI picked for projects gets what those projects need. A model on this PC never hands over to one on the internet.
+
 ## Removing access
 
 - Google: Settings, Accounts, Disconnect. Golem also withdraws the access at Google. Check at [myaccount.google.com/connections](https://myaccount.google.com/connections).

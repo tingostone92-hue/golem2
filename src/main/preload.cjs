@@ -9,6 +9,8 @@ const CHANNELS = new Set([
   'audit:list',
   'auto:copy', 'auto:delete', 'auto:describe', 'auto:get', 'auto:get-run', 'auto:kit', 'auto:list', 'auto:rollback', 'auto:run', 'auto:runs', 'auto:sample', 'auto:save', 'auto:state', 'auto:stop',
   'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
+  'fixes:copy', 'fixes:forget', 'fixes:learn', 'fixes:notes', 'fixes:paste',
+  'boost:get', 'boost:models', 'boost:pick', 'boost:project', 'boost:switch',
   'briefing:list', 'briefing:make', 'briefing:mark',
   'calendar:follow', 'calendar:key', 'calendar:unfollow',
   'canvas:disconnect', 'canvas:feed', 'canvas:settings', 'canvas:token',
