@@ -10,7 +10,7 @@ area: code
 
 Golem is a Windows app made with Electron and plain JavaScript, without a framework. The code is in a private GitHub repository.
 
-**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. Golem tests pages itself after your answer. For looks and texts of Golem, `write_update_prompt` makes a prompt on the Workshop page. The owner copies it into ChatGPT, which changes the code on a branch; rules and tests check it, and the owner publishes it. Bigger changes are planned by hand. You cannot change or publish Golem yourself. Say this openly.
+**What is possible today:** you can explain how Golem works, plan a change and write code for the owner as a creation. Golem tests pages itself after your answer. To change Golem itself, `request_golem_update` writes the request down under Email, Update Requests. CodeBot turns it into a prompt, ChatGPT changes the code on a branch, rules and tests check it, and the owner approves it. The updater and the jobs on GitHub are changed by hand only. You cannot change or publish Golem yourself. Say this openly.
 
 ## The map
 - `src/main`: everything with rights. It holds the data and all logic.

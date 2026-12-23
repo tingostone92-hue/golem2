@@ -152,6 +152,6 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .made-tools{flex-wrap:wrap}.made-tools>.input{width:240px;border-radius:20px}.made-tools .chips{justify-content:flex-start}.chip.on{color:var(--ink);background:color-mix(in srgb,var(--accent) 24%,#0000)}.mades{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.madebox{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left}.madebox:hover{background:var(--line)}.madebox b{font-weight:500;overflow-wrap:anywhere;margin-top:4px}
 @media(max-width:1100px){#app.panel-wide{grid-template-columns:80px 264px minmax(0,1fr) 0}#app.side-off.panel-wide{grid-template-columns:80px 0 minmax(0,1fr) 0}#app.panel-wide #panel{width:min(720px,94vw)}}@media(max-width:820px){#app.panel-wide:not(.side-off){grid-template-columns:72px 236px minmax(0,1fr) 0}}
 
-/* ---- Workshop ---- */
-.workshop h1{margin:0}.workshop .next,.ws-ask>.row{margin-top:12px}.workshop .next>:first-child{margin-top:0}.workshop pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+/* ---- Update Requests ---- */
+.requests h1{margin:0}.requests .next,.rq-ask>.row{margin-top:12px}.requests .next>:first-child{margin-top:0}.rq-mail .input{min-width:220px}.rq-red{border-left:3px solid var(--bad);padding:4px 0 4px 14px;margin:10px 0}.modal ul.rq-red{padding-left:34px}.rq-red li{margin:4px 0;overflow-wrap:anywhere}.requests .skill summary .grow{min-width:0;overflow-wrap:anywhere}.requests pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
 .patch{font:12px/1.55 var(--mono)}.patch .plus{color:var(--ok)}.patch .minus{color:var(--bad)}.patch .muted{color:var(--mute)}

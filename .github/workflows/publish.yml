@@ -1,7 +1,7 @@
 name: Publish
 run-name: "${{ inputs.what }} ${{ inputs.code }}"
-# The only way a new Golem gets out. The owner starts it by hand: Actions, Publish, Run workflow. That click is the approval,
-# and it counts for one exact change, named by its approval code.
+# The only way a new Golem gets out. Golem starts it when the owner presses Approve on an update request, or the owner starts it
+# by hand: Actions, Publish, Run workflow. The approval counts for one exact change, named by its full commit id.
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
         default: Publish an approved change
         options: [Publish an approved change, Go back to an older version, Publish main as it is]
       code:
-        description: The approval code from Golem, or the version to go back to (like 4.11.0). Leave empty for main.
+        description: The full commit id of the approved change, or the version to go back to (like 4.11.0). Leave empty for main.
         type: string
         required: false
 permissions:
@@ -39,7 +39,7 @@ jobs:
         run: |
           stop() { echo "**Stopped.** $1" >> "$GITHUB_STEP_SUMMARY"; echo "::error::$1"; exit 1; }
           CODE=$(echo "$CODE" | tr -d '[:space:]')
-          [[ "$CODE" =~ ^[0-9a-f]{40}$ ]] || stop "That is not an approval code. Copy it again in Golem, on the Workshop page."
+          [[ "$CODE" =~ ^[0-9a-f]{40}$ ]] || stop "That is not an approval code. Press Approve in Golem again."
           [ -n "$KEY" ] || stop "The key for the workshop is missing. Add it in Settings, Secrets and variables, Actions, with the name WORKSHOP_KEY."
           auth=$(printf 'x-access-token:%s' "$KEY" | base64 -w0); echo "::add-mask::$auth"
           git -c "http.extraheader=Authorization: Basic $auth" fetch -q --no-tags "https://github.com/$WORKSHOP.git" "$CODE" || stop "The workshop does not have this change, or the key for it does not work any more."

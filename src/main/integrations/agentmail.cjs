@@ -34,7 +34,7 @@ class AgentMail {
         data = r.status === 204 ? {} : await r.json().catch(() => ({}));
       } catch (e) {
         if (signal?.aborted) throw e; if (turn < 1 && (method === 'GET' || once)) { await this.wait(800); continue; } // the same key makes AgentMail send it only once
-        throw new Error(sending ? 'AgentMail did not answer, so this email may or may not have been sent. Look in Sent before you try again.' : 'AgentMail could not be reached.');
+        throw Object.assign(new Error(sending ? 'AgentMail did not answer, so this email may or may not have been sent. Look in Sent before you try again.' : 'AgentMail could not be reached.'), sending ? { code: 'unsure' } : {});
       }
       this.used?.({ from: sending && r.ok ? 'Sending email' : 'Reading and sorting', limited: r.status === 429 }); if (r.ok) return data; if (r.status === 429 && turn < 3 && data.code !== 'limit_exceeded') { await this.wait(Math.min(10, Math.max(1, Number(r.headers.get('retry-after')) || 1)) * 1000); continue; }
       const said = clip(String(data.message || data.fix || ''), 200), fail = (text, code = data.code || String(r.status), status = r.status) => { throw Object.assign(new Error(text), { code, status }); };
@@ -92,10 +92,10 @@ class AgentMail {
   letter({ to, cc = [], subject, text, files = [] }) { return { to, ...(cc.length ? { cc } : {}), subject, text, ...(files.length ? { attachments: files.map(f => ({ filename: f.name, content_type: f.type, content: f.data.toString('base64') })) } : {}) }; }
   async last(id, threadId) { const l = await this.thread(id, threadId), m = [...l].reverse().find(x => !has(x.labels || [], 'sent')) || l.at(-1); if (!m) throw new Error('That conversation is gone.'); return m.message_id; }
   async send(id, d) {
-    const once = crypto.randomUUID(), body = this.letter(d);
+    const once = d.once || crypto.randomUUID(), body = this.letter(d);
     if (d.sendAt) { const x = await this.saveDraft(id, d); return { draftId: x.draftId, scheduled: d.sendAt, sent: false }; }
     let path = '/messages/send'; if (d.forwardOf) path = `/messages/${enc(d.forwardOf)}/forward`; else if (d.threadId) { path = `/messages/${enc(await this.last(id, d.threadId))}/reply`; delete body.subject; }
-    const r = await this.request(this.box(id, path), { method: 'POST', body, once }); if (!r.message_id) throw new Error('AgentMail did not confirm that it was sent. Look in Sent before you try again.');
+    const r = await this.request(this.box(id, path), { method: 'POST', body, once }); if (!r.message_id) throw Object.assign(new Error('AgentMail did not confirm that it was sent. Look in Sent before you try again.'), { code: 'unsure' });
     const sent = await this.request(this.box(id, '/messages/' + enc(r.message_id))).then(m => has(m.labels || [], 'sent'), () => false); return { id: r.message_id, threadId: String(r.thread_id || ''), sent };
   }
   async drafts(id) { const d = await this.request(this.box(id, '/drafts'), { query: { limit: 100 } }), a = this.account(id); return (d.drafts || []).map(x => ({ draftId: x.draft_id, account: id, accountEmail: a.email, to: [].concat(x.to || []), subject: x.subject || '', snippet: clip(x.preview || '', 200), sendAt: x.send_at || '', state: x.send_status || '', updated: x.updated_at })); }

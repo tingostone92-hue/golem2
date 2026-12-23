@@ -27,6 +27,6 @@ A unit test fails when `VERSION` in `habits.cjs` is behind `package.json`. Befor
 
 At the first start after the update, Golem replaces its habits with the new ones and Supermemory gets the ones that changed. An owner who switched them off or removed them keeps it that way.
 
-## Changes from the Workshop
+## Changes from Update Requests
 
-The Publish job raises `VERSION` by itself for small changes that ChatGPT wrote, because they only touch looks and texts. The steps above are for every other release.
+The Publish job raises `VERSION` by itself for changes that ChatGPT wrote. What was learned from them goes into the habits at the next release of another kind.

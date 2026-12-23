@@ -61,7 +61,7 @@ jobs:
         shell: pwsh
         run: Get-Process | Sort-Object CPU -Descending | Select-Object -First 12 Name, Id, CPU, WorkingSet64
   # Put [installer] in a commit message to build and test the installer too. [update-test] goes straight to the installer tests.
-  # Nothing here publishes. That only happens with the Publish job, which the owner starts by hand.
+  # Nothing here publishes. That only happens with the Publish job, which needs the owner's yes.
   # In the workshop only ChatGPT's branches are tested; its main is a copy of code that was tested here.
   golem:
     needs: rules

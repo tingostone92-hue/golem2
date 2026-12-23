@@ -3,11 +3,13 @@
 ## 4.11.0
 
 New
-- Workshop: a wish becomes a prompt for ChatGPT, which changes the code on a branch of a separate private copy (golem-workshop). Golem reads the branch, judges it with fixed rules, shows the test result, the changed lines and a summary, and writes the next prompt when something is wrong.
-- An agent of the owner with a name like CodeBot writes the prompts, with its own instructions. In a chat the action "Write a prompt for a change to Golem" does the same.
-- "Update done" after Golem starts in a newer version.
-- Supermemory: a code map and one note for each Workshop change, with their own switch.
-- GitHub: the job "Publish", started by hand. It publishes one approved change, goes back to an older version, or publishes main as it is.
+- Update Requests, a tab under Email: a request becomes a prompt for ChatGPT, which changes the code on a branch of a separate private copy (golem-workshop). Golem watches that one branch every two minutes while a request is open, judges it with fixed rules, shows the test result, the changed lines and a summary, and asks for a fix twice before it asks the owner.
+- CodeBot, a built-in agent. It writes the prompts from the code at one exact commit, keeps a map of the code, and never writes app code. In a chat, "Write down an update request" does the first step; nothing is emailed from there until the owner presses Send.
+- Emails of the prompts through AgentMail, to one address, after one permission. Each prompt goes out once, also after a crash.
+- Approve starts the merge of one exact commit. Red points need a second yes.
+- "Update done" when the new version can be installed, a reminder after a day without code.
+- Supermemory: the code map and one note for each change, with their own switch.
+- GitHub: the job "Publish". It publishes one approved change, goes back to an older version, or publishes main as it is.
 
 Fixed
 - Phone: a tap could be lost while the PC was away, because the page was drawn again under the finger.
@@ -15,7 +17,8 @@ Fixed
 Changed
 - A commit message can no longer publish anything. `[release]` has no meaning any more.
 - The tests on Windows and the installer moved into one shared job, so what is published goes through the same tests as every change.
-- The update key also needs to read "Actions" and golem-workshop for the Workshop. Updates alone work as before.
+- For update requests the GitHub key also needs golem-workshop, and "Actions" set to read and write. Updates alone work as before.
+- An own agent called CodeBot is now called "CodeBot (yours)".
 
 ## 4.10.0
 

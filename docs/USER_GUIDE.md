@@ -19,17 +19,19 @@ The repository is private, so Golem needs a key once:
 2. Under **Repository access** choose **Only select repositories** and pick **golem2**.
 3. Press **Generate token**, copy it, paste it in Golem and press **Save**.
 
-The key can only read. For the **Workshop** it also needs **golem-workshop** and, under **Permissions**, **Actions: Read-only**. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
+The key cannot change code. For **Update Requests** it also needs **golem-workshop** and, under **Permissions**, **Actions: Read and write**, so that Approve can start the Publish job. The link fills that in. A key you made before can be changed on GitHub with **Edit**; it stays the same key, so there is nothing to paste again. You can remove it in Golem, or delete it on GitHub, at any time.
 
-## The Workshop: change Golem with ChatGPT
+## Update Requests: change Golem with ChatGPT
 
-For how Golem looks and what it says. New features, safety, keys and saved data are not possible here.
+1. Open **Email, Update Requests**, type what should change, and press **Send request**. CodeBot reads the code and writes the prompt. This takes a minute or two.
+2. Orchestrator emails it to the address you set. The free ChatGPT may not notice an email by itself, so open ChatGPT and tell it to read that email, or press **Copy prompt** and paste it. Golem cannot see whether ChatGPT has started.
+3. CodeBot looks for the branch every two minutes. When it stopped changing, the rules and all tests run. If something is wrong, CodeBot sends a fix prompt for the same branch, twice at most. Then it asks you.
+4. At **Needs approval**, look at what changed. Points in red need a second yes. **Approve** counts for exactly that commit; when ChatGPT changes something afterwards, you are asked again. **Send back** asks for something different.
+5. GitHub tests it once more, merges it and publishes it, in about 20 minutes. **Update done** means that the new version can be installed. Then **Update ready** shows at the top.
 
-1. Open **Modules, Workshop**, write what should be different, and press **Write the prompt**. An agent of yours with a name like CodeBot writes it, otherwise Golem does. You can also ask in a chat.
-2. Press **Copy prompt** and paste it into a new ChatGPT chat that is connected to golem-workshop.
-3. When ChatGPT says "Done", open the change in Golem. You see what changed, whether the rules allow it, and whether the tests passed. If something is wrong, press **Copy next prompt** and paste it into the same ChatGPT chat.
-4. When it says **Ready for your yes**, press **Publish it**. Golem copies the approval code and opens GitHub. Press **Run workflow**, paste the code, and press the green button. The code counts for exactly that change.
-5. After about 15 minutes the normal update arrives. After the restart Golem says **Update done**.
+**Email to ChatGPT:** choose the inbox that sends, type the one address, and switch on **Send requests by email**. That is your permission for these emails only. ChatGPT has no address of its own, so use an inbox it can read, such as your Gmail. Changing the inbox or the address switches it off again.
+
+**Not possible here:** changes to the updater, to the jobs on GitHub, to the checks themselves, and new packages.
 
 **Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
 
@@ -41,8 +43,8 @@ Four big sections sit on the far left. What belongs to the open section is liste
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
-- **Modules** holds School, Grades, Classroom, Planner, Automations, Knowledge and Workshop.
-- **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time.
+- **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
+- **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time. **Update Requests** is there too.
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
 

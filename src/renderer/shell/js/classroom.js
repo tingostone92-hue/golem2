@@ -7,7 +7,7 @@ import { contact, editAgent, removeAgent } from './team.js';
 // ---- faces ----
 const SHAPE = { round: 'M24 3a21 21 0 1 1 0 42a21 21 0 0 1 0-42', drop: 'M24 2C32 13 41 20 41 30a17 17 0 0 1-34 0C7 20 16 13 24 2', cloud: 'M14 41a11 11 0 0 1-4-21a14 14 0 0 1 28 0a11 11 0 0 1-4 21z', egg: 'M24 3c10 0 17 14 17 25a17 17 0 0 1-34 0C7 17 14 3 24 3', pill: 'M16 10h16a14 14 0 0 1 0 28H16a14 14 0 0 1 0-28', tri: 'M20 6q4-6 8 0l17 29q3 8-5 8H8q-8 0-5-8z', box: 'M13 3h22a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H13A10 10 0 0 1 3 35V13A10 10 0 0 1 13 3', gem: 'M20 4q4-3 8 0l15 16q3 4 0 8L28 44q-4 3-8 0L5 28q-3-4 0-8z' };
 const EYES = 'M27 13q3-1 3.500 3t-1 5q-3 0-3.500-4t1-4M35 13q3-1 3.500 3t-1 5q-3 0-3.500-4t1-4', TEACHER = { id: 'teacher', name: 'Teacher' };
-const FACES = { teacher: ['gem', '#3b3b98'], coach: ['round', '#8b5cf6'], orchestrator: ['drop', '#2b8ff5'], researcher: ['cloud', '#08c472'], writer: ['egg', '#ff6f0f'], planner: ['tri', '#ef5da8'], operator: ['pill', '#f8414f'], reviewer: ['round', '#96633d'] };
+const FACES = { teacher: ['gem', '#3b3b98'], coach: ['round', '#8b5cf6'], orchestrator: ['drop', '#2b8ff5'], researcher: ['cloud', '#08c472'], writer: ['egg', '#ff6f0f'], planner: ['tri', '#ef5da8'], operator: ['pill', '#f8414f'], reviewer: ['round', '#96633d'], codebot: ['pill', '#0f9ba8'] };
 const OWN = Object.keys(SHAPE).filter(k => k !== 'gem'), COLOURS = ['#6467f2', '#0ea5a4', '#d9480f', '#7048e8', '#2f9e44', '#c2255c', '#b7791f'];
 // An agent the owner added always keeps the same face, because it comes from its id.
 const looks = id => FACES[id] || (n => [OWN[n % OWN.length], COLOURS[Math.floor(n / OWN.length) % COLOURS.length]])([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7));
