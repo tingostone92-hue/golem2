@@ -8,7 +8,7 @@ import { knowledgeView } from './knowledge.js';
 import { setupView } from './setup.js';
 import { installFeatures } from './features.js';
 import { openSearch, searchView, tabsFrom } from './finder.js';
-import { compose as message, newProject } from './team.js';
+import { compose as message, contact } from './team.js';
 import { compose as email, FOLDERS, HELD } from './mail.js';
 import { startSky } from './sky.js';
 import { startGlass, setGlass, refreshGlass } from './glass.js';
@@ -17,21 +17,21 @@ const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView,
 // Other parts of Golem add their own page with this.
 export const addView = (id, view) => { VIEWS[id] = view; };
 const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox']];
-const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['planner', 'Planner', 'planner'], ['projects', 'Projects', 'projects'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
-const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', planner: 'modules', projects: 'modules', automations: 'modules', background: 'modules', mind: 'modules', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
+const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
+const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
 // Pages that are not in a menu but can be found with the search bar.
-const MORE = [['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
+const MORE = [['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
 // Links saved by older versions still lead somewhere sensible.
 const OLD = { 'tab/school': 'school', 'tab/grades': 'grades', 'tab/planner': 'planner', 'tab/workspace': 'projects', 'tab/memory-tree': 'knowledge/map', command: 'inbox', notices: 'inbox', 'inbox/drafts': 'email/drafts', email: 'inbox', 'email/all': 'inbox', 'email/all/inbox': 'inbox' };
 const current = to => OLD[to] || (/^inbox\/.+\/.+/.test(to) ? 'email/open/' + to.slice(6) : to.startsWith('tab/') ? 'chat' : to);
 
 // ---- moving around ----
-let route = '', stop = null, lastModule = 'school'; const past = [], ahead = [], sectionNow = () => route.startsWith('projects/') ? 'chats' : HOME[route.split('/')[0]] || 'chats';
+let route = '', stop = null, lastModule = 'school'; const past = [], ahead = [], sectionNow = () => HOME[route.split('/')[0]] || 'chats';
 nav.current = () => route;
 nav.go = (to, { quiet = false, back = false } = {}) => {
   if (!to) return; to = current(to); if (!VIEWS[to.split('/')[0]]) to = 'chat';
   if (to !== route && !back && route) { past.push(route); if (past.length > 60) past.shift(); ahead.length = 0; }
-  route = to; if (MODULES.some(m => m[0] === to.split('/')[0]) && !to.startsWith('projects/')) lastModule = to.split('/')[0]; if (quiet) { sides(); return; }
+  route = to; if (MODULES.some(m => m[0] === to.split('/')[0])) lastModule = to.split('/')[0]; if (quiet) { sides(); return; }
   stop?.(); stop = null; const main = $('#main'), [id, ...rest] = to.split('/'); fill(main); main.scrollTop = 0; $('#stage').classList.remove('clear', 'night'); $('#head').hidden = true;
   try { stop = VIEWS[id](main, rest.join('/') || undefined) || null; } catch (e) { toast(e.message, { bad: true }); }
   sides();
@@ -63,21 +63,22 @@ on('panel', top);
 const count = n => n > 0 && h('i.count', n > 99 ? '99+' : String(n)), unread = () => state.notices.filter(n => !n.read).length, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 function rail() {
   const now = sectionNow(), n = { chats: 0, modules: state.pendingMemories, email: sum(state.mail.unread) + unread() + state.approvals.length, systems: 0 };
-  fill($('#rail'), RAIL.map(([id, label, ic, to]) => h('button', { class: id === now ? 'on' : '', 'aria-current': id === now ? 'page' : null, onclick: () => nav.go(to || lastModule) }, h('span.pill', icon(ic, 21), count(n[id])), h('span', label))));
+  fill($('#rail'), RAIL.map(([id, label, ic, to]) => h('button', { class: id === now ? 'on' : '', 'aria-current': id === now ? 'page' : null, onclick: () => id === 'chats' ? newChat() : nav.go(to || lastModule) }, h('span.pill', icon(ic, 21), count(n[id])), h('span', label))));
 }
 const link = (to, label, ic, { n = 0, on: lit = route === to || route.startsWith(to + '/'), go } = {}) => h('button.nav', { class: lit ? 'on' : '', 'aria-current': lit ? 'page' : null, onclick: go || (() => nav.go(to)) }, icon(ic, 18), h('span', label), n > 0 && h('b.num', String(n)));
 const heading = (text, btn) => h('div.side-head', h('span', text), btn);
 const chatRow = c => h('div.nav.chatrow', { class: route === 'chat/' + c.id ? 'on' : '' }, h('button', { onclick: () => nav.go('chat/' + c.id), title: c.title }, c.agent && icon('team', 14), h('span', c.title)), iconBtn('more', 'Chat options', e => chat.chatMenu(e.currentTarget, c)));
 const LISTS = {
   chats() {
-    const pinned = state.chats.filter(c => c.pinned), rest = state.chats.filter(c => !c.pinned), shown = rest.slice(0, 40), jobs = state.team.projects.slice(0, 8);
+    // All chats first, in a list that scrolls by itself, so the agents, Projects and Creations below it are always in reach.
+    const pinned = state.chats.filter(c => c.pinned), rest = state.chats.filter(c => !c.pinned), shown = rest.slice(0, 200), fresh = route === 'chat' && !chat.current.isPrivate, lead = state.team.agents.find(a => a.id === 'orchestrator'), extra = fresh && chat.current.agent && chat.current.agent !== 'orchestrator' && state.team.agents.find(a => a.id === chat.current.agent);
     return [h('div.makers', h('button.maker', { onclick: () => message() }, icon('edit', 20), 'Compose'), h('button.maker.second', { onclick: newChat }, icon('plus', 18), 'New chat')),
-      h('div.links', link('team', 'Agent team', 'team')),
-      heading('Projects', iconBtn('plus', 'New project', newProject)), jobs.map(p => link('projects/' + p.id, p.title, 'projects')), state.team.projects.length > jobs.length && h('button.nav.quiet', { onclick: () => nav.go('projects') }, 'All projects'), !jobs.length && h('button.nav.quiet', { onclick: newProject }, 'Start a new project'),
-      pinned.length > 0 && [heading('Pinned'), pinned.map(chatRow)], heading('Previous chats'), shown.length ? shown.map(chatRow) : h('p.none', 'Your chats show up here.'), rest.length > shown.length && h('button.nav.quiet', { onclick: () => nav.go('search') }, 'View all')];
+      h('div.chat-list', { 'aria-label': 'Your chats' }, pinned.length > 0 && [heading('Pinned'), pinned.map(chatRow)], heading('Chats'), shown.length ? shown.map(chatRow) : h('p.none', 'Your chats show up here.'), rest.length > shown.length && h('button.nav.quiet', { onclick: () => nav.go('search') }, 'Find older chats')),
+      h('div.links.fixed', heading('Agents', iconBtn('team', 'All agents', () => nav.go('team'))), link('chat', 'Golem Main', 'orb', { on: fresh && !chat.current.agent, go: newChat }), lead && link('chat', lead.name, lead.icon, { on: fresh && chat.current.agent === lead.id, go: () => contact(lead.id) }), extra && link('chat', extra.name, extra.icon, { on: true, go: () => contact(extra.id) }),
+        h('hr'), link('projects', 'Projects', 'projects', { n: state.team.projects.filter(p => p.active).length }), link('creations', 'Creations', 'creations'))];
   },
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
-  modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : id === 'projects' ? state.team.projects.filter(p => p.active).length : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
+  modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
   email() {
     const [page, box = 'all', folder = 'inbox'] = route.split('/'), at = page === 'approvals' || ['open', 'drafts', 'agentmail'].includes(box) ? '' : box, boxes = state.mail.accounts, agents = boxes.filter(a => a.kind === 'agentmail'), folders = [...FOLDERS, ...(agents.length && (!at || at === 'all' || agents.some(a => a.id === at)) ? HELD : [])], safe = f => FOLDERS.some(x => x[0] === f) ? f : 'inbox';
     return [h('div.makers', h('button.maker', { onclick: () => email() }, icon('edit', 20), 'Compose')),
@@ -87,8 +88,8 @@ const LISTS = {
 };
 let shown = '';
 function sides() {
-  if (!state.prefs.setupDone && !route) return; rail(); top(); const el = $('#sidebar'), now = sectionNow(), keep = shown === now ? $('.side-scroll', el)?.scrollTop || 0 : 0; shown = now;
-  fill(el, h('div.side-scroll', LISTS[now]().flat(9))); $('.side-scroll', el).scrollTop = keep;
+  if (!state.prefs.setupDone && !route) return; rail(); top(); const el = $('#sidebar'), now = sectionNow(), part = now === 'chats' ? '.chat-list' : '.side-scroll', keep = shown === now ? $(part, el)?.scrollTop || 0 : 0; shown = now;
+  fill(el, h('div.side-scroll', { class: now === 'chats' ? 'split' : '' }, LISTS[now]().flat(9))); $(part, el).scrollTop = keep;
 }
 function toggleSidebar() { $('#app').classList.toggle('side-off'); }
 matchMedia('(max-width: 820px)').addEventListener('change', e => { if (e.matches) $('#app').classList.add('side-off'); });

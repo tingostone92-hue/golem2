@@ -19,6 +19,7 @@ export function approvalCard(a, compact = false) {
 function stepRow(s) {
   const [ic, word] = STATUS[s.status] || STATUS.done, ap = s.status === 'waiting' && state.approvals.find(a => a.id === s.approvalId);
   if (ap) return approvalCard(ap);
+  if (s.creation && s.status === 'done') return state.features.madeCard(s.creation);
   return h('div.step', { class: s.status }, ic ? icon(ic, 15) : h('span.spin'), h('div.step-text', h('span', s.title, s.status !== 'done' && s.status !== 'running' ? h('em', ' · ' + word) : ''), s.detail && h('div.muted.small', s.detail), s.warning && h('div.warnline', icon('warning', 14), s.warning),
     s.sources?.length && h('div.sources', s.sources.map(x => h('span.source', safeLink(x.url, x.title || x.url)))) ), s.open && h('button.link', { onclick: () => nav.go(s.open) }, 'Open'), s.undo && h('button.link', { onclick: run(async e => { await call('undo:run', { id: s.undo }); e.target.replaceWith(h('span.muted.small', 'Undone')); }) }, 'Undo'));
 }
@@ -28,6 +29,7 @@ function messageEl(m, live = false) {
   if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent ? 'An agent that was removed' : 'Golem', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
   if (m.steps?.length) el.append(h('div.steps', m.steps.map(stepRow)));
   if (m.text) el.append(markdown(m.text));
+  if (m.creations?.length) el.append(h('div.madecards', m.creations.map(state.features.madeCard)));
   if (live && !m.text && !m.steps?.some(s => ['running', 'waiting'].includes(s.status))) el.append(h('div.thinking', h('i'), h('i'), h('i')));
   if (m.note) el.append(h('p.muted.small', m.note));
   if (m.cut) el.append(h('p.muted.small', 'The answer hit the length limit. Ask Golem to carry on.'));
@@ -96,7 +98,7 @@ export function loopMenu(anchor, c, members = []) {
 }
 function drawTop() {
   const c = current.chat; if (c?.talk) return; // the page of the project draws its own
-  emit('top', { tools: c && !c.private && !c.project ? [h('button.btn.sm', { title: 'Bring another agent into this chat. It then becomes a project.', onclick: e => loopMenu(e.currentTarget, c) }, icon('team', 15), 'Loop in')] : [], clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : '', note: c && agentOf() ? agentOf().name : '', icon: c?.private || current.isPrivate ? 'ghost' : '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
+  emit('top', { tools: c && !c.private && !c.project ? [h('button.btn.sm', { title: 'Bring another agent into this chat. It then becomes a project.', onclick: e => loopMenu(e.currentTarget, c) }, icon('team', 15), 'Loop in')] : [], clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : agentOf()?.name || '', note: c && agentOf() ? agentOf().name : '', icon: c?.private || current.isPrivate ? 'ghost' : !c && agentOf()?.icon || '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
 }
 export function chatMenu(anchor, c) {
   menu(anchor, [{ label: c.pinned ? 'Unpin' : 'Pin', icon: 'pin', run: run(async () => { await call('chats:pin', { id: c.id, pinned: !c.pinned }); if (current.chat?.id === c.id) current.chat.pinned = !c.pinned; }) },
@@ -122,5 +124,5 @@ export function chatView(root, id, { above, ready } = {}) {
   if (id) { current.chat = null; current.id = ''; call('chats:get', { id }).then(c => { if (nav.current() !== at) return; if (!ready && home(c) !== at) { nav.go(home(c)); return; } show(c); ready?.(c); box.input.value = drafts.get(id) || ''; box.size(); drawBox(); }).catch(e => { toast(e.message, { bad: true }); nav.go('chat'); }); }
   else { show(null); box.input.value = drafts.get('') || ''; box.size(); drawBox(); }
   setTimeout(() => box?.input.focus(), 30);
-  return () => { sc.end(); dropBall(); list = scroller = box = liveEl = null; pics = []; };
+  return () => { sc.end(); dropBall(); emit('chat-closed'); list = scroller = box = liveEl = null; pics = []; };
 }

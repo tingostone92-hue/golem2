@@ -14,6 +14,7 @@ const CHANNELS = new Set([
   'canvas:disconnect', 'canvas:feed', 'canvas:settings', 'canvas:token',
   'chats:delete', 'chats:get', 'chats:list', 'chats:pin', 'chats:rename', 'chats:retry', 'chats:search', 'chats:send', 'chats:stop',
   'checks:list', 'checks:run', 'checks:set',
+  'creations:download', 'creations:get', 'creations:list', 'creations:remove', 'creations:rename', 'creations:save',
   'command:add-task', 'command:done', 'command:get', 'command:layout',
   'computer:config', 'computer:end', 'computer:go', 'computer:pause', 'computer:picture', 'computer:plan-answer', 'computer:replan', 'computer:resume', 'computer:screens', 'computer:start', 'computer:state', 'computer:stop', 'computer:tell',
   'grades:add', 'grades:get', 'grades:remove',

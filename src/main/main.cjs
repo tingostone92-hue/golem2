@@ -25,16 +25,18 @@ function show(view) { if (!win) createWindow(); if (win.isMinimized()) win.resto
 
 function guard(contents) {
   contents.setWindowOpenHandler(({ url }) => { if (url.startsWith('golem://app/_blob/')) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, preload: undefined } } }; openLink(url); return { action: 'deny' }; });
-  contents.on('will-frame-navigate', e => { if (!e.isMainFrame || e.url !== HOME) { e.preventDefault(); openLink(e.url); } });
+  // A creation runs in a frame of its own. It can never open the browser or leave its page.
+  contents.on('will-frame-navigate', e => { if (!e.isMainFrame) { if (!e.url.startsWith('golem://creation/')) e.preventDefault(); return; } if (e.url !== HOME) { e.preventDefault(); openLink(e.url); } });
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); // the one way out that a page's own rules do not cover
   contents.on('will-attach-webview', e => e.preventDefault());
 }
 function lockSession() {
   session.defaultSession.setSpellCheckerEnabled(false); // its word lists would be downloaded from the internet
   const ses = session.defaultSession, mine = new Set(['golem:', 'devtools:', 'blob:', 'data:']);
   ses.webRequest.onBeforeRequest((d, cb) => { let p = ''; try { p = new URL(d.url).protocol; } catch { /* blocked below */ } cb({ cancel: !(mine.has(p) || (p === 'file:' && d.url.endsWith('/old-storage.html'))) }); }); // pages never reach the internet; the main process does
-  const allowed = (contents, kind, details) => kind === 'media' && contents === win?.webContents && !(details?.mediaTypes || [details?.mediaType]).includes('video') && !core?.sentry.locked;
+  const allowed = (contents, kind, details) => kind === 'media' && contents === win?.webContents && details?.isMainFrame !== false && !(details?.mediaTypes || [details?.mediaType]).includes('video') && !core?.sentry.locked;
   ses.setPermissionRequestHandler((c, kind, cb, details) => cb(allowed(c, kind, details)));
-  ses.setPermissionCheckHandler((c, kind, _o, details) => kind === 'clipboard-sanitized-write' ? c === win?.webContents : allowed(c, kind, details));
+  ses.setPermissionCheckHandler((c, kind, _o, details) => kind === 'clipboard-sanitized-write' ? c === win?.webContents && details?.isMainFrame !== false : allowed(c, kind, details));
 }
 // The bar at the top always shows the dark sky through it, in the light theme too, so the window buttons are always light.
 const titleBar = { color: '#00000000', symbolColor: '#d6d3ca', height: 56 };
@@ -111,7 +113,7 @@ async function start() {
   try { tls.setDefaultCACertificates([...tls.getCACertificates('bundled'), ...tls.getCACertificates('system')]); } catch { /* managed school PCs may add their own certificates to Windows */ }
   lockSession();
   core = openCore(); if (!core) { quitting = true; return app.quit(); }
-  protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; } }));
+  protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; }, creation: (id, n) => { if (core.sentry.locked) throw new Error('locked'); return core.shownCreation(id, n); } }));
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
   const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());

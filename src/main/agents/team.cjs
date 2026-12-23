@@ -2,6 +2,7 @@
 // The owner's agent team. The orchestrator splits a project into tasks and hands each one to the agent that suits it.
 // Agents work one at a time through the normal chat loop, so every tool they use passes the same permission check.
 const { newId, nowIso, clip } = require('../core/util.cjs');
+const MAKE = /^(make|change|list)_creations?$/; // everybody but the reviewer can make things
 const KEEP = 60, MAX_TASKS = 8, LEAD = 'orchestrator';
 // tools: which tool names an agent may use. Left out means all of them.
 const BUILT_IN = [
@@ -27,7 +28,7 @@ class Team {
   allows(chat, who = chat.agent) {
     let a = null; if (who) try { a = this.get(who); } catch { /* removed since, so it answers as Golem */ }
     const no = chat.talk ? ['start_project'] : chat.project ? ['start_project', 'loop_in_agent', 'give_tasks', ...(who === 'operator' ? [] : ['hand_to_computer'])] : ['give_tasks'];
-    return name => !no.includes(name) && (!a?.tools || a.tools.test(name));
+    return name => !no.includes(name) && (!a?.tools || a.tools.test(name) || (a.id !== 'reviewer' && MAKE.test(name)));
   }
   saveAgent({ id, name, role, instructions }) {
     if (id && [...BUILT_IN, HERMES].some(a => a.id === id)) throw new Error('The built-in agents cannot be changed. Add your own instead.'); if ([...this.list(), HERMES].some(a => a.id !== id && a.name.toLowerCase() === name.toLowerCase())) throw new Error('There is already an agent with that name.');
@@ -101,7 +102,7 @@ class Team {
         for (let t; (t = (p = this.project(id)).tasks.find(x => x.status === 'todo'));) {
           const tid = t.id, set = v => this.change(id, x => { const row = x.tasks.find(y => y.id === tid); if (row) Object.assign(row, v); }), before = p.tasks.filter(x => x.status === 'done').slice(-8);
           const material = before.map(x => ({ title: `Result of "${x.title}" by ${x.agentName}`, text: clip(x.result, 6000) })); set({ status: 'working', error: '', started: nowIso() });
-          try { const result = await this.turn(p, t.agent, t.title, `Project: ${p.title}\nThe owner's goal: ${p.goal}\n\nYour task: ${t.title}\n${t.brief}\n\nDo this task now and hand back the finished result. Do not ask questions; say what you assumed.`, material, ctl, chatId => set({ chatId }), !!(t.outside || p.outside)); set({ status: 'done', result, ended: nowIso() }); round.push(tid); }
+          try { const result = await this.turn(p, t.agent, t.title, `Project: ${p.title}\nThe owner's goal: ${p.goal}\n\nYour task: ${t.title}\n${t.brief}\n\nDo this task now and hand back the finished result. Do not ask questions; say what you assumed. A document, code, a page or a picture goes into a creation.`, material, ctl, chatId => set({ chatId }), !!(t.outside || p.outside)); set({ status: 'done', result, ended: nowIso() }); round.push(tid); }
           catch (e) { if (ctl.signal.aborted || e.name === 'AbortError') { set({ status: 'todo' }); throw e; } set({ status: 'failed', error: clip(e.message, 300) }); throw e; }
         }
         p = this.project(id); const fresh = p.tasks.filter(t => round.includes(t.id)), use = fresh.length ? fresh : p.tasks.filter(t => t.status === 'done').slice(-MAX_TASKS), later = p.tasks.length > use.length, from = use.length === 1 ? use[0].agent : LEAD;

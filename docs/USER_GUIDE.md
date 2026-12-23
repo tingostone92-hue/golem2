@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Run `Golem-Setup-4.5.0.exe`. It installs for your Windows account only and never asks for administrator rights.
+1. Run `Golem-Setup-4.6.0.exe`. It installs for your Windows account only and never asks for administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed (a certificate costs money every year). Compare the file with `SHA256.txt` if you want to be sure, then choose **More info, Run anyway**. A managed school PC can block unsigned apps completely. Only the people who manage it can change that.
 3. If Golem 2.2 was on this PC, your data moves over by itself. A locked backup is made first. The old copies stay until you say yes in **Systems, Privacy and lock**.
 4. Golem asks a few questions the first time, such as which AI to use.
@@ -25,9 +25,9 @@ The key can only read that one repository. You can remove it in Golem, or delete
 
 Four big sections sit on the far left. What belongs to the open section is listed next to them.
 
-- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, your projects and your previous chats.
+- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
-- **Modules** holds School, Grades, Planner, Projects, Automations and Knowledge.
+- **Modules** holds School, Grades, Planner, Automations and Knowledge.
 - **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time.
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
@@ -39,6 +39,17 @@ Press **Compose**, pick **Orchestrator** and say what you want done. It splits t
 A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
 
 To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
+
+## Creations
+
+Ask for something you want to keep: "make me a page that quizzes me on Spanish verbs", "write a packing list for Sandstorm", "write a Lua script for a stamina bar", "draw the field with our ride". It opens next to the chat.
+
+- **Preview** shows it working, **Code** shows what it is made of.
+- **Ask for a change** puts you in the message box. To change the text yourself: the three dots, **Change it myself**.
+- The arrows at the bottom go through the versions. **Use this version** brings an older one back.
+- **Creations** in the Chats menu holds all of them, from every chat and project.
+
+A page made here has no internet, so it cannot load outside pictures, maps or scripts, and what you type into it is gone when you close it. Download it to use it in your browser. React components and Mermaid diagrams, which Claude can show, are kept as code but not shown as a preview.
 
 ## Hermes
 

@@ -103,3 +103,4 @@ Changed on purpose
 - 4.3.0: liquid glass. 2 app tests: it is drawn, follows the window and switches off, and text contrast is measured at noon and at sunset in dark, light and frosted.
 - 4.4.0: the ball on a new chat, one inbox in Email, projects as conversations, looping in agents, Hermes, Gmail-like reading. 5 unit tests and 4 app tests, with a pretend Hermes that follows the request format in Hermes' own source code. Not tried with a real Hermes.
 - 4.5.0: when Golem speaks up, after the owner's proactiveness blueprint. 18 unit tests, among them the blueprint's own score examples, and 3 app tests. Not tried over real days with real mail: the scores are a starting point and the marks in the briefing tune them.
+- 4.6.0: the Chats menu and Creations. 11 unit tests and 3 app tests. One app test tries to break out of a creation: the parent window, the network, pop-ups, the microphone, leaving the page, and an endless loop. Not tried with a real Gemini key.
