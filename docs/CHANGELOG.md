@@ -1,6 +1,6 @@
 # Change log
 
-## Not released yet
+## 4.7.0
 
 New
 - Classroom, in Modules: a group chat of you, a Teacher and one of your agents. One topic runs a whole lesson: explain, one question, the agent's answer, a strict check, one more try, and a rule that starts with "When". Teacher and agent are separate AI requests without tools, at most 6 for each lesson.
