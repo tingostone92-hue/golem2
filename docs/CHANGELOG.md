@@ -7,6 +7,7 @@ New
 - Creations: documents, code, web pages and SVG pictures, made with make_creation and change_creation. They open next to the chat with preview, code, versions, copy, download, own changes and "Use this version". Up to 30 versions each, encrypted, part of backups.
 - Code of ten lines or more in an answer is kept as a creation too. Code from older chats is brought in once.
 - Pages and pictures run in a frame at golem://creation with its own rules: no network, no storage, no Golem, no pop-ups, no microphone. A frame can no longer open the browser either.
+- A page that gets stuck in an endless loop does not freeze Golem, and its process is ended when the page is closed.
 
 Changed
 - Projects moved from Modules to Chats and shows every project, with who works on it.
