@@ -96,6 +96,7 @@ class AgentMail {
     if (d.sendAt) { const x = await this.saveDraft(id, d); return { draftId: x.draftId, scheduled: d.sendAt, sent: false }; }
     let path = '/messages/send'; if (d.forwardOf) path = `/messages/${enc(d.forwardOf)}/forward`; else if (d.threadId) { path = `/messages/${enc(await this.last(id, d.threadId))}/reply`; delete body.subject; }
     const r = await this.request(this.box(id, path), { method: 'POST', body, once }); if (!r.message_id) throw Object.assign(new Error('AgentMail did not confirm that it was sent. Look in Sent before you try again.'), { code: 'unsure' });
+    try { this.onSent?.(this.account(id), this.state().inboxes, d); } catch { /* it went out, which is what counts */ }
     const sent = await this.request(this.box(id, '/messages/' + enc(r.message_id))).then(m => has(m.labels || [], 'sent'), () => false); return { id: r.message_id, threadId: String(r.thread_id || ''), sent };
   }
   async drafts(id) { const d = await this.request(this.box(id, '/drafts'), { query: { limit: 100 } }), a = this.account(id); return (d.drafts || []).map(x => ({ draftId: x.draft_id, account: id, accountEmail: a.email, to: [].concat(x.to || []), subject: x.subject || '', snippet: clip(x.preview || '', 200), sendAt: x.send_at || '', state: x.send_status || '', updated: x.updated_at })); }

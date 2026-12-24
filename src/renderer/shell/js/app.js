@@ -10,17 +10,18 @@ import { installFeatures } from './features.js';
 import { openSearch, searchView, tabsFrom } from './finder.js';
 import { compose as message, contact } from './team.js';
 import { compose as email, FOLDERS, HELD } from './mail.js';
+import { groupList, loadGroups } from './groupchat.js';
 import { startSky } from './sky.js';
 import { startGlass, setGlass, refreshGlass } from './glass.js';
 
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
 // Other parts of Golem add their own page with this.
 export const addView = (id, view) => { VIEWS[id] = view; };
-const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox'], ['urc', 'URC', 'branch', 'urc']];
+const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['group', 'Group Chat', 'team', 'group'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox'], ['urc', 'URC', 'branch', 'urc']];
 const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['classroom', 'Classroom', 'classroom'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
-const HOME = { settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', requests: 'email', urc: 'urc', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
+const HOME = { group: 'group', settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', requests: 'email', urc: 'urc', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email' };
 // Pages that are not in a menu but can be found with the search bar.
-const MORE = [['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['urc', 'Update Request Center', 'branch', 'urc'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
+const MORE = [['group', 'Group Chat', 'team', 'group'], ['group-saved', 'Saved group chats', 'team', 'group/saved'], ['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['urc', 'Update Request Center', 'branch', 'urc'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
 // Links saved by older versions still lead somewhere sensible.
 const OLD = { 'tab/school': 'school', 'tab/grades': 'grades', 'tab/planner': 'planner', 'tab/workspace': 'projects', 'tab/memory-tree': 'knowledge/map', command: 'inbox', notices: 'inbox', 'inbox/drafts': 'email/drafts', email: 'inbox', workshop: 'requests', 'email/all': 'inbox', 'email/all/inbox': 'inbox' };
 const current = to => OLD[to] || (/^inbox\/.+\/.+/.test(to) ? 'email/open/' + to.slice(6) : to.startsWith('tab/') ? 'chat' : to);
@@ -62,7 +63,7 @@ on('panel', top);
 // ---- the sections ----
 const count = n => n > 0 && h('i.count', n > 99 ? '99+' : String(n)), unread = () => state.notices.filter(n => !n.read).length, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 function rail() {
-  const now = sectionNow(), n = { chats: 0, modules: state.pendingMemories, email: sum(state.mail.unread) + unread() + state.approvals.length, urc: 0, systems: 0 };
+  const now = sectionNow(), n = { chats: 0, modules: state.pendingMemories, email: sum(state.mail.unread) + unread() + state.approvals.length, group: 0, urc: 0, systems: 0 };
   fill($('#rail'), RAIL.map(([id, label, ic, to]) => h('button', { class: id === now ? 'on' : '', 'aria-current': id === now ? 'page' : null, onclick: () => id === 'chats' ? newChat() : nav.go(to || lastModule) }, h('span.pill', icon(ic, 21), count(n[id])), h('span', label))));
 }
 const link = (to, label, ic, { n = 0, on: lit = route === to || route.startsWith(to + '/'), go } = {}) => h('button.nav', { class: lit ? 'on' : '', 'aria-current': lit ? 'page' : null, onclick: go || (() => nav.go(to)) }, icon(ic, 18), h('span', label), n > 0 && h('b.num', String(n)));
@@ -77,6 +78,7 @@ const LISTS = {
       h('div.links.fixed', heading('Agents', iconBtn('team', 'All agents', () => nav.go('team'))), link('chat', 'Golem Main', 'orb', { on: fresh && !chat.current.agent, go: newChat }), lead && link('chat', lead.name, lead.icon, { on: fresh && chat.current.agent === lead.id, go: () => contact(lead.id) }), extra && link('chat', extra.name, extra.icon, { on: true, go: () => contact(extra.id) }),
         h('hr'), link('projects', 'Projects', 'projects', { n: state.team.projects.filter(p => p.active).length }), link('creations', 'Creations', 'creations'))];
   },
+  group() { return groupList(route, link, heading); },
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
   modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
   urc() { return [heading('Update Request Center'), link('urc', 'All requests', 'branch', { on: route === 'urc' }), link('urc/open', 'In progress', 'clock'), link('urc/finished', 'Finished', 'check')]; },
@@ -119,12 +121,12 @@ window.golem.on((type, data) => {
   if (type === 'memory') state.pendingMemories = data; else if (type in state && type !== 'mail') state[type] = data;
   emit(type, data);
 });
-on('prefs', p => { look(p); sides(); }); for (const t of ['chats', 'memory', 'team', 'mail-counts', 'approvals', 'notices', 'permissions']) on(t, sides);
+on('prefs', p => { look(p); sides(); }); for (const t of ['chats', 'memory', 'team', 'mail-counts', 'approvals', 'notices', 'permissions', 'groupchat']) on(t, sides);
 on('notices', () => { const n = state.notices[0]; if (n && !n.read && n.open?.startsWith('projects/') && n.open === route && document.hasFocus()) { call('notices:read', { id: n.id }).catch(() => {}); return; } if (n && !n.read && Date.now() - Date.parse(n.t) < 3000 && n.important && document.hasFocus()) toast(n.title, { action: 'Open', onaction: () => nav.go(n.open || 'inbox'), ms: 9000 }); });
 async function start() {
   Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs); startSky($('#sky'), () => refreshGlass({ sky: true })); startGlass($('#sky'));
   if (state.locked) { lockScreen(); return; }
-  state.team = await call('team:get'); installFeatures(addView); tabsFrom(() => [['chat', 'New chat', 'plus', 'chat'], ['inbox', 'Email inbox', 'inbox', 'inbox'], ...MODULES.map(([id, label, ic]) => [id, label, ic, id]), ...MORE]);
+  state.team = await call('team:get'); await loadGroups(); installFeatures(addView); tabsFrom(() => [['chat', 'New chat', 'plus', 'chat'], ['inbox', 'Email inbox', 'inbox', 'inbox'], ...MODULES.map(([id, label, ic]) => [id, label, ic, id]), ...MORE]);
   if (innerWidth <= 820) $('#app').classList.add('side-off'); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
   if (!state.prefs.setupDone) setupView(open); else open();
 }
