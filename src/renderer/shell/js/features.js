@@ -22,8 +22,9 @@ import { installMind } from './mind.js';
 import { installCreations } from './creations.js';
 import { installClassroom } from './classroom.js';
 import { installRequests } from './requests.js';
+import { installGroupChat } from './groupchat.js';
 export function installFeatures(addView) {
   installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
-  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests]) install(addView);
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat]) install(addView);
   loadAccounts();
 }

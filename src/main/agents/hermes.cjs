@@ -39,6 +39,10 @@ class Hermes {
   }
   disconnect() { for (const [session, run] of this.open) this.drop(session, run.id); this.vault.delete(KEY); this.store.delete('hermes'); this.audit.add({ actor: 'owner', action: 'Hermes disconnected' }); this.emit(); }
   drop(session, id) { if (this.open.get(session)?.id === id) this.open.delete(session); this.request(`/v1/runs/${encodeURIComponent(id)}/stop`, { method: 'POST', body: {} }).catch(() => {}); }
+  // Waits for work, but not after the owner pressed stop. late: what to do with an answer that comes in after that, so Hermes never keeps working on something that was stopped.
+  unless(signal, work, late) {
+    return new Promise((ok, no) => { const stop = () => { work.then(late, () => {}); no(signal.reason); }; signal?.addEventListener('abort', stop, { once: true }); work.then(ok, no).finally(() => signal?.removeEventListener('abort', stop)); });
+  }
   // The question Hermes asked in this conversation and is still waiting on.
   asking(session) { return this.open.get(session)?.question || null; }
   // One prompt, or the answer to a question Hermes asked. session: the Golem chat, so Hermes remembers what was said in it.
@@ -47,7 +51,7 @@ class Hermes {
     let run = this.open.get(session); const sid = 'golem-' + crypto.createHash('sha256').update(String(session)).digest('hex').slice(0, 32);
     if (run?.question) { await this.reply(run, run.question, 'clarify', text, signal); run.question = null; }
     else if (run) throw new Error('Hermes is still busy with the last prompt from this chat.');
-    else { const r = await this.request('/v1/runs', { method: 'POST', body: { input: text, session_id: sid }, headers: { 'Idempotency-Key': crypto.randomUUID() }, signal }); if (!r.run_id) throw new Error('Hermes did not start on it.'); run = { id: String(r.run_id), answered: new Set() }; this.open.set(session, run); }
+    else { signal?.throwIfAborted(); const start = this.request('/v1/runs', { method: 'POST', body: { input: text, session_id: sid }, headers: { 'Idempotency-Key': crypto.randomUUID() } }), r = await this.unless(signal, start, x => x.run_id && this.drop(session, String(x.run_id))); if (!r.run_id) throw new Error('Hermes did not start on it.'); run = { id: String(r.run_id), answered: new Set() }; this.open.set(session, run); }
     const path = '/v1/runs/' + encodeURIComponent(run.id), until = Date.now() + LONGEST; let missed = 0, keep = false;
     try {
       for (let n = 0; ; n++) {

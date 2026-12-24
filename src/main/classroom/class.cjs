@@ -34,7 +34,7 @@ class Classroom {
   // work: where a lesson is. It stays when something goes wrong, so "Try again" carries on from the same place.
   chat(agent) { return this.store.get(box(agent), { agent, messages: [], topic: '', question: '', unread: false, work: null }); }
   change(agent, fn) { const c = this.chat(agent); fn(c); c.messages = c.messages.slice(-KEEP); this.store.set(box(agent), c); this.emit({ type: 'change' }); return c; }
-  add(agent, who, text, more = {}) { const by = who === 'teacher' && this.live.get(agent)?.by, m = { id: newId('g'), who, ...(by ? { by } : {}), text: clip(who === 'me' ? text : hideSecrets(text), 6000), t: nowIso(), ...more }; this.change(agent, c => { c.messages.push(m); if (who !== 'me') c.unread = true; }); return m; }
+  add(agent, who, text, more = {}) { const by = who === 'teacher' && this.live.get(agent)?.by, m = { id: newId('g'), who, ...(by ? { by } : {}), text: clip(who === 'me' ? text : hideSecrets(text), 6000), t: nowIso(), ...more }; this.change(agent, c => { c.messages.push(m); if (who !== 'me') c.unread = true; }); try { this.heard?.(agent, m); } catch { /* the lesson matters more */ } return m; }
 
   // ---- who teaches ----
   // Claude unless the owner picked somebody else. While the picked one has no key, Golem's own AI stands in, and the window says so.
