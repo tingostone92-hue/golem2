@@ -11,3 +11,6 @@
 .gc-now{display:flex;align-items:center;gap:9px;max-width:808px;width:100%;margin:0 auto;padding:4px 20px;font-size:.82rem;color:var(--mute);flex:none}.gc-closed{display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--line);color:var(--mute)}
 .gc-empty{align-self:center;max-width:440px;margin:12vh auto;display:grid;gap:10px;justify-items:center;text-align:center}
 .gc-saved .item>button{display:block}.gc-result{font-size:.84rem;margin-top:3px;overflow-wrap:anywhere}.gc-hit{display:block;width:100%;padding:6px 14px 6px 28px;border-radius:8px;overflow-wrap:anywhere}.gc-hit:hover{background:var(--line)}.gc-saved .icon.hidden{display:none}.groups>.input{margin-bottom:14px}
+button.gc-name:hover,button.gc-name:focus-visible{text-decoration:underline;text-underline-offset:3px}
+/* Lockers. */
+.locker .group{margin-top:26px}.locker .locked{display:flex;align-items:center;gap:6px;margin:8px 0}.locker textarea{width:100%}.locker details{margin:10px 0}.locker summary{cursor:pointer;color:var(--mute);font-size:.88rem}.locker .item{cursor:default}.locker .page-head{margin-top:8px}.locker .gc-name{padding:1px 8px;border-radius:9px;background:#262523}:root[data-theme=light] .locker .gc-name{background:#fbfaf6}button.card.agent{text-align:left}

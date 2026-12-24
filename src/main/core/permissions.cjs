@@ -22,7 +22,7 @@ const APPROVAL_TTL = 15 * 60 * 1000;
 class Permissions {
   constructor({ store, audit, now = Date.now }) {
     this.store = store; this.audit = audit; this.now = now;
-    this.waiting = new Map(); this.listeners = new Set(); this.watchers = new Set(); // watchers hear about each question and each answer, one by one
+    this.lockers = null; this.waiting = new Map(); this.listeners = new Set(); this.watchers = new Set(); // watchers hear about each question and each answer, one by one
   }
   settings() {
     const saved = this.store.get('permissions', {});
@@ -50,6 +50,8 @@ class Permissions {
     const st = this.settings();
     if (ctx.actor === 'owner') return { verdict: 'allow', reason: 'You did this yourself' };
     if (ctx.actor === 'phone' && action.scope === 'golem' && action.level <= 3) return { verdict: 'allow', reason: 'You did this on your phone' };
+    // What the owner set for this one agent comes on top of everything below, and only ever takes away.
+    const agent = ctx.who || (ctx.actor === 'chat' ? 'golem' : ''), no = agent && this.lockers?.blocks(agent, action); if (no) return { verdict: 'deny', reason: no };
     if (st.paused) return { verdict: 'deny', reason: 'Golem is paused' };
     const cap = Math.min(st.levels[action.scope] ?? 0, ctx.levels?.[action.scope] ?? 4);
     if (action.level >= 4) return { verdict: 'ask', reason: 'This reaches outside Golem or cannot be undone' };
@@ -72,7 +74,7 @@ class Permissions {
   request(action, input, { actor = 'chat', reason = '', summary = '', ref = null, who = '', ttl = APPROVAL_TTL } = {}) {
     const row = { id: newId('ok'), at: nowIso(), expires: this.now() + ttl, status: 'waiting', actionId: action.id, title: action.title, level: action.level, scope: action.scope, input, hash: this.hash(action, input), actor, reason, summary, ref, ...(who ? { who } : {}) };
     this.store.update('approvals', [], rows => { rows.unshift(row); rows.splice(200); });
-    this.audit.add({ actor, action: 'Asked for approval', target: action.title, level: action.level, outcome: 'waiting', detail: summary, why: reason });
+    this.audit.add({ actor, action: 'Asked for approval', target: action.title, level: action.level, outcome: 'waiting', detail: summary, why: reason, who });
     this.emit(); this.watch('asked', row);
     return row;
   }
@@ -93,7 +95,7 @@ class Permissions {
   close(id, status, detail = '') {
     let row = null;
     this.store.update('approvals', [], rows => { const r = rows.find(a => a.id === id); if (r && r.status === 'waiting') { r.status = status; r.closed = nowIso(); row = { ...r }; } });
-    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary }); this.emit(); this.watch('closed', row, detail); }
+    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary, who: row.who }); this.emit(); this.watch('closed', row, detail); }
     return row;
   }
   answer(id, approved) {

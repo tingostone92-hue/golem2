@@ -19,7 +19,7 @@ const BUILT_IN = [
 // Hermes is not one of Golem's own agents. It is on the team while the owner has it connected.
 const HERMES = { id: 'hermes', name: 'Hermes', icon: 'external', role: 'Your own Hermes Agent, with its own tools and memory', tools: null, outside: true, instructions: 'Your Hermes Agent answers by itself.' };
 class Team {
-  constructor({ store, ai, boost = null, chats, notices, audit, permissions, hermes = null }) { Object.assign(this, { store, ai, boost, chats, notices, audit, permissions, hermes }); this.classroom = null; this.say = null; this.woken = []; this.running = new Map(); this.listeners = new Set(); chats.team = this; this.rename(); this.wake(); }
+  constructor({ store, ai, boost = null, chats, notices, audit, permissions, hermes = null }) { Object.assign(this, { store, ai, boost, chats, notices, audit, permissions, hermes }); this.classroom = null; this.lockers = null; this.say = null; this.woken = []; this.running = new Map(); this.listeners = new Set(); chats.team = this; this.rename(); this.wake(); }
   emit() { for (const fn of this.listeners) fn(); }
   // Tells the Group Chat what happened in a project. A problem there never stops the work.
   tell(id, m) { try { this.say?.(id, m); } catch { /* the work matters more */ } }
@@ -46,7 +46,7 @@ class Team {
   // lessons: what happens to what it learned in the Classroom, 'delete' or 'move' to another agent.
   removeAgent(id, { lessons = '', to = '' } = {}) {
     const a = this.own().find(x => x.id === id); if (!a) throw new Error('That agent cannot be removed.'); this.classroom?.leave(id, lessons, to);
-    this.store.update('agents', [], rows => rows.filter(x => x.id !== id)); this.audit.add({ actor: 'owner', action: 'Agent removed', target: a.name }); this.emit();
+    this.store.update('agents', [], rows => rows.filter(x => x.id !== id)); this.lockers?.forget(id); this.audit.add({ actor: 'owner', action: 'Agent removed', target: a.name }); this.emit();
   }
   // ---- projects ----
   projects() { return this.store.get('projects', []).map(p => this.view(p)); }
@@ -59,7 +59,8 @@ class Team {
   change(id, fn) { this.store.update('projects', [], rows => { const p = rows.find(x => x.id === id); if (p) { fn(p); p.updated = nowIso(); } }); this.emit(); }
   // After a restart nothing is running, so unfinished work is shown as stopped and can be continued.
   wake() { if (!this.store.get('projects', []).some(p => ['planning', 'working'].includes(p.status))) return; this.store.update('projects', [], rows => { for (const p of rows) if (['planning', 'working'].includes(p.status)) { p.status = 'stopped'; this.woken.push(p.id); p.note = 'Golem was closed while this was running.'; for (const t of p.tasks) if (t.status === 'working') t.status = 'todo'; } }); }
-  ready() { if (!this.ai.ready()) throw new Error('Choose an AI provider first, in Systems.'); if (this.permissions.settings().paused) throw new Error('Golem is paused. Resume it first.'); }
+  off(id) { return !!this.lockers?.off(id); }
+  ready() { if (this.off(LEAD)) throw new Error('The Orchestrator is switched off. Switch it on in its locker, in the Group Chat.'); if (!this.ai.ready()) throw new Error('Choose an AI provider first, in Systems.'); if (this.permissions.settings().paused) throw new Error('Golem is paused. Resume it first.'); }
   // chatId: the direct message this grew out of. It becomes the project's conversation.
   start({ title, goal, by = 'owner', chatId = '', outside = false, who = '' }) {
     this.ready(); const p = this.open({ title: title || goal.replace(/\s+/g, ' '), goal, by, chatId, status: 'planning', outside, who }); this.run(p.id); return p;
@@ -93,7 +94,7 @@ class Team {
   // What an agent needs to know when the owner writes in a project again.
   about(chat) {
     if (!chat.project || !chat.talk) return []; let p; try { p = this.project(chat.project); } catch { return []; }
-    const crew = this.list().filter(a => a.id !== LEAD).map(a => `${a.id} (${a.name}: ${a.role})`).join('; ');
+    const crew = this.list().filter(a => a.id !== LEAD && !this.off(a.id)).map(a => `${a.id} (${a.name}: ${a.role})`).join('; ');
     return [{ kind: 'project', title: 'This conversation is a project', text: `Name: ${p.title}\nWhat the owner wanted first: ${clip(p.goal, 3000)}\nState: ${p.active ? 'the team is working on it now' : p.status}\nIn it: ${(p.members || []).join(', ')}\nAgents you can give work to with give_tasks: ${crew}\nTasks:\n${p.tasks.map(t => `- ${t.title} (${t.agentName}): ${t.status}`).join('\n') || '- none yet'}\nAnswer the owner's new message. If it needs new work, hand it out with give_tasks and say who does what.`, untrusted: false }, ...p.tasks.filter(t => t.result).slice(-6).map(t => ({ kind: 'agent', title: `Result of "${t.title}" by ${t.agentName}`, text: clip(t.result, 5000), untrusted: true }))];
   }
   forget(p) { for (const c of [...p.tasks.map(t => t.chatId), p.chatId, p.talkId]) if (c) try { this.chats.remove(c); } catch { /* already gone */ } }
@@ -111,7 +112,7 @@ class Team {
   cancelled(id) { this.change(id, x => { x.status = 'cancelled'; x.note = 'You cancelled it.'; }); this.tell(id, { type: 'status', from: LEAD, to: 'you', text: 'The project is cancelled. Nobody works on it any more.' }); this.tell(id, { type: 'saved', state: 'cancelled', text: 'You cancelled it.' }); this.emit(); }
   remove(id) { const p = this.project(id); this.stop(id); this.tell(id, { type: 'gone' }); this.store.update('projects', [], rows => rows.filter(x => x.id !== id)); this.forget(p); this.audit.add({ actor: 'owner', action: 'Project deleted', target: p.title }); this.emit(); }
   async plan(p, signal) {
-    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id)), r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal, from: 'Orchestrator, in projects', ...(this.boost ? { send: (m, o) => this.boost.chat(m, o, p.ai) } : {}) });
+    const crew = this.list().filter(a => ![LEAD, HERMES.id].includes(a.id) && !this.off(a.id)), mine = this.lockers?.get(LEAD).ai || p.ai, r = await this.ai.json([{ role: 'system', content: this.chats.system(LEAD, p.goal) + `\n\nSplit the owner's goal into 1 to ${MAX_TASKS} tasks for your team. Use as few as the goal needs. Each task must be something the agent can finish alone with tools or thinking. The team:\n${crew.map(a => `- ${a.id}: ${a.name}. ${a.role}`).join('\n')}\nReply with JSON only: {"tasks":[{"title":"short name","agent":"id from the list","brief":"exactly what to do and what to hand back"}]}` }, { role: 'user', content: p.goal }], { signal, from: 'Orchestrator, in projects', ...(this.boost ? { send: (m, o) => this.boost.chat(m, o, mine) } : {}) });
     const tasks = (Array.isArray(r?.tasks) ? r.tasks : []).filter(t => t && t.title && t.brief).slice(0, MAX_TASKS).map(t => ({ id: newId('t'), title: clip(String(t.title), 120), agent: crew.some(a => a.id === t.agent) ? t.agent : 'researcher', brief: clip(String(t.brief), 3000), status: 'todo', chatId: '', result: '', error: '' })); if (!tasks.length) throw new Error('The orchestrator could not split this up. Say a bit more about what you want.'); return tasks;
   }
   // What the owner sees of a turn next to its text: what was made and tested, what it used and which AI wrote it.
@@ -143,7 +144,7 @@ class Team {
     finally { this.running.delete(id); this.emit(); }
     const here = this.store.get('projects', []).some(x => x.id === id); if (here && outcome === 'cancelled') { this.cancelled(id); return; } if (here && outcome === 'failed') this.tell(id, { type: 'status', from: LEAD, to: 'you', text: 'We are stuck: ' + note });
     if (!title || !this.store.get('projects', []).some(x => x.id === id)) return; this.audit.add({ actor: 'agent', action: { done: 'Project finished', failed: 'Project got stuck', stopped: 'Project stopped' }[outcome], target: title, outcome, detail: note });
-    if (outcome !== 'stopped') this.notices.add({ title: outcome === 'done' ? 'Your team finished: ' + title : 'Your team is stuck: ' + title, body: note, open: 'projects/' + id, source: 'Agent team', important: true });
+    if (outcome !== 'stopped') this.notices.add({ title: outcome === 'done' ? 'Your team finished: ' + title : 'Your team is stuck: ' + title, body: note, open: 'projects/' + id, source: 'Agent team', important: true, who: LEAD });
   }
 }
 module.exports = { Team, BUILT_IN, LEAD, HERMES };

@@ -6,9 +6,10 @@ class Notices {
   constructor({ store, prefs, show = () => {}, now = () => new Date() }) { this.store = store; this.prefs = prefs; this.show = show; this.now = now; this.listeners = new Set(); }
   quiet() { const p = this.prefs(), t = localTime(this.now()); if (!p.quietFrom || !p.quietTo || p.quietFrom === p.quietTo) return false; return p.quietFrom < p.quietTo ? t >= p.quietFrom && t < p.quietTo : t >= p.quietFrom || t < p.quietTo; }
   // key: the same key is never shown twice. silent: only in the list. direct: he asked for it at this time, so quiet hours do not hold it back.
-  add({ id, key, kind = 'info', title, body = '', open = '', actions = [], ref = null, important = false, why = '', source = '', proposal = null, mind = '', silent = false, direct = false }) {
+  add({ id, key, kind = 'info', title, body = '', open = '', actions = [], ref = null, important = false, why = '', source = '', proposal = null, mind = '', silent = false, direct = false, who = '' }) {
+    if (who && this.lockers?.get(who).quiet) silent = true; // switched to silent in the locker of that agent: only in the list
     const list = this.store.get('notices', []); if (key && list.some(n => n.key === key)) return null;
-    const row = { id: id || newId('n'), key: key || '', t: nowIso(), kind, title: clip(title, 160), body: clip(body, 400), open, actions, ref, important, why: clip(why, 300), source, proposal, ...(mind ? { mind } : {}), read: false };
+    const row = { id: id || newId('n'), key: key || '', t: nowIso(), kind, title: clip(title, 160), body: clip(body, 400), open, actions, ref, important, why: clip(why, 300), source, proposal, ...(who ? { who } : {}), ...(mind ? { mind } : {}), read: false };
     this.store.update('notices', [], rows => { rows.unshift(row); rows.splice(300); });
     if (this.prefs().notifications !== false && !silent && (important || direct || !this.quiet())) this.show(row);
     for (const fn of this.listeners) fn(silent ? null : { ...row, direct });

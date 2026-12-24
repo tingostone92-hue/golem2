@@ -33,7 +33,7 @@ class Workshop {
 
   // ---- writing the prompt ----
   start(wish, { by = 'owner' } = {}) {
-    if (!this.ai.ready()) throw new Error('Choose an AI provider first, in Systems.'); if (!this.vault.has(KEY)) throw new Error('Golem needs its GitHub key first. Add it in Systems, Updates.'); if (this.data().jobs.filter(j => !CLOSED.includes(j.status)).length >= 10) throw new Error('Ten open requests is the most. Finish or cancel one first.');
+    if (this.lockers?.()?.off('codebot')) throw new Error('CodeBot is switched off. Switch it on in its locker, in the Group Chat.'); if (!this.ai.ready()) throw new Error('Choose an AI provider first, in Systems.'); if (!this.vault.has(KEY)) throw new Error('Golem needs its GitHub key first. Add it in Systems, Updates.'); if (this.data().jobs.filter(j => !CLOSED.includes(j.status)).length >= 10) throw new Error('Ten open requests is the most. Finish or cancel one first.');
     wish = redact(wish).trim(); let request; do request = 'u' + Array.from(crypto.getRandomValues(new Uint8Array(5)), n => LETTERS[n % LETTERS.length]).join(''); while (this.data().jobs.some(j => j.request === request)); const t = this.stamp();
     const job = { id: newId('ws'), request, wish, title: clip(wish.replace(/\s+/g, ' '), 60), goal: '', status: 'writing', created: t, updated: t, by, hold: by !== 'owner', branch: `chatgpt/${request}-${slug(wish)}`, start: '', files: [], prompt: '', message: '', round: 0, tries: 0, sha: '', found: [], mails: [], log: [{ at: t, who: by === 'owner' ? 'You' : 'Golem', what: by === 'owner' ? 'typed the request' : 'wrote down your request from a chat' }, { at: t, who: 'Orchestrator', what: 'gave it to CodeBot' }] };
     const old = this.data().jobs, drop = old.filter(j => CLOSED.includes(j.status)).slice(Math.max(0, KEEP - 11)); this.save({ jobs: [job, ...old.filter(j => !drop.includes(j))] }); this.audit.add({ actor: by, action: 'Update request', target: job.title }); this.speak(job.id, [[job.log[0].who, job.log[0].what, { text: wish }], ['Orchestrator', job.log[1].what]]); this.write(job.id); return this.get(job.id);
@@ -42,7 +42,7 @@ class Workshop {
   async base() { const main = (await this.read(this.home, '/commits/main')).sha, there = (await this.read(this.copy, '/commits/main')).sha; if (!SHA.test(main) || main !== there) throw problem('ChatGPT-Workspace is not the same as golem2 right now. Run Publish once on GitHub, it brings the copy up to date.', 'sync'); return main; }
   write(id) {
     if (this.running.has(id)) return this.running.get(id); const j = this.get(id), who = this.coder(); this.change(id, { status: 'writing', note: '', kind: '' });
-    const ask = m => this.ai.json(m, { from: 'CodeBot, update requests', send: (a, o) => this.boost.settings().on ? this.boost.chat(a, o) : this.ai.chat(a, o) });
+    const ask = m => this.ai.json(m, { from: 'CodeBot, update requests', send: (a, o) => { const own = this.lockers?.()?.get('codebot').ai; return own || this.boost.settings().on ? this.boost.chat(a, o, own || null) : this.ai.chat(a, o); } });
     const work = (async () => { const base = await this.base(), map = await this.map.at(base), p = await plan(j.wish, { ask, persona: who?.instructions || '', request: j.request, branch: j.branch, base, map, source: f => this.map.source(map, f), lessons: this.lessons.texts() }); return p.possible ? { status: 'waiting', title: p.title, goal: p.goal, files: p.files, outdated: p.outdated, prompt: p.prompt, message: p.prompt, start: base, since: this.stamp() } : { status: 'failed', kind: 'prompt', note: p.why }; })()
       .catch(e => ({ status: 'failed', kind: 'prompt', note: e.message })).then(async p => { this.running.delete(id); if (!this.has(id) || this.get(id).status !== 'writing') return; this.change(id, p, ['CodeBot', p.prompt ? 'wrote the prompt and gave it back to Orchestrator' : 'could not write the prompt: ' + p.note, { text: p.prompt }]); if (p.prompt) await this.deliver(id); });
     this.running.set(id, work); return work;
@@ -150,7 +150,7 @@ class Workshop {
     catch { return { summary: '', beyond: '', what: {} }; }
   }
   tell(j, p) {
-    const add = (key, title, body) => this.notices.add({ key: `request-${j.id}-${key}`, title, body: `${j.title}. ${body}`, open: 'requests/' + j.id, source: 'Update Requests' });
+    const add = (key, title, body) => this.notices.add({ key: `request-${j.id}-${key}`, title, body: `${j.title}. ${body}`, open: 'requests/' + j.id, source: 'Update Requests', who: 'codebot' });
     if (p.reminded === true) add('day-' + j.round, 'No code from ChatGPT yet', 'It has been a day. ChatGPT may not have seen the request. You can copy the prompt and paste it there.'); if (!p.status || p.status === j.status && p.sha === j.sha) return;
     if (p.status === 'ready') add('ready-' + p.sha.slice(0, 8), 'An update needs your yes', `CodeBot checked it and the tests passed.${flags(p.found).length ? ' Some things need a closer look.' : ''}`);
     if (p.status === 'failed') add(`failed-${j.round}-${(p.badSha || j.pressed || '').slice(0, 20)}`, p.kind === 'publish' ? 'Publishing did not work' : 'An update needs your help', p.note || ''); if (p.status === 'done') { add('done', 'Update done', `Golem ${p.release} is ready to install.`); this.updated(); }

@@ -28,6 +28,7 @@ const CHANNELS = new Set([
   'groupchat:delete', 'groupchat:follow', 'groupchat:get', 'groupchat:message', 'groupchat:new', 'groupchat:page', 'groupchat:say', 'groupchat:search', 'groupchat:stop',
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
   'google:cancel', 'google:check', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:switches',
+  'boost:key', 'lockers:change', 'lockers:get', 'lockers:instruct', 'lockers:list', 'lockers:undo',
   'hermes:connect', 'hermes:disconnect', 'hermes:get',
   'habits:back', 'habits:get',
   'hub:graph', 'hub:info', 'hub:related', 'hub:search', 'hub:settings',

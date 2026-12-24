@@ -3,6 +3,7 @@ import { h, fill, icon, iconBtn, call, run, toast, dialog, confirmBox, badge, em
 import { state, on, emit, nav, scope } from './state.js';
 import { approvalCard, mentioned } from './chat.js';
 import { COLORS } from './colors.js';
+import { agentsView, lockerView } from './locker.js';
 const KIND = { task: 'Task', result: 'Result', question: 'Question', status: 'Status', start: 'Start', stop: 'Stop', approval: 'Approval', email: 'Email' }, MOST = 600, SIDE = 'other';
 let data = { rooms: [], people: {} }; on('groupchat', d => { data = d; });
 export const loadGroups = async () => { data = await call('groupchat:get'); };
@@ -10,13 +11,16 @@ export const groupOf = project => data.rooms.find(r => r.project === project);
 const roomBy = id => data.rooms.find(r => r.id === id), who = id => data.people[id] || { name: 'Someone', icon: 'user', color: 1 }, tint = (el, id) => { const [dark, light] = COLORS[who(id).color] || COLORS[1]; el.style.setProperty('--on-dark', dark); el.style.setProperty('--on-light', light); return el; };
 const STATE = { done: ['Finished', 'ok'], cancelled: ['Cancelled', 'warn'] }, WORK = { planning: ['Planning', 'accent'], working: ['Working', 'accent'], failed: ['Stuck', 'bad'], stopped: ['Stopped', 'warn'], open: ['Open'], done: ['Finished', 'ok'], cancelled: ['Cancelled', 'warn'] };
 const sign = r => STATE[r.state] ? badge(...STATE[r.state]) : r.kind === 'project' ? badge(...(WORK[r.busy.status] || WORK.open)) : null;
-const person = id => { const p = who(id); return tint(h('span.gc-name', { title: p.gone ? 'This agent was removed' : p.email || '' }, icon(p.icon, 14), p.name), id); };
+const LOCKED = new Set(['you', 'chatgpt', 'teacher', 'anansi']), locker = id => !LOCKED.has(id) && !id.startsWith('in-') && !who(id).gone;
+const face = id => { const p = who(id); return tint(h('span.gc-name', { title: p.gone ? 'This agent was removed' : p.email || '' }, icon(p.icon, 14), p.name), id); };
+// A name opens the locker of that agent.
+const person = id => locker(id) ? tint(h('button.gc-name', { title: 'Open the locker of ' + who(id).name, onclick: () => nav.go('group/agent/' + id) }, icon(who(id).icon, 14), who(id).name), id) : face(id);
 const help = () => dialog({ title: 'How the Group Chat works', body: [h('p', 'Each project has one chat with all its agents. Golem writes every message down when it really happens: tasks, results, questions, approvals, start and stop signals. No AI writes or invents messages here, and showing them costs nothing.'), h('p', h('b', 'Private chats stay private and do not appear here.'), ' Chats with Golem or one agent under Chats are not shown either, unless one of them becomes a project or asks another agent.'), h('p', 'What an agent does inside its own task stays in that task. Agents marked "outside" are not part of Golem. You only see their messages when these pass through Golem.'), h('p', 'When a project is finished or cancelled, its chat is saved. Saved chats are for reading, and they stay until you delete them. "Follow up" starts a new chat that knows the goal and the result.'), h('p', 'Write to an agent by picking its name or by starting with @ and its name. Without a name, your message goes to the Orchestrator. An agent gets only what was said between you and it, and what the project needs.'), h('p', 'An agent cannot approve anything here. Only your own click on "Allow once" does.')] });
 
 // ---- the list on the left ----
 export function groupList(route, link, heading) {
   const open = data.rooms.filter(r => r.state === 'open' && r.kind !== 'side'), saved = data.rooms.filter(r => r.state !== 'open'), row = r => link('group/' + r.id, r.title, r.kind === 'project' ? 'projects' : 'chats', { n: 0 });
-  return [h('div.makers', h('button.maker', { onclick: fresh }, icon('plus', 20), 'New chat')), heading('Open'), open.length ? open.map(row) : h('p.none', 'No chat is open.'), link('group/' + SIDE, 'Not part of a project', 'inbox'), heading('Saved'), link('group/saved', 'All saved chats', 'search'), saved.slice(0, 30).map(row)];
+  return [h('div.makers', h('button.maker', { onclick: fresh }, icon('plus', 20), 'New chat')), heading('Open'), open.length ? open.map(row) : h('p.none', 'No chat is open.'), link('group/' + SIDE, 'Not part of a project', 'inbox'), heading('Agents'), link('group/agents', 'Agents and lockers', 'team'), heading('Saved'), link('group/saved', 'All saved chats', 'search'), saved.slice(0, 30).map(row)];
 }
 const fresh = run(async () => { const r = await call('groupchat:new'); await loadGroups(); nav.go('group/' + r.id); });
 const follow = r => run(async () => { const n = await call('groupchat:follow', { id: r.id }); await loadGroups(); nav.go('group/' + n.id); });
@@ -50,7 +54,7 @@ function room(root, id, at) {
   const composer = () => {
     const crew = () => [...state.team.agents, { id: 'golem', name: 'Golem', icon: 'orb' }], input = h('textarea', { rows: 1, 'aria-label': 'Message to an agent', maxLength: 20000, oninput: () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, innerHeight * 0.3) + 'px'; look(); }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
     const pick = h('button.gc-to', { 'aria-label': 'Who gets this message', onclick: e => menu(e.currentTarget, crew().map(a => ({ label: a.name, icon: a.icon, on: a.id === target(), run: () => { to = a.id; if (mentioned(input.value)) input.value = input.value.replace(/^@/, ''); look(); input.focus(); } }))) }), button = h('button.send', { 'aria-label': 'Send', title: 'Send', onclick: () => send() }, icon('send', 18));
-    const target = () => mentioned(input.value)?.id || (/^@golem\b/i.test(input.value) ? 'golem' : to || 'orchestrator'), look = () => { const t = target(); fill(pick, h('span.muted', 'To'), person(t), icon('down', 13)); input.placeholder = `Write to ${who(t).name}, or type @ and a name`; button.disabled = !input.value.trim(); };
+    const target = () => mentioned(input.value)?.id || (/^@golem\b/i.test(input.value) ? 'golem' : to || 'orchestrator'), look = () => { const t = target(); fill(pick, h('span.muted', 'To'), face(t), icon('down', 13)); input.placeholder = `Write to ${who(t).name}, or type @ and a name`; button.disabled = !input.value.trim(); };
     const send = run(async () => { const text = input.value.trim(), t = target(); if (!text) return; if (t !== 'hermes' && !state.ai.ready) { nav.go('settings/ai'); toast('Choose an AI provider first.'); return; } button.disabled = true; try { await call('groupchat:say', { id, text, to: t }); input.value = ''; input.style.height = 'auto'; if (ahead) await load(); toEnd(); } finally { look(); input.focus(); } });
     const el = h('div.composer', input, h('div.bar', pick, h('span.grow'), button)); emit('composer-group', { el, input, group: true }); look(); setTimeout(() => input.focus(), 30); return h('div.composer-wrap', el, h('div.under', h('span.muted.small', 'Private chats stay private and do not appear here.'), h('button.link.small', { onclick: help }, 'How this works')));
   };
@@ -73,7 +77,7 @@ function saved(root) {
   look(); sc.on('groupchat', () => { if (!box.value.trim()) look(); }); return () => { clearTimeout(timer); sc.end(); };
 }
 function groupView(root, where) {
-  if (where === 'saved') return saved(root); if (where) { const [id, n] = where.split('/'); return room(root, id, n); }
+  if (where === 'saved') return saved(root); if (where === 'agents') return agentsView(root); if (where?.startsWith('agent/')) return lockerView(root, where.slice(6), face); if (where) { const [id, n] = where.split('/'); return room(root, id, n); }
   const r = data.rooms.find(x => x.state === 'open' && x.kind !== 'side'); if (r) setTimeout(() => nav.current() === 'group' && nav.go('group/' + r.id), 0); else fresh(); return null;
 }
 export function installGroupChat(addView) { addView('group', groupView); }

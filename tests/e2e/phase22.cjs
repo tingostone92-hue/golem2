@@ -1,0 +1,15 @@
+'use strict';
+// The lockers of the agents in the app.
+const assert = require('node:assert/strict'), H = require('./harness.cjs');
+const shot = async (page, name) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); } };
+module.exports = {
+  async 'Lockers: open one from the list and from a name, change it, undo it, and it really counts'() {
+    const ai = await H.fakeAI(() => ({ text: 'Hello from me.' })), g = await H.launch(), { page } = g; await H.ready(g, ai); await page.click('#rail >> text=Group Chat'); await page.click('#sidebar >> text=Agents and lockers'); await page.waitForSelector('.card.agent >> text=Orchestrator'); await shot(page, 'locker-list');
+    await page.click('.card.agent[data-id="writer"]'); await page.waitForSelector('h1 >> text="Writer"'); await page.waitForSelector('text=/core instructions of a built-in agent/'); await shot(page, 'locker-writer'); await H.step('change a level');
+    await page.locator('.locker select').first().selectOption('1'); await page.waitForSelector('[aria-label="Undo change 1"]'); await page.fill('[aria-label="Your extra instructions"]', 'Always rhyme'); await page.click('.locker .field:has([aria-label="Your extra instructions"]) >> text="Save"'); await page.waitForSelector('[aria-label="Undo change 2"]');
+    await H.step('undo'); await page.click('[aria-label="Undo change 1"]'); await page.waitForSelector('.locker >> text=/· Undone/'); assert.equal(await page.inputValue('[aria-label="Your extra instructions"]'), '');
+    await H.step('AI'); await page.click('.locker .setrow:has-text("AI") >> text="Change"'); await page.waitForSelector('dialog >> text=AI for "Writer"'); await page.click('dialog [data-id="golem"]'); await page.click('dialog >> text="Use this"'); await page.waitForSelector('.locker >> text=/^Same as Golem|Golem\'s own/'); assert.ok((await g.call('lockers:get', { who: 'writer' })).ai);
+    await H.step('off'); await page.locator('.locker .setrow:has-text("What it is doing right now") button, .locker .setrow:has-text("What it is doing right now") input').first().click(); await page.waitForSelector('.locker >> text=/nobody can give it work/'); await page.click('#sidebar >> text=New chat'); await page.fill('.composer textarea', '@Wri'); await page.keyboard.press('Tab'); await page.keyboard.type('hello'); await page.keyboard.press('Enter'); await page.waitForSelector('text=/Writer is switched off/');
+    await H.step('name'); await page.fill('.composer textarea', '@Planner hello'); await page.keyboard.press('Enter'); await page.waitForSelector('.gc-bubble >> text=Hello from me.'); await page.click('.gc-msg:last-of-type button.gc-name >> nth=0'); await page.waitForSelector('.locker h1 >> text="Planner"'); await page.setViewportSize({ width: 760, height: 700 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(g.errors, []); await g.close(); ai.close();
+  }
+};
