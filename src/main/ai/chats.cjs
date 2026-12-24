@@ -16,8 +16,8 @@ class Chats {
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
-  // Chats of a project are listed with that project, not here. talks: also the conversations with the owner in projects.
-  list({ all = false, talks = false } = {}) { return this.index().filter(c => all || !c.project || (talks && c.talk)).sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
+  // Chats of a project are listed with that project, not here, and the one behind an open group chat on the Group Chat page. talks: also the conversations with the owner in projects.
+  list({ all = false, talks = false } = {}) { return this.index().filter(c => all || (!c.project && !c.room) || (talks && c.talk)).sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated)); }
   get(id) { const c = this.secret.get(id) || this.store.get('chat-' + id); if (!c) throw new Error('That chat no longer exists.'); return { ...structuredClone(c), running: this.live.has(id), ...(this.live.get(id)?.partial ? { partial: structuredClone(this.live.get(id).partial) } : {}) }; }
   clean(id) { const c = this.get(id); delete c.running; delete c.partial; return c; }
   put(chat) {
@@ -42,12 +42,13 @@ class Chats {
   // Starts a reply and returns the chat at once; progress arrives as events.
   // agent: who answers. to: which agent of a project should answer this one message. material: earlier results a project
   // hands over, always treated as outside text. outside: the text itself came from somebody else, so changes ask first.
-  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false }) {
+  // only: that agent gets what was said between it and the owner, not the whole conversation.
+  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false, only = false, again = false }) {
     text = String(text || '').trim(); if (!text && !images.length) throw new Error('Write a message first.');
     const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project });
     if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.');
-    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to && this.team ? { to: this.team.get(to).id } : {}) };
-    chat.messages.push(mine); chat.updated = mine.t; this.put(chat);
+    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to === 'golem' ? { to } : to && this.team ? { to: this.team.get(to).id } : {}), ...(only ? { only: true } : {}) };
+    chat.messages.push(mine); chat.updated = mine.t; this.put(chat); this.emit({ type: 'sent', chatId: chat.id, message: mine, ...(again ? { again } : {}) });
     const suggestions = [];
     if (!chat.private && !chat.project) for (const note of noticeFacts(text)) { const s = this.memory.suggest(note, { ref: chat.id }); if (s) suggestions.push(s.text); }
     const ctl = new AbortController(); this.live.set(chat.id, ctl);
@@ -58,7 +59,7 @@ class Chats {
     const chat = this.clean(id); if (this.live.has(id)) throw new Error('Golem is still answering.');
     while (chat.messages.length && chat.messages.at(-1).role !== 'user') chat.messages.pop();
     const last = chat.messages.pop(); if (!last) throw new Error('There is nothing to try again.');
-    this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [], to: last.to || '' });
+    this.put(chat); return this.send({ chatId: id, text: last.text, images: last.images || [], to: last.to || '', only: !!last.only, again: true });
   }
   // Something an agent has to say in a conversation without being asked just now, such as the finished result.
   // more: what else the owner should see with it, such as the test of a page and which AI wrote it.
@@ -125,7 +126,7 @@ class Chats {
   sourceOf(chat, who) { let name = 'Golem chat'; if (who) try { name = this.team.get(who).name; } catch { /* removed since */ } return chat.project ? `${name}, in projects` : name; }
   async answer(chat, signal, suggestions, material = [], outside = false) {
     const question = chat.messages.at(-1), used = [], steps = [];
-    const who = question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
+    const main = question.to === 'golem', who = main ? '' : question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(main ? { agent: 'golem' } : who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
     const run = this.live.get(chat.id), push = () => { run.partial = reply; this.emit({ type: 'delta', chatId: chat.id, message: { ...reply } }); };
     let tainted = outside;
     try {
@@ -153,8 +154,8 @@ class Chats {
         (far.about.length > 0 || far.facts.length > 0) && 'What you learned about the owner over time (worked out from what they said, so not confirmed):\n' + [...far.about, ...far.facts].map(f => '- ' + f.text).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
-      const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';
-      const past = chat.messages.slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
+      const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${m.agent === 'golem' ? 'Golem' : this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';
+      const mine = m => ((m.role === 'user' ? m.to : m.agent) || chat.agent || 'golem') === (who || 'golem'), past = (question.only ? chat.messages.filter(mine) : chat.messages).slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
       const topic = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '); for (const l of this.team?.learned(who, topic) || []) used.push({ kind: 'lesson', title: `${l.topic}: ${l.rule}`, ref: l.id });
       const talk = [{ role: 'system', content: this.system(who, topic) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];

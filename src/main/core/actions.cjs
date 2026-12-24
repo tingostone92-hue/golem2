@@ -31,7 +31,7 @@ class Actions {
       return { status: 'blocked', message: verdict.reason };
     }
     if (verdict.verdict === 'ask') {
-      const row = this.permissions.request(action, input, { actor, reason: ctx.why || verdict.reason, summary, ref: ctx.ref || null, ttl: ctx.approvalTtl });
+      const row = this.permissions.request(action, input, { actor, reason: ctx.why || verdict.reason, summary, ref: ctx.ref || null, who: ctx.who || '', ttl: ctx.approvalTtl });
       ctx.onApproval?.(row);
       if (ctx.defer) return { status: 'waiting', approvalId: row.id, summary };
       const answer = await this.permissions.wait(row.id, ctx.signal);

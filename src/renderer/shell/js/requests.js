@@ -1,6 +1,6 @@
 // Update Requests, a tab in Email: changes to Golem itself. CodeBot writes the prompt, the Orchestrator emails it, ChatGPT
 // changes the code on GitHub, CodeBot checks it, the owner approves, and GitHub merges and publishes it.
-import { h, fill, icon, call, run, toast, dialog, confirmBox, promptBox, badge, empty, ago, stamp, plural, row, toggle } from './lib.js';
+import { h, fill, icon, call, run, toast, dialog, confirmBox, promptBox, iconBtn, badge, empty, ago, stamp, plural, row, toggle } from './lib.js';
 import { state, nav, scope } from './state.js';
 const SITES = { keys: 'https://github.com/settings/personal-access-tokens', chatgpt: 'https://chatgpt.com/' };
 const WORD = { writing: ['Writing prompt', 'accent'], sent: ['Sent', ''], waiting: ['Waiting for code', ''], checking: ['Checking', 'accent'], ready: ['Needs approval', 'ok'], merging: ['Merging', 'accent'], publishing: ['Publishing', 'accent'], done: ['Done', 'ok'], failed: ['Failed', 'bad'], cancelled: ['Cancelled', ''] };
@@ -9,17 +9,26 @@ const web = url => run(() => call('app:open', { url })), copy = async (text, sai
 const redOnes = j => (j.found || []).filter(f => f.level === 'flag');
 
 function home(root) {
-  const sc = scope(), list = h('div'), top = h('div'), mail = h('div'), back = h('div'), wish = h('textarea.input', { rows: 5, maxLength: 6000, 'aria-label': 'What should change in Golem?', placeholder: 'For example: add a button on the Planner page that copies today\'s plan.' });
+  const sc = scope(), list = h('div'), top = h('div'), mail = h('div'), card = h('div'), back = h('div'), wish = h('textarea.input', { rows: 5, maxLength: 6000, 'aria-label': 'What should change in Golem?', placeholder: 'For example: add a button on the Planner page that copies today\'s plan.' });
   const go = h('button.btn.primary', { onclick: run(async () => { if (!state.ai.ready) { nav.go('settings/ai'); toast('Choose an AI provider first.'); return; } if (wish.value.trim().length < 5) { toast('Write what should change first.', { bad: true }); return; } const j = await call('requests:start', { wish: wish.value.trim() }); wish.value = ''; nav.go('requests/' + j.id); }) }, icon('send', 15), 'Send request');
-  root.append(h('div.page.requests', h('div.page-head', h('div', h('h1', 'Update Requests'), h('p.muted', 'Ask for a change to Golem. CodeBot writes the prompt, ChatGPT writes the code, CodeBot checks it, and nothing goes in without your yes.'))), top, h('section.card.rq-ask', h('label.field', h('span', 'What should change in Golem?'), wish), h('div.row.between', h('span.muted.small', 'One change at a time works best.'), go)), list, mail, back));
+  root.append(h('div.page.requests', h('div.page-head', h('div', h('h1', 'Update Requests'), h('p.muted', 'Ask for a change to Golem. CodeBot writes the prompt, ChatGPT writes the code, CodeBot checks it, and nothing goes in without your yes.'))), top, h('section.card.rq-ask', h('label.field', h('span', 'What should change in Golem?'), wish), h('div.row.between', h('span.muted.small', 'One change at a time works best.'), go)), list, card, mail, back));
   const draw = d => {
     fill(top, !d.hasKey && h('div.callout', h('p', 'Golem needs its GitHub key to see what ChatGPT did.'), h('button.btn.sm', { onclick: () => nav.go('settings/updates') }, 'Add the key')));
     fill(list, d.jobs.length ? h('section.group', h('h2', 'Your requests'), d.jobs.map(j => h('button.item', { onclick: () => nav.go('requests/' + j.id) }, h('div.grow', h('b', j.title), h('div.muted.small', [j.request, j.release && 'Golem ' + j.release, ago(j.updated)].filter(Boolean).join(' · '))), sign(j)))) : empty('No requests yet.'));
+    if (!card.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') fill(card, memoryCard(d.lessons));
     if (!mail.contains(document.activeElement)) fill(mail, mailBox(d)); // never wipe an address while it is being typed
     fill(back, h('section.group', h('h2', 'Connection and undo'), row('Check the connection', 'Can Golem see the code, the copy for ChatGPT and the test results?', h('button.btn.sm', { onclick: checkSetup }, 'Check')), row('Take back an update', 'Publishes an older version again. Your data stays.', h('button.btn.sm', { onclick: takeBack }, 'Choose a version'))));
   };
   call('requests:get').then(draw).catch(e => toast(e.message, { bad: true })); sc.on('requests', draw); return () => sc.end();
 }
+// What CodeBot learned from changes that went wrong. It goes into every prompt.
+const FROM = l => l.from === 'golem' ? 'Came with Golem' : l.from === 'owner' ? 'Written by you' : `Learned from ${l.request || 'a failed try'}, ${ago(l.at)}`;
+function memoryCard(lessons = []) {
+  const text = h('input.input.grow', { maxLength: 300, 'aria-label': 'New lesson', placeholder: 'For example: keep the buttons on the left rail in this order.' }), add = run(async () => { if (text.value.trim().length < 8) { toast('Write the lesson first.', { bad: true }); return; } const v = text.value.trim(); text.blur(); await call('requests:lesson-add', { text: v }); toast('It is on the card.'); });
+  text.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return h('section.group.rq-card', h('h2', 'CodeBot\'s memory card'), h('p.muted', 'Lessons from changes that went wrong. They go into every prompt, and CodeBot adds one by itself after a failed try.'), h('details.skill', { data: { name: 'card' }, open: cardOpen, ontoggle: e => { cardOpen = e.currentTarget.open; } }, h('summary', h('b', plural(lessons.length, 'lesson'))), h('ul', lessons.map(l => h('li', h('div.grow', h('div', l.text), h('div.muted.small', FROM(l))), iconBtn('trash', 'Remove this lesson', run(async () => { if (await confirmBox('Remove this lesson?', l.text, 'Remove', true)) await call('requests:lesson-remove', { id: l.id }); })))))), h('div.row', text, h('button.btn', { onclick: add }, 'Add')));
+}
+let cardOpen = false;
 // Which inbox sends, and the one address it sends to.
 function mailBox({ mail, inboxes, hasMail }) {
   if (!hasMail) return h('section.group', h('h2', 'Email to ChatGPT'), row('AgentMail is not connected', 'Without it you copy each prompt into ChatGPT yourself.', h('button.btn.sm', { onclick: () => nav.go('settings/accounts') }, 'Connect')));
@@ -59,9 +68,9 @@ function one(root, id) {
   });
   const resend = j => run(async () => { const last = j.mails.filter(m => m.round === j.round).at(-1); if (last && last.state !== 'failed' && !await confirmBox('Send the same prompt again?', last.state === 'unsure' ? 'The last email may have arrived already. Look in Sent first.' : `It was sent ${stamp(last.at)}. ChatGPT would then have it twice.`, 'Resend')) return; await call('requests:resend', { id }); toast('Sent.'); });
   const message = (j, d) => [h('button.btn', { class: d.mail.on ? '' : 'primary', onclick: run(() => copy(j.message, 'Prompt copied.')) }, icon('copy', 15), 'Copy prompt'), d.mail.on && h('button.btn', { class: j.mails.some(m => m.round === j.round) ? '' : 'primary', onclick: resend(j) }, icon('send', 15), j.mails.some(m => m.round === j.round) ? 'Resend' : 'Send to ChatGPT'), h('button.btn', { onclick: web(SITES.chatgpt) }, icon('external', 14), 'Open ChatGPT')];
-  const why = j => [j.found?.some(f => f.level === 'stop') && h('ul', j.found.filter(f => f.level === 'stop').map(w => h('li', w.file && h('b', w.file + ': '), w.why))), j.tests?.state === 'failed' && h('ul', (j.tests.failed || []).map(f => h('li', f)))];
+  const why = j => [j.found?.some(f => f.level === 'stop') && h('ul', j.found.filter(f => f.level === 'stop').map(w => h('li', w.file && h('b', w.file + ': '), w.why))), j.tests?.state === 'failed' && h('ul', (j.tests.names?.length ? j.tests.names.slice(0, 8) : j.tests.failed || []).map(f => h('li', f)))];
   const waiting = (j, d) => j.moving ? [h('p', h('span.spin'), ' There is something on the branch. CodeBot waits until it stops changing, then checks it.'), h('div.row', checkNow())] : [
-    j.tries > 0 && [h('p', h('b', `Not right yet. This is fix ${j.tries} of 2.`)), why(j)], h('p', h('b', 'Waiting for ChatGPT.'), ' Golem cannot see whether ChatGPT has started.'),
+    j.tries > 0 && [h('p', h('b', `Not right yet. This is fix ${j.tries} of 2.`)), j.cause && h('p', 'CodeBot thinks: ' + j.cause), why(j)], h('p', h('b', 'Waiting for ChatGPT.'), ' Golem cannot see whether ChatGPT has started.'),
     j.hold ? h('p', 'This came from a chat, so nothing was sent yet.') : j.status === 'sent' ? h('p.muted', 'The free ChatGPT may not notice a new email by itself. Open it and say: "Read my newest email with the subject Golem update request and do what it says." Or paste the prompt.') : h('ol.steps-list', h('li', 'Copy the prompt.'), h('li', j.round ? 'Paste it into the same ChatGPT chat.' : 'Paste it into a new ChatGPT chat that is connected to ChatGPT-Workspace.'), h('li', 'That is all. CodeBot looks for the branch every two minutes.')), h('div.row', message(j, d), checkNow())];
   const next = (j, d) => ({
     writing: () => h('p', h('span.spin'), ' CodeBot reads the code and writes the prompt. This takes a minute or two.'), sent: () => waiting(j, d), waiting: () => waiting(j, d),
@@ -69,7 +78,7 @@ function one(root, id) {
     ready: () => [h('p', 'All tests passed. Look at what changed, then decide.'), redOnes(j).length > 0 && h('div.rq-red', h('b', 'Look closely at this'), h('ul', redOnes(j).map(f => h('li', f.file && h('b', f.file + ': '), f.why)))), h('div.row', h('button.btn.primary', { onclick: approve(j) }, icon('check', 15), 'Approve'), h('button.btn', { onclick: sendBack }, 'Send back'), checkNow())],
     merging: () => [h('p', h('span.spin'), ' You approved it. GitHub tests it once more and then merges it. This takes about 20 minutes.'), h('div.row', checkNow(), j.runUrl && h('button.btn', { onclick: web(j.runUrl) }, 'See it on GitHub'))], publishing: () => [h('p', h('span.spin'), ' It is merged. The new version is being published.'), h('div.row', checkNow(), j.runUrl && h('button.btn', { onclick: web(j.runUrl) }, 'See it on GitHub'))],
     done: () => [h('p', `Update done. Golem ${j.release} can be installed. It downloads by itself, then "Update ready" shows at the top.`), h('div.row', h('button.btn.primary', { onclick: () => nav.go('settings/updates') }, 'Go to Updates'))], cancelled: () => h('p', 'You cancelled this. What ChatGPT saved on its branch stays on GitHub, and nothing of it reaches your Golem.'),
-    failed: () => [h('p', j.note), j.kind === 'checks' && why(j), h('div.row', j.kind === 'checks' ? [h('button.btn.primary', { onclick: run(() => call('requests:send-back', { id, note: '' })) }, 'Let ChatGPT try again'), h('button.btn', { onclick: sendBack }, 'Send back'), checkNow(), j.tests?.url && h('button.btn', { onclick: web(j.tests.url) }, 'See it on GitHub')] : [h('button.btn.primary', { onclick: retry }, 'Try again'), j.runUrl && h('button.btn', { onclick: web(j.runUrl) }, 'See why on GitHub')])]
+    failed: () => [h('p', j.note), j.kind === 'checks' && j.cause && h('p', 'CodeBot thinks: ' + j.cause), j.kind === 'checks' && why(j), h('div.row', j.kind === 'checks' ? [h('button.btn.primary', { onclick: run(() => call('requests:send-back', { id, note: '' })) }, 'Let ChatGPT try again'), h('button.btn', { onclick: sendBack }, 'Send back'), checkNow(), j.tests?.url && h('button.btn', { onclick: web(j.tests.url) }, 'See it on GitHub')] : [h('button.btn.primary', { onclick: retry }, 'Try again'), j.runUrl && h('button.btn', { onclick: web(j.runUrl) }, 'See why on GitHub')])]
   })[j.status]();
   const draw = d => {
     const j = d.jobs.find(x => x.id === id); if (!j) { fill(out, empty('That request is gone.')); return; } const now = JSON.stringify([j, d.mail]); if (now === shown) return; shown = now; const open = new Set([...out.querySelectorAll('details[open]')].map(x => x.dataset.name)), closed = ['done', 'cancelled', 'failed'].includes(j.status);
@@ -83,4 +92,18 @@ function one(root, id) {
   };
   root.append(h('div.page.narrow.requests', out)); call('requests:get').then(d => { draw(d); const j = d.jobs.find(x => x.id === id); if (d.hasKey && j && ['sent', 'waiting', 'checking', 'ready', 'merging', 'publishing'].includes(j.status)) look(); }).catch(e => toast(e.message, { bad: true })); sc.on('requests', draw); return () => sc.end();
 }
-export function installRequests(addView) { addView('requests', (root, id) => id ? one(root, id) : home(root)); }
+// The Update Request Center, on the left rail: every request with the steps that are done and the ones still to come.
+const STEPS = ['Write the prompt', 'ChatGPT writes the code', 'Rules and tests', 'Your approval', 'Merge', 'Publish'], AT = { writing: 0, sent: 1, waiting: 1, checking: 2, ready: 3, merging: 4, publishing: 5, done: 6 };
+const stepOf = j => j.status === 'failed' ? j.kind === 'prompt' ? 0 : j.kind === 'checks' ? 2 : j.merged ? 5 : 4 : AT[j.status];
+const stepList = j => { const at = stepOf(j), stuck = j.status === 'failed'; return h('ol.rq-steps', STEPS.map((name, i) => { const kind = i < at ? 'done' : i > at ? 'later' : stuck ? 'stuck' : 'now'; return h('li', { class: kind }, icon({ done: 'check', now: 'clock', stuck: 'warning', later: 'more' }[kind], 15), h('span', name), h('span.muted.small', { done: 'Done', now: i === 3 ? 'Waiting for you' : 'Now', stuck: 'Needs your help', later: 'To do' }[kind])); })); };
+function center(root, only) {
+  const sc = scope(), out = h('div'), over = j => ['done', 'cancelled'].includes(j.status), when = j => [j.request, j.release && 'Golem ' + j.release, ago(j.updated)].filter(Boolean).join(' · ');
+  root.append(h('div.page.requests', h('div.page-head', h('div', h('h1', 'Update Request Center'), h('p.muted', 'Every change you asked for, and how far it is.')), h('button.btn.primary', { onclick: () => nav.go('requests') }, icon('plus', 15), 'New request')), out));
+  const draw = ({ jobs }) => {
+    const open = jobs.filter(j => !over(j)), done = jobs.filter(over);
+    fill(out, only !== 'finished' && h('section.group', h('h2', 'In progress'), open.length ? open.map(j => h('section.card.rq-one', h('div.row.between', h('b', j.title), sign(j)), h('div.muted.small', when(j)), stepList(j), h('button.btn.sm', { onclick: () => nav.go('requests/' + j.id) }, j.status === 'ready' ? 'Look and approve' : 'Open'))) : empty('Nothing is in progress.')),
+      only !== 'open' && h('section.group', h('h2', 'Finished'), done.length ? done.map(j => h('button.item', { onclick: () => nav.go('requests/' + j.id) }, h('div.grow', h('b', j.title), h('div.muted.small', when(j))), sign(j))) : empty('Nothing is finished yet.')));
+  };
+  call('requests:get').then(draw).catch(e => toast(e.message, { bad: true })); sc.on('requests', draw); return () => sc.end();
+}
+export function installRequests(addView) { addView('requests', (root, id) => id ? one(root, id) : home(root)); addView('urc', center); }

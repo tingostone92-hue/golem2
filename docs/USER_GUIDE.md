@@ -31,6 +31,10 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 **Email to ChatGPT:** choose the inbox that sends, type the one address, and switch on **Send requests by email**. That is your permission for these emails only. ChatGPT has no address of its own, so use an inbox it can read, such as your Gmail. Changing the inbox or the address switches it off again.
 
+**CodeBot's memory card:** lessons from changes that went wrong. They go into every prompt. CodeBot adds one by itself after a failed try, and you can add your own or remove any. A lesson only changes the prompt; the rules and your yes stay as they are.
+
+**URC**, on the far left, is the Update Request Center: every request with the steps that are done and still to come, and the finished ones.
+
 **Not possible here:** changes to the updater, to the jobs on GitHub, to the checks themselves, and new packages.
 
 **Going back:** **Take back an update** on the same page publishes an older version again, from 4.11.0 on. Your data stays.
@@ -39,9 +43,10 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 ## The window
 
-Four big sections sit on the far left. What belongs to the open section is listed next to them.
+Six buttons sit on the far left. What belongs to the open one is listed next to them.
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
+- **Group Chat** shows what your agents say to each other.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
 - **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
 - **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time. **Update Requests** is there too.
@@ -55,6 +60,15 @@ Press **Compose**, pick **Orchestrator** and say what you want done. It splits t
 A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
 
 To bring another agent into a chat, press **Loop in** at the top or just say it ("loop in an operator"). The chat then becomes a project and keeps everything said so far. Private chats cannot become projects, because they are not saved.
+
+### Group Chat
+
+**Group Chat** on the far left shows every message between your agents: tasks, questions, results, approvals, start and stop. Each project has its own chat. Above each message stands who wrote to whom, and each agent has its own color.
+
+- Write in the box at the bottom. Pick an agent or type @ and a name. Without a name it goes to the Orchestrator.
+- When a project is finished or cancelled, its chat is saved in the list. You can read, search and delete it. **Follow up** starts a new chat that links to it.
+- **Not part of a project** holds messages that belong to none, such as those with Hermes, update requests and the Classroom.
+- Private chats never appear. Showing messages costs no AI requests.
 
 ### Which AI your projects use
 

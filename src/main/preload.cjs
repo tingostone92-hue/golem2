@@ -24,7 +24,8 @@ const CHANNELS = new Set([
   'planner:do', 'planner:event', 'planner:get', 'planner:save',
   'school:get', 'school:remove', 'school:save', 'school:tick', 'school:timer',
   'usage:get', 'usage:key', 'usage:refresh',
-  'team:get', 'team:loop-in', 'team:open', 'team:remove', 'team:remove-agent', 'team:resume', 'team:save-agent', 'team:start', 'team:stop',
+  'team:cancel', 'team:get', 'team:loop-in', 'team:open', 'team:remove', 'team:remove-agent', 'team:resume', 'team:save-agent', 'team:start', 'team:stop',
+  'groupchat:delete', 'groupchat:follow', 'groupchat:get', 'groupchat:message', 'groupchat:new', 'groupchat:page', 'groupchat:say', 'groupchat:search', 'groupchat:stop',
   'files:add', 'files:pdf-text', 'files:remove', 'files:save-as', 'files:save-text',
   'google:cancel', 'google:check', 'google:client', 'google:connect', 'google:disconnect', 'google:pause', 'google:state', 'google:switches',
   'hermes:connect', 'hermes:disconnect', 'hermes:get',
@@ -48,7 +49,7 @@ const CHANNELS = new Set([
   'upgrade:remove-old',
   'voice:info', 'voice:start', 'voice:stop', 'voice:transcribe',
   'windows:open',
-  'requests:approve', 'requests:back', 'requests:cancel', 'requests:drop', 'requests:get', 'requests:look', 'requests:mail', 'requests:resend', 'requests:retry', 'requests:send-back', 'requests:setup', 'requests:start', 'requests:versions',
+  'requests:approve', 'requests:back', 'requests:cancel', 'requests:drop', 'requests:get', 'requests:lesson-add', 'requests:lesson-remove', 'requests:look', 'requests:mail', 'requests:resend', 'requests:retry', 'requests:send-back', 'requests:setup', 'requests:start', 'requests:versions',
   'phone:state', 'phone:set', 'phone:relay', 'phone:relay-remove', 'phone:offer', 'phone:cancel', 'phone:answer', 'phone:shares', 'phone:revoke'
 ]);
 contextBridge.exposeInMainWorld('golem', {

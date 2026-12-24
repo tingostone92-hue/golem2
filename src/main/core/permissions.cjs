@@ -22,7 +22,7 @@ const APPROVAL_TTL = 15 * 60 * 1000;
 class Permissions {
   constructor({ store, audit, now = Date.now }) {
     this.store = store; this.audit = audit; this.now = now;
-    this.waiting = new Map(); this.listeners = new Set();
+    this.waiting = new Map(); this.listeners = new Set(); this.watchers = new Set(); // watchers hear about each question and each answer, one by one
   }
   settings() {
     const saved = this.store.get('permissions', {});
@@ -66,13 +66,14 @@ class Permissions {
   }
   hash(action, input) { return sha256(action.id + '\n' + canonical(input)); }
   emit() { const list = this.pending(); for (const fn of this.listeners) fn(list); }
+  watch(what, row, detail) { for (const fn of this.watchers) try { fn(what, row, detail); } catch { /* writing it down must never change a decision */ } }
   saved() { return this.store.get('approvals', []); }
   pending() { const t = this.now(); return this.saved().filter(a => a.status === 'waiting' && a.expires > t); }
-  request(action, input, { actor = 'chat', reason = '', summary = '', ref = null, ttl = APPROVAL_TTL } = {}) {
-    const row = { id: newId('ok'), at: nowIso(), expires: this.now() + ttl, status: 'waiting', actionId: action.id, title: action.title, level: action.level, scope: action.scope, input, hash: this.hash(action, input), actor, reason, summary, ref };
+  request(action, input, { actor = 'chat', reason = '', summary = '', ref = null, who = '', ttl = APPROVAL_TTL } = {}) {
+    const row = { id: newId('ok'), at: nowIso(), expires: this.now() + ttl, status: 'waiting', actionId: action.id, title: action.title, level: action.level, scope: action.scope, input, hash: this.hash(action, input), actor, reason, summary, ref, ...(who ? { who } : {}) };
     this.store.update('approvals', [], rows => { rows.unshift(row); rows.splice(200); });
     this.audit.add({ actor, action: 'Asked for approval', target: action.title, level: action.level, outcome: 'waiting', detail: summary, why: reason });
-    this.emit();
+    this.emit(); this.watch('asked', row);
     return row;
   }
   // Resolves with the final status: approved, denied or expired.
@@ -92,7 +93,7 @@ class Permissions {
   close(id, status, detail = '') {
     let row = null;
     this.store.update('approvals', [], rows => { const r = rows.find(a => a.id === id); if (r && r.status === 'waiting') { r.status = status; r.closed = nowIso(); row = { ...r }; } });
-    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary }); this.emit(); }
+    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary }); this.emit(); this.watch('closed', row, detail); }
     return row;
   }
   answer(id, approved) {

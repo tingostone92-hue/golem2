@@ -3,7 +3,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { print } = require('../src/main/workshop/map.cjs'), MAIN = 'a'.repeat(40), ROOT = path.join(__dirname, '..');
 const walk = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e => e.isDirectory() ? /^(vendor|assets|skills|bin|obj|seed\d+)$/.test(e.name) ? [] : walk(`${dir}/${e.name}`) : /\.(cjs|js|css|html|cs)$/.test(e.name) ? [`${dir}/${e.name}`] : []);
 async function fakeWorkshop({ key = 'github_pat_' + 'a1B2'.repeat(12) } = {}) {
-  const st = { key, branches: {}, runs: [], publish: [], publishJobs: [], releases: [], log: '', noActions: false, noStart: 0, noCopy: false, seen: [], pressed: [], blobs: {}, main: MAIN, copyMain: MAIN, newer: null };
+  const st = { key, branches: {}, runs: [], publish: [], publishJobs: [], releases: [], log: '', files: {}, noActions: false, noStart: 0, noCopy: false, seen: [], pressed: [], blobs: {}, main: MAIN, copyMain: MAIN, newer: null };
   const tree = () => ['src/main', 'src/renderer/shell', 'src/phone', 'helper', 'tests'].flatMap(walk).map(p => { const text = st.newer?.[p] ?? fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'), sha = print(text); if (st.newer?.[p]) st.blobs[sha] = text; return { path: p, type: 'blob', sha, size: text.length }; });
   const api = http.createServer(async (q, r) => {
     let raw = ''; for await (const c of q) raw += c; const say = (code, body) => { r.writeHead(code, { 'Content-Type': 'application/json' }); r.end(body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body)); }, u = decodeURIComponent(q.url.split('?')[0]), query = new URL(q.url, 'http://x').searchParams; st.seen.push(q.method + ' ' + q.url);
@@ -14,6 +14,7 @@ async function fakeWorkshop({ key = 'github_pat_' + 'a1B2'.repeat(12) } = {}) {
     if (at === '/actions/runs') return say(200, { workflow_runs: st.runs.filter(x => !query.get('head_sha') || x.head_sha === query.get('head_sha')) });
     if (copy) {
       const ref = /^\/git\/ref\/heads\/(.+)$/.exec(at), cmp = /^\/compare\/(\w+)\.\.\.(\w+)$/.exec(at); if (ref) return st.branches[ref[1]] ? say(200, { ref: st.branches[ref[1]].ref || 'refs/heads/' + ref[1], object: { sha: st.branches[ref[1]].sha } }) : say(404, {});
+      if (at.startsWith('/contents/')) return st.files[at.slice(10)] === undefined ? say(404, {}) : say(200, st.files[at.slice(10)]);
       if (cmp) { const b = Object.values(st.branches).find(x => x.sha === cmp[2]); return b && cmp[1] === MAIN ? say(200, { files: b.files, commits: [{ commit: { message: b.said || 'Change' } }] }) : say(404, {}); }
       if (/^\/actions\/runs\/\d+\/jobs$/.test(at)) return say(200, { jobs: [{ id: 5, name: 'rules', conclusion: 'failure', steps: [{ name: 'Set up', conclusion: 'success' }, { name: 'Unit tests', conclusion: 'failure' }] }] }); if (at === '/actions/jobs/5/logs') return say(200, st.log);
     }

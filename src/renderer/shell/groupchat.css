@@ -1,0 +1,13 @@
+/* The Group Chat. Every name has its own color, set as --on-dark and --on-light. Names stand on a solid ground, so they can be read on glass too. */
+.gc-log{max-width:868px;margin:0 auto;padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}.gc-log>.btn{align-self:center}.gc-log .break{align-self:stretch}
+.gc-msg{max-width:88%;display:flex;flex-direction:column;align-items:flex-start;gap:5px;content-visibility:auto;contain-intrinsic-size:auto 90px}.gc-msg.mine{align-self:flex-end;align-items:flex-end}.gc-msg.found .gc-bubble{outline:3px solid var(--accent);outline-offset:2px}
+.gc-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:2px 9px;border-radius:10px;background:#262523;font-size:.8rem;color:#c9c6bd}.gc-head time{margin-left:3px;font-size:.74rem}
+.gc-name{--name:var(--on-dark);display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--name)}.gc-tag{border:1px solid currentColor;border-radius:6px;padding:0 5px;font-size:.7rem}
+.gc-bubble{background:var(--on-dark);color:#14120f;border-radius:14px;padding:9px 14px;overflow-wrap:anywhere;max-width:100%}
+.gc-bubble .md{font-family:inherit;font-size:.9rem;line-height:1.5}.gc-bubble .md>*{margin-bottom:8px}.gc-bubble .md>:last-child{margin-bottom:0}.gc-bubble :is(a,blockquote,.muted,.icon){color:inherit}.gc-bubble .md :is(code,pre,th,td,.codebox){background:none;border-color:currentColor;color:inherit}
+.gc-more{display:block;margin-top:7px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.gc-msg .approval{max-width:520px}
+:root[data-theme=light] .gc-head,:root[data-theme=light] .gc-to{background:#fbfaf6;color:#55544f}:root[data-theme=light] .gc-name{--name:var(--on-light)}:root[data-theme=light] .gc-bubble{background:var(--on-light);color:#fff}
+.gc-to{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:15px;background:#262523;color:#c9c6bd;font-size:.82rem;border:1px solid var(--line2)}
+.gc-now{display:flex;align-items:center;gap:9px;max-width:808px;width:100%;margin:0 auto;padding:4px 20px;font-size:.82rem;color:var(--mute);flex:none}.gc-closed{display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--line);color:var(--mute)}
+.gc-empty{align-self:center;max-width:440px;margin:12vh auto;display:grid;gap:10px;justify-items:center;text-align:center}
+.gc-saved .item>button{display:block}.gc-result{font-size:.84rem;margin-top:3px;overflow-wrap:anywhere}.gc-hit{display:block;width:100%;padding:6px 14px 6px 28px;border-radius:8px;overflow-wrap:anywhere}.gc-hit:hover{background:var(--line)}.gc-saved .icon.hidden{display:none}.groups>.input{margin-bottom:14px}

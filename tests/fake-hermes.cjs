@@ -16,6 +16,6 @@ async function fakeHermes(script = text => ({ output: 'You said: ' + text })) {
     if (m[2] === 'stop') { S.stopped.push(run.id); run.status = 'cancelled'; return send({ run_id: run.id, status: 'stopping' }); }
     const c = run.controls[0], field = m[2] === 'approval' ? 'choice' : 'answer'; if (!c || Object.keys(body).sort().join() !== ['request_id', 'execution_generation', field].sort().join() || body.request_id !== c.prompt_id || body.execution_generation !== 3) return send({ error: { message: 'invalid_params' } }, 400);
     S.answers.push(body[field]); run.controls = []; run.output = run.after(body[field]); run.status = 'completed'; send({ run_id: run.id, status: 'resolved', prompt_id: c.prompt_id });
-  }); await new Promise(r => server.listen(0, '127.0.0.1', r)); S.url = 'http://127.0.0.1:' + server.address().port; S.close = () => server.close(); return S;
+  }); await new Promise(r => server.listen(0, '127.0.0.1', r)); S.url = 'http://127.0.0.1:' + server.address().port; S.close = () => { server.close(); server.closeAllConnections(); }; return S;
 }
 module.exports = { fakeHermes, KEY };
