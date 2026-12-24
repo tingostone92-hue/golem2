@@ -81,8 +81,9 @@ function saved(root) {
   const look = run(async () => { const q = box.value.trim(), mine = ++turn; if (!q) { const rows = data.rooms.filter(r => r.state !== 'open'); fill(out, rows.length ? rows.map(r => line(r)) : empty('No project is finished yet. Its chat shows up here when it is.')); return; } const found = await call('groupchat:search', { query: q }); if (mine === turn) fill(out, found.length ? found.map(x => line(x.room, x.hits)) : empty('Nothing found.')); });
   look(); sc.on('groupchat', () => { if (!box.value.trim()) look(); }); return () => { clearTimeout(timer); sc.end(); };
 }
-function groupView(root, where) {
+export function groupView(root, where) {
   if (where === 'saved') return saved(root); if (where === 'agents') return agentsView(root); if (where?.startsWith('agent/')) return lockerView(root, where.slice(6), face); if (where) { const [id, n] = where.split('/'); return room(root, id, n); }
   const r = data.rooms.find(x => x.state === 'open' && x.kind !== 'side'); if (r) setTimeout(() => nav.current() === 'group' && nav.go('group/' + r.id), 0); else fresh(); return null;
 }
 export function installGroupChat(addView) { addView('group', groupView); }
+export const groupRooms = () => data.rooms;

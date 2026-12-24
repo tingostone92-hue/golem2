@@ -23,8 +23,9 @@ import { installCreations } from './creations.js';
 import { installClassroom } from './classroom.js';
 import { installRequests } from './requests.js';
 import { installGroupChat } from './groupchat.js';
+import { installProductivity } from './productivity.js';
 export function installFeatures(addView) {
   installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
-  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat]) install(addView);
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat, installProductivity]) install(addView);
   loadAccounts();
 }
