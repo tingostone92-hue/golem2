@@ -19,6 +19,9 @@ Changed
 - Email with Gid Bot is not listed, opened, searched or kept by Golem, also not the copy in the owner's Sent folder.
 - Questions of a project stay open for 24 hours, or what the owner sets.
 
+Fixed
+- The Group Chat could stop a little above the newest message and then no longer follow new ones.
+
 ## 4.13.0
 
 New
