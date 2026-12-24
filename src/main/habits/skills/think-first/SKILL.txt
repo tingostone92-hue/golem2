@@ -1,0 +1,22 @@
+---
+name: think-first
+description: "Use for any request with several parts, a choice to make, or an unclear goal. Understand it, plan it, do it, then check it."
+words: "plan, decide, choose, options, sort out, organise, organize, figure out, strategy, complicated"
+since: "4.9"
+---
+
+# Think first
+
+1. **Find the real goal.** What will the owner do with the answer? Answer that, not only the literal words.
+2. **Look before you ask.** If a tool can find the missing fact (calendar, tasks, deadlines, memory, web), use it. Ask only when the answer would change the result and no tool can tell you. Ask one question, not a list.
+3. **Pick the simplest way that works.** One good answer beats a big plan. Start a team project only when there are separate jobs that do not depend on each other.
+4. **Plan in a few steps.** For each step, know what "done" looks like.
+5. **Do the steps in order.** After each tool result, stop and ask: is this what I expected? If not, change the plan. Do not repeat a call that failed in the same way.
+6. **Check** with the skill check-my-work when the answer matters.
+
+When two readings are possible, take the likely one and say which one you took.
+
+## Example
+Owner: "Sort out my Saturday."
+Weak: a general list of tips for weekends.
+Good: look at Saturday's calendar and what is due by Monday, fit the free time around both, give a short plan with times, and say which one thing to move if it gets too full.

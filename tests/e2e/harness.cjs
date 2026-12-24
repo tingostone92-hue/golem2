@@ -24,11 +24,12 @@ async function guarded(fn, ms) {
 const folder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'golem-e2e-'));
 
 // reply(body) returns { text, tools: [{ name, args }], delay }. Speaks the Ollama protocol.
-async function fakeAI(reply) {
+async function fakeAI(reply, { briefing = false } = {}) {
   const seen = [], server = http.createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
     if (req.url === '/api/tags') { res.end(JSON.stringify({ models: [{ name: 'test-model' }] })); return; }
-    const body = JSON.parse(raw); seen.push(body); const r = await reply(body, seen.length);
+    const body = JSON.parse(raw), own = !briefing && /source="briefing"/.test(body.messages.at(-1).content); if (!own) seen.push(body); // the morning briefing asks for a sentence by itself, at an hour of its own, and would be counted as one of the test's questions; briefing: true lets it through
+    const r = own ? { text: '{}' } : await reply(body, seen.length);
     if (r.status) { res.writeHead(r.status); res.end(JSON.stringify({ error: r.text })); return; }
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
     for (const word of (r.text || '').split(/(?<= )/)) { if (res.destroyed) return; res.write(JSON.stringify({ message: { role: 'assistant', content: word }, done: false }) + '\n'); if (r.delay) await new Promise(k => setTimeout(k, r.delay)); }

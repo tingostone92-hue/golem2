@@ -1,0 +1,13 @@
+HTML and CSS
+
+- Use the element that means it: button for actions, a for links, label for every input, one h1, headings in order.
+- Buttons inside a form send the form unless they have type="button".
+- Layout: flex for one row or column, grid for both. Use gap, not margins between items. Set min-width: 0 on a flex child that holds long text.
+- box-sizing: border-box everywhere. Avoid fixed heights for text. Use max-width, min() and clamp() so it fits small windows.
+- Colours and spacing as variables on :root. Dark mode then only changes the variables.
+- Every control has hover, focus-visible, disabled and busy styles. Contrast at least 4.5 to 1 for text.
+- Touch targets about 44 px. Nothing may work only on hover.
+- Respect prefers-reduced-motion. Animate transform and opacity, not width or top.
+- Pictures need alt, width and height.
+- Try 360 px and 1400 px wide, very long words, no items and 200 items.
+- Canvas: size it by devicePixelRatio so it is sharp, and do it again when the window changes.

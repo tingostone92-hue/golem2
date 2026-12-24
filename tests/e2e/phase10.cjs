@@ -30,5 +30,13 @@ module.exports = {
   async 'usage and keys: every service has its card, a wrong key is refused'() {
     const g = await H.launch(), { page } = g; await H.ready(g); await page.click('#rail >> text=Systems'); await page.click('.syspage >> text=Usage'); for (const t of ['Gemini for Golem', 'Gemini for Crew', 'Tavily', 'Steel']) await page.waitForSelector(`.use b >> text="${t}"`); assert.equal(await page.locator('.use >> text=Not connected').count(), 4); await page.click('[aria-label="Connect Steel key"]'); await page.click('dialog >> text="Save"'); await page.waitForSelector('#toasts >> text=Paste the key first'); await page.click('dialog >> text="Cancel"');
     await H.open(g, 'settings/keys'); await page.waitForSelector('h2 >> text=API keys'); await page.waitForSelector('h2 >> text=Sign-ins'); await page.waitForSelector('h2 >> text=Installed plugins'); await page.click('[aria-label="Add tavily key"]'); await page.waitForSelector('dialog >> text=Tavily key'); await page.click('dialog >> text="Cancel"'); assert.deepEqual(g.errors, []); await g.close();
+  },
+  async 'usage: where requests came from, limits, and Athena (Nana) from its own file'() {
+    const fs = require('node:fs'), path = require('node:path'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'athena-')), file = path.join(dir, 'usage.json'), d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    fs.writeFileSync(file, JSON.stringify({ [today]: { requests: 9, free: 4, ai: { gemini: { calls: 14, input: 90000, output: 3000 }, 'gemini-live': { calls: 3, input: 5000, output: 400 } } } }));
+    const ai = await H.fakeAI(() => ({ text: 'Hello.' })), g = await H.launch({ env: { GOLEM_TEST_ATHENA: file } }), { page } = g; await H.ready(g, ai); await g.call('chats:send', { text: 'Hi there' }); await page.waitForTimeout(700);
+    await H.open(g, 'usage'); const own = page.locator('.use', { hasText: 'Ollama' }), nana = page.locator('.use', { hasText: 'Athena (Nana)' }); await own.locator('th >> text=Golem chat').waitFor(); assert.match(await own.locator('.limits').innerText(), /there is no limit/);
+    assert.match(await nana.innerText(), /9\s+things you asked today\s+4\s+done without AI/); assert.match(await nana.locator('table').innerText(), /Gemini\s+14\s+14/); assert.match(await page.locator('.use', { hasText: 'Gemini for Golem' }).locator('.limits').innerText(), /0 of about 500 today/);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'usage.png'), fullPage: true }); assert.deepEqual(g.errors, []); await g.close(); fs.rmSync(dir, { recursive: true });
   }
 };

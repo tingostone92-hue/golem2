@@ -31,8 +31,10 @@ flowchart LR
 | Folder | Holds |
 | --- | --- |
 | `src/main/core` | Store, vault, permissions, actions, audit log, backups, move from 2.2, IPC gate |
-| `src/main/ai` | Providers, chat loop, fixed instructions |
+| `src/main/ai` | Providers, chat loop, fixed instructions. `boost.cjs` picks the model for projects and creations and moves on at a limit |
+| `src/main/creations` | What Golem makes, with versions. `tryout.cjs` tests a page in a hidden window with its own empty session, `checks.cjs` holds what is checked, `fixes.cjs` takes a fixed version back and keeps the notes |
 | `src/main/classroom` | Lessons (`lessons.cjs`), the group chat with the Teacher (`class.cjs`) and the test (`proof.cjs`). `team.brief()` adds an agent's lessons wherever it works |
+| `src/main/habits` | Working and coding skills that ship with the app. How they are kept up to date: [HABITS.md](HABITS.md) |
 | `src/main/computer`, `helper/` | Computer sessions; the C# helper |
 | `src/main/voice` | Speech to text (Windows or the AI provider) |
 | `src/main/knowledge`, `research` | Library, search, web reading, research |

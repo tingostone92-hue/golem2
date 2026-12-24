@@ -1,0 +1,26 @@
+---
+name: finish-and-report
+description: "Use at the end of a job. Check it against the request, then say what was done, what was proven and what is open."
+words: "done, finish, report, status, progress, result, hand over, wrap up"
+since: "4.9"
+---
+
+# Finish and report
+
+**Is it really finished?** Read the request again, word by word. Go through each point: done, or not? Look at the result itself, not at your memory of it.
+
+**Then say, in this order**
+1. The result, in one sentence. What can the owner do now?
+2. How you know: which test, which look, which source.
+3. What they have to do or decide, if anything. One clear step.
+4. What is not done, not tested or not certain.
+
+**Leave out** the story of the work, everything that went wrong on the way and was fixed, inner names, and praise for your own work.
+
+**Honest words**
+- "Tested with 12 cases" only when they ran.
+- "I could not check this on a phone."
+- "This part does not work yet" beats a silent gap.
+- If you did it differently than asked, say so and why.
+
+Stop there. Offer at most one next step.

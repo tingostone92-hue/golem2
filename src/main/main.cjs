@@ -34,9 +34,10 @@ function lockSession() {
   session.defaultSession.setSpellCheckerEnabled(false); // its word lists would be downloaded from the internet
   const ses = session.defaultSession, mine = new Set(['golem:', 'devtools:', 'blob:', 'data:']);
   ses.webRequest.onBeforeRequest((d, cb) => { let p = ''; try { p = new URL(d.url).protocol; } catch { /* blocked below */ } cb({ cancel: !(mine.has(p) || (p === 'file:' && d.url.endsWith('/old-storage.html'))) }); }); // pages never reach the internet; the main process does
-  const allowed = (contents, kind, details) => kind === 'media' && contents === win?.webContents && details?.isMainFrame !== false && !(details?.mediaTypes || [details?.mediaType]).includes('video') && !core?.sentry.locked;
+  // Golem's own page may put text on the clipboard (the Copy buttons), a page inside a creation may not. Nobody may read it.
+  const allowed = (contents, kind, details) => kind === 'clipboard-sanitized-write' ? contents === win?.webContents && details?.isMainFrame !== false : kind === 'media' && contents === win?.webContents && details?.isMainFrame !== false && !(details?.mediaTypes || [details?.mediaType]).includes('video') && !core?.sentry.locked;
   ses.setPermissionRequestHandler((c, kind, cb, details) => cb(allowed(c, kind, details)));
-  ses.setPermissionCheckHandler((c, kind, _o, details) => kind === 'clipboard-sanitized-write' ? c === win?.webContents && details?.isMainFrame !== false : allowed(c, kind, details));
+  ses.setPermissionCheckHandler((c, kind, _o, details) => allowed(c, kind, details));
 }
 // The bar at the top always shows the dark sky through it, in the light theme too, so the window buttons are always light.
 const titleBar = { color: '#00000000', symbolColor: '#d6d3ca', height: 56 };
@@ -115,7 +116,7 @@ async function start() {
   core = openCore(); if (!core) { quitting = true; return app.quit(); }
   protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; }, creation: (id, n) => { if (core.sentry.locked) throw new Error('locked'); return core.shownCreation(id, n); } }));
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
-  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
+  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.chats.tryOut = require('./creations/tryout.cjs').makeTryOut({ BrowserWindow, session }); core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());
   setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.stopForLock(); signal('locked'); } }, 15000);
   setTimeout(() => core.tick(), 1500);

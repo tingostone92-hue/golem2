@@ -34,7 +34,7 @@ async function prove({ ai, use, signal, wait = sleep, lesson, agent, base, syste
   let used = 0, breaks = 0; const onStart = () => { if (used >= MOST_REQUESTS) throw new Error('This test needed too many AI requests, so Golem stopped it.'); used++; };
   // Free AI plans allow only a few requests a minute, so a test waits instead of giving up.
   const ask = async (fn, note) => { for (;;) { onNote(note); try { return await fn(); } catch (e) { if (signal.aborted || e.code !== 'limit' || ++breaks > BREAKS) throw e; onNote('Your AI wants a short break. The test goes on by itself'); await wait(BREAK, signal); } } };
-  const json = (content, note) => ask(() => ai.json([{ role: 'system', content: `${base}\n\nIn this request you help to test an AI agent. Reply with JSON only.` }, { role: 'user', content }], { signal, onStart, ...(use ? { use } : {}) }), note);
+  const json = (content, note) => ask(() => ai.from('Classroom').json([{ role: 'system', content: `${base}\n\nIn this request you help to test an AI agent. Reply with JSON only.` }, { role: 'user', content }], { signal, onStart, ...(use ? { use } : {}) }), note);
 
   // 1. The questions and their right answers are fixed before the agent answers anything.
   const avoid = lesson.asked || [], questions = [];
@@ -47,7 +47,7 @@ async function prove({ ai, use, signal, wait = sleep, lesson, agent, base, syste
   // 2. All ten without the lesson, then the same ten with it. Every question is a fresh request without any history.
   const rows = questions.map(q => ({ ...q, off: null, on: null }));
   for (const side of ['off', 'on']) for (const [i, q] of rows.entries()) {
-    const text = await ask(async () => { try { return (await ai.chat([{ role: 'system', content: system(`${lesson.topic} ${q.question}`, side === 'on') }, { role: 'user', content: `Answer this question. You have no tools for it. Think briefly, then end with a line that starts with "Answer:" and holds ${HOW[q.kind]}.\n\n${shown(q)}` }], { signal, onStart })).text; } catch (e) { if (!signal.aborted && ['empty', 'blocked'].includes(e.code)) return ''; throw e; } }, `${side === 'on' ? 'With' : 'Without'} the lesson: question ${i + 1} of ${OF}`);
+    const text = await ask(async () => { try { return (await ai.from('Classroom').chat([{ role: 'system', content: system(`${lesson.topic} ${q.question}`, side === 'on') }, { role: 'user', content: `Answer this question. You have no tools for it. Think briefly, then end with a line that starts with "Answer:" and holds ${HOW[q.kind]}.\n\n${shown(q)}` }], { signal, onStart })).text; } catch (e) { if (!signal.aborted && ['empty', 'blocked'].includes(e.code)) return ''; throw e; } }, `${side === 'on' ? 'With' : 'Without'} the lesson: question ${i + 1} of ${OF}`);
     q[side] = { text: clip(hideSecrets(text.trim()), 2000), ok: mark(q, text) };
   }
 

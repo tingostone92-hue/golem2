@@ -11,7 +11,7 @@ const SPECS = {
   openai: { label: 'OpenAI', base: 'https://api.openai.com/v1', kind: 'compatible', model: 'gpt-6-luna', needsKey: true, note: 'Paid by use. Check the provider\'s age and parental permission rules.' },
   xai: { label: 'xAI Grok', base: 'https://api.x.ai/v1', kind: 'compatible', model: 'grok-4.7', needsKey: true, note: 'Paid by use. Check the provider\'s age and parental permission rules.' },
   deepseek: { label: 'DeepSeek', base: 'https://api.deepseek.com', kind: 'compatible', model: 'deepseek-flash', needsKey: true, note: 'Paid by use. The company and its servers are in China, so its own data rules apply.' },
-  groq: { label: 'Groq', base: 'https://api.groq.com/openai/v1', kind: 'compatible', model: 'openai/gpt-oss-120b', needsKey: true, note: 'Has a free plan without a card, with a small limit for each day. Runs open models such as OpenAI\'s gpt-oss. Not the same as Grok.' },
+  groq: { label: 'Groq', dayHeader: 'x-ratelimit-limit-requests', base: 'https://api.groq.com/openai/v1', kind: 'compatible', model: 'openai/gpt-oss-120b', needsKey: true, note: 'Has a free plan without a card, with a small limit for each day. Runs open models such as OpenAI\'s gpt-oss. Not the same as Grok.' },
   openrouter: { label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', kind: 'compatible', model: 'openrouter/free', keyCheck: '/key', needsKey: true, note: 'A gateway to many models. Each one has its own price and data rules. openrouter/free picks one of the models that are free that day.' },
   custom: { label: 'Compatible endpoint', base: '', kind: 'compatible', model: '', needsKey: false, note: 'Any service that speaks the OpenAI chat format.' }
 };
@@ -39,9 +39,16 @@ function resolve(config = {}) {
 }
 async function checked(response, label) {
   if (response.ok) return response;
-  let detail = '';
-  try { const t = await response.text(); detail = JSON.parse(t)?.error?.message || ''; } catch { /* body is optional */ }
+  let detail = '', info = null;
+  try { const e = JSON.parse(await response.text())?.error; detail = e?.message || ''; info = Array.isArray(e?.details) ? e.details : null; } catch { /* body is optional */ }
   const s = response.status, more = detail ? ` (${detail.slice(0, 200)})` : '';
+  // Google words every limit as "exceeded your current quota". Its details say which one: for a minute, or for the day.
+  const quota = s === 429 && info?.find(d => /QuotaFailure/.test(d?.['@type'] || ''));
+  if (quota) {
+    const daily = /PerDay/i.test(JSON.stringify(quota)) || /\blimit: 0\b/.test(detail), wait = parseFloat(info.find(d => /RetryInfo/.test(d?.['@type'] || ''))?.retryDelay) || 0;
+    const max = daily ? Number(quota.violations?.find(v => /PerDay/i.test(v?.quotaId || ''))?.quotaValue) : NaN;
+    throw Object.assign(new ProviderError(daily ? `${label} says this model has no free requests left today. It starts again at midnight Pacific time. You can pick another model in Systems.` : `${label} says you have hit its limit. Wait a bit and try again.`, 'limit'), { daily, wait, ...(Number.isFinite(max) ? { max } : {}) });
+  }
   // No money left is something else than going too fast: waiting does not help.
   if (s === 402 || /credit balance|insufficient[_ ](quota|balance|credits?|funds)|exceeded your current quota|used all available credits|no credits/i.test(detail)) throw new ProviderError(`${label} says this account has no credit. Add some on its website, or pick another AI.${more}`, 'credit');
   if (s === 401 || s === 403 || (s === 400 && /api key/i.test(detail))) throw new ProviderError(`${label} refused the key. Check it in Systems.${more}`, 'auth');
@@ -96,7 +103,7 @@ function bodyFor(p, config, messages, options = {}) {
     if (system) body.systemInstruction = { parts: [{ text: system }] };
     if (tools) body.tools = [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, ...(Object.keys(t.parameters?.properties || {}).length ? { parameters: plainSchema(t.parameters) } : {}) })) }];
     if (options.searchWeb && !tools) body.tools = [{ google_search: {} }];
-    body.generationConfig = { ...(options.json ? { responseMimeType: 'application/json' } : {}), ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}) };
+    body.generationConfig = { ...(options.json ? { responseMimeType: 'application/json' } : {}), ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}), ...(options.thinking && /^(models\/)?gemini-([3-9]|\d\d)/.test(model) ? { thinkingConfig: { thinkingLevel: options.thinking } } : {}) };
     return { path: `/models/${encodeURIComponent(model.replace(/^models\//, ''))}:streamGenerateContent?alt=sse`, body, format: 'sse' };
   }
   if (p.kind === 'anthropic') {
@@ -151,7 +158,7 @@ const safeArgs = v => { if (v && typeof v === 'object') return v; try { const o 
 async function chat(config, messages, { signal, onText, fetcher = fetch, ...options } = {}) {
   const p = resolve(config), req = bodyFor(p, config, messages, options);
   const response = await call(p, req.path, { method: 'POST', body: JSON.stringify(req.body), signal }, fetcher);
-  let out = '', finish = ''; const usage = { input: 0, output: 0 }; const calls = new Map(), parts = [], sources = [];
+  let out = '', finish = ''; const usage = { input: 0, output: 0 }, max = p.dayHeader ? Number(response.headers?.get(p.dayHeader)) : 0; if (max > 0) usage.max = max; const calls = new Map(), parts = [], sources = [];
   const say = t => { if (t) { out += t; onText?.(out); } };
   for await (const x of records(response, req.format)) {
     if (x.error) throw new ProviderError(`${p.label} reported an error${x.error.message ? ': ' + String(x.error.message).slice(0, 200) : '.'}`, 'stream');

@@ -1,5 +1,43 @@
 # Change log
 
+## 4.10.0
+
+New
+- Golem checks the pages it makes against what you asked for. The AI writes up to ten checks, Golem runs them in the hidden window, fixes what fails and shows the list under "What Golem checked". A fix that makes it worse is taken back. It also tries a phone width, and finds dates taken in UTC, alert boxes, fields without a label and rows of buttons with the same name.
+- Pages keep what you type into them, up to 200 KB each. "Clear what is saved in it" is under the three dots.
+- Seven lessons for agents that write code, such as CodeBot: sort by the entered date, today without UTC, honest tests, the plan and the code agree, only say what is there, labels for repeated buttons, and code goes into a creation. They are in the Classroom and can be changed or deleted.
+- A new habit, "Build small apps". The habits about testing, checking and saving were sharpened.
+- "Fix with Claude" is also under every creation card in a chat.
+- Usage: every key has its own card with where the requests came from (the chat, each agent, projects, Research, Classroom and more), use per model, and its limit. OpenRouter and Groq name the limit themselves, and so does Google when it says no. AgentMail and Supermemory are counted too.
+- Usage: Athena (Nana), read from the count it keeps on this PC.
+- Answers of projects and creations say which AI and which habit they were written with.
+
+Fixed
+- In a project, the answer of an agent did not show the card of what it made, the test, or a note about a limit.
+- A page that the AI typed into its answer instead of saving it was never tested. Now it becomes a creation and is tested like one.
+- For a request with the word "test" in it, the habit about testing went along instead of the one about building.
+- One empty answer from the strong model sent the next two minutes of work to a lighter one. It now gets a second try, and so does a project task that fails for a passing reason.
+- Names of creations that do not exist are taken out of answers.
+- Phone: a new note that was not sent to the PC yet did not open when you tapped it.
+
+## 4.9.0
+
+New
+- Creation boost: projects, and chats that make something, use the strongest free model there is and let it think longer. When its free limit is reached, Golem moves on to the next one, ends with its own AI, and says so. A model that is used up for the day is left alone until midnight Pacific time.
+- Pick the AI for all projects, and another one for a single project: Gemini, OpenRouter, Groq, Ollama, Claude, OpenAI, Grok or DeepSeek. The key can be pasted in the same window. A model on this PC never hands over to one on the internet.
+- A new page or picture is opened out of sight, one button and a few keys are pressed, and what is wrong is fixed, up to two times. The hidden window has no internet and is ended after 15 seconds. Can be switched off in Systems, AI provider.
+- "Fix with Claude" on every creation: copies the code with a ready message, takes Claude's whole answer back, and saves it as the next version. Golem writes up to five notes on what was wrong and gives the ones that fit to later projects and creations. "Notes" on the Creations page shows them and deletes them. Private creations leave no notes.
+- Golem's habits: 25 built-in skills for coding, testing, checking facts, research, writing and teamwork. The one that fits a request goes along with it, for Golem and every agent except Hermes. Each update brings the newest ones. They are under Plugins, Installed.
+- With Supermemory connected, a copy of each habit is kept there and helps to find the one that fits. It has its own switch.
+
+Changed
+- The uploaded Better Agents plugin is switched off once, because the habits include it.
+
+Fixed
+- Page headers ran off the side when a plugin had a long description.
+- The Copy buttons said "Copied" but put nothing on the clipboard.
+- A used up free limit at Gemini was sometimes called missing credit.
+
 ## 4.8.0
 
 New

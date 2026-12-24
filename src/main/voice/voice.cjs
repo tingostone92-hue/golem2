@@ -11,6 +11,6 @@ class Voice {
   }
   async start(mode) { if (this.info().engine !== 'windows' && mode !== 'wake') throw new Error('Windows speech recognition is not selected.'); return this.helper.use(async i => { if (!i.speech) throw new Error('Windows has no English speech recognition installed. Add it in Windows Settings under Time and language, Speech.'); this.mode = mode; try { await this.helper.call('listen', { mode }); } catch (e) { this.mode = ''; throw e; } }); }
   async stop() { if (!this.mode) return; this.mode = ''; await this.helper.call('listen_stop').catch(() => {}); this.helper.rest(); }
-  async transcribe(data) { if (this.info().engine !== 'ai') throw new Error(this.info().why || 'Speech recognition is set to Windows.'); if (data.length < 3000) return ''; const r = await this.ai.chat([{ role: 'system', content: SPOKEN }, { role: 'user', content: 'The recording:', audio: { mime: 'audio/wav', data: data.toString('base64') } }], { timeout: 45000 }); return r.text.trim().slice(0, 6000); }
+  async transcribe(data) { if (this.info().engine !== 'ai') throw new Error(this.info().why || 'Speech recognition is set to Windows.'); if (data.length < 3000) return ''; const r = await this.ai.from('Voice').chat([{ role: 'system', content: SPOKEN }, { role: 'user', content: 'The recording:', audio: { mime: 'audio/wav', data: data.toString('base64') } }], { timeout: 45000 }); return r.text.trim().slice(0, 6000); }
 }
 module.exports = { Voice };

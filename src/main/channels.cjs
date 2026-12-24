@@ -38,13 +38,13 @@ function register(ipc, core, ui) {
   on('ai:save', s.obj({ provider: s.str({ max: 20, optional: true }), model: s.str({ max: 120, optional: true }), base: s.str({ max: 300, optional: true }), privateMode: s.bool({ optional: true }) }), v => { ai.save(v); return ai.describe(); });
   on('ai:key', s.obj({ provider: s.str({ max: 20 }), key: s.str({ max: 400 }) }), ({ provider, key }) => { ai.setKey(provider, key); return ai.describe(); });
   on('ai:models', none, () => ai.models());
-  on('ai:test', none, async () => { const r = await ai.chat([{ role: 'user', content: 'Reply with the single word: ready' }], { timeout: 45000 }); return { text: r.text.slice(0, 200) }; });
+  on('ai:test', none, async () => { const r = await ai.chat([{ role: 'user', content: 'Reply with the single word: ready' }], { timeout: 45000, from: 'Testing the key' }); return { text: r.text.slice(0, 200) }; });
   // One-off requests from Golem's own screens, such as rewriting a draft. No tools, nothing saved.
   on('ai:ask', s.obj({ id: id(), prompt: s.str({ max: 200000 }), system: s.str({ max: 20000, optional: true }), image: s.str({ max: 12_000_000, optional: true }), json: s.bool({ optional: true }) }), async ({ id, prompt, system, image, json }) => {
     const ctl = new AbortController(); asks.set(id, ctl);
     try {
       const messages = [{ role: 'system', content: chats.system() + (system ? '\n\nThis request comes from one of Golem\'s own screens:\n' + system : '') }, { role: 'user', content: prompt, ...(image ? { images: [IMAGE.check(image, 'image')] } : {}) }];
-      const r = await ai.chat(messages, { json, signal: ctl.signal, onText: text => ui.send('ask', { id, text }) }); return { text: r.text };
+      const r = await ai.chat(messages, { json, from: 'Helping you write', signal: ctl.signal, onText: text => ui.send('ask', { id, text }) }); return { text: r.text };
     } finally { asks.delete(id); }
   });
   on('ai:ask-stop', byId, ({ id }) => { asks.get(id)?.abort(Object.assign(new Error('Stopped.'), { name: 'AbortError' })); });

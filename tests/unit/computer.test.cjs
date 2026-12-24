@@ -4,7 +4,7 @@ const { world } = require('./helpers.cjs'), { Helper } = require('../../src/main
 // replies: list of answers; a function gets (prompt text) and returns one
 function build(replies) {
   const w = world(), helper = new Helper({ file: process.execPath, args: [path.join(__dirname, '../fake-helper.cjs')] }), seen = [];
-  const ai = { ready: () => true, json: async (msgs, o) => { seen.push(msgs); o.signal?.throwIfAborted(); const r = replies.shift(), text = msgs.at(-1).content; if (!r) throw new Error('No reply left'); const v = typeof r === 'function' ? await r(text, o) : r; return v; } };
+  const ai = { from() { return this; }, ready: () => true, json: async (msgs, o) => { seen.push(msgs); o.signal?.throwIfAborted(); const r = replies.shift(), text = msgs.at(-1).content; if (!r) throw new Error('No reply left'); const v = typeof r === 'function' ? await r(text, o) : r; return v; } };
   const pc = new ComputerSession({ helper, ai, actions: w.actions, permissions: w.permissions, audit: w.audit, store: w.store, prefs: { get: () => ({}) }, now: (t => () => ++t)(1e12) }); pc.setConfig({ speed: 'fast' });
   return { ...w, pc, helper, seen, peek: () => helper.call('peek'), until: async (f, ms = 6000) => { const end = Date.now() + ms; while (!await f()) { if (Date.now() > end) throw new Error('Waited too long, state ' + pc.s?.state + '\n' + pc.s?.log.map(l => l.status + ' ' + l.text + ' ' + l.detail).join('\n')); await new Promise(r => setTimeout(r, 10)); } } };
 }

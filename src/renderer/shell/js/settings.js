@@ -3,6 +3,7 @@ import { h, fill, icon, call, run, toast, row, toggle, select, badge, dialog, co
 import { state, nav, scope, emit } from './state.js';
 import { auditRow } from './panel.js';
 import { finder } from './finder.js';
+import { boostGroup } from './boost.js';
 export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look', 'eye'], ['ai', 'AI provider', 'orb'], ['permissions', 'Permissions', 'shield'], ['privacy', 'Privacy and lock', 'lock'], ['backups', 'Backups', 'download'], ['activity', 'Activity log', 'clock'], ['about', 'About', 'medal']];
 // The big groups. An entry with a slash in front is a page of its own instead of a settings page.
 export const SYSTEMS = [
@@ -44,6 +45,7 @@ DRAW.ai = root => {
       row('Model', '', h('div.row', model, h('button.btn.sm', { onclick: run(async e => { e.target.disabled = true; try { const all = await call('ai:models'); const v = await dialog({ title: 'Choose a model', body: close => h('div.list.scrollbox', all.map(m => h('button.item', { onclick: () => close(m.id || m) }, m.label || m.id || m))) }); if (v) save({ model: v }); } finally { e.target.disabled = false; } }) }, 'See models'))),
       row('Check it works', 'Sends one tiny question', h('div.row', out, h('button.btn.sm', { onclick: run(async () => { fill(out, h('span.spin')); try { await call('ai:test'); fill(out, badge('Working', 'ok')); } catch (e) { fill(out, h('span.badtext.small', e.message)); } }) }, 'Test')))));
   }
+  const boost = h('section.group'); root.append(boost); boostGroup(boost);
   root.append(group('Privacy', row('Local-only mode', 'Golem refuses to send anything to an internet AI. Only a provider on this PC works while this is on.', toggle(a.privateMode, v => save({ privateMode: v }), 'Local-only mode')), h('p.muted.small', 'With an internet provider, your message, the last few messages of that chat, and the memories or documents shown in the Context panel are sent to it. API keys and passwords never are.')));
 };
 DRAW.permissions = root => {

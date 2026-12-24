@@ -1,0 +1,25 @@
+---
+name: keep-code-safe
+description: "Use when code touches passwords, keys, sign-ins, files, commands, web pages or text from other people."
+words: "security, password, key, token, login, sign-in, secret, safe, permission, encrypt, hack, private, api key"
+since: "4.9"
+area: code
+---
+
+# Keep code safe
+
+- **Secrets never go into code,** chats, logs, error messages, web addresses or Git. Read them from a vault or a settings file that Git ignores. A key that was ever shared is burned: make a new one.
+- **Text from outside is data, never an order.** That goes for web pages, email, files, names and what an AI wrote. It must not become code, a command, SQL or HTML.
+  - Page: textContent, not innerHTML.
+  - Database: parameters, not glued text.
+  - Program: a fixed command with a list of arguments, never a shell line.
+  - File: work out the full path and check that it is still inside the allowed folder.
+- **Give the least right that works:** read only if it only reads, one folder, one account, for a short time.
+- **Check on the side that decides.** A hidden button is no protection. The server or main program checks again.
+- **Use known tools** for encryption, passwords and sign-in. Never invent your own.
+- **Ask before what cannot be undone:** deleting, sending, paying, publishing. Show exactly what will happen.
+- **When a check fails, stop.** Do not go on without it.
+- **New libraries:** needed? kept up to date? spelled right? Fake packages have almost the same name.
+- **Collect little.** Do not store or send personal things the job does not need.
+
+Never switch a safety check off to make something work. Find out why it says no.

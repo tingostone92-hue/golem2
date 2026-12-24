@@ -1,0 +1,26 @@
+---
+name: plan-a-change
+description: "Use before a change that touches several files, saved data, or how something looks or works. Decide the smallest design that does the job."
+words: "plan, design, architecture, feature, approach, structure, how should, steps, refactor"
+since: "4.9"
+area: code
+---
+
+# Plan a change
+
+1. **Write what "done" means** as things you can check: "Pressing Save with an empty name shows a message and saves nothing."
+2. **List what must stay the same:** other features, old saved data, shortcuts, looks.
+3. **Think of two ways,** pick one, and say why in one line. Prefer the one with fewer new parts. Use what the project already has before adding a library.
+4. **Name the edge cases now:** empty, very long, twice in a row, no internet, no permission, old data, closed halfway.
+5. **Cut it into steps** that each leave the program working. A good first step is the thinnest path from start to end. Polish comes after.
+6. **Decide how each step is tested** before you write it.
+
+## Ask or decide?
+Decide yourself when it is easy to change later, and say what you chose. Ask the owner when it changes what they get, costs money, deletes something or cannot be undone.
+
+## Example
+Wish: "Let me pin notes."
+- Done: a pin button on each note, pinned ones on top, still pinned after a restart.
+- Same: order of the other notes, notes saved before this change (they have no pin, so treat that as not pinned).
+- Steps: 1) save the field and sort by it, with a test; 2) the button; 3) keyboard and small window.
+- Not now: groups of pins. Nobody asked.
