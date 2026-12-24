@@ -1,6 +1,6 @@
 'use strict';
 // Chronos, Eshu and Gid Bot: what each of them can do on top of the agent team, and the settings in their lockers.
-const { s, id } = require('../core/schema.cjs'), { clip } = require('../core/util.cjs'), { CrewMemory } = require('./memory.cjs'), { look } = require('./code.cjs'), { Post, INBOXES, fresh } = require('./post.cjs'), { Eshu } = require('./eshu.cjs'), { GidBot } = require('./gidbot.cjs'), { KINDS } = require('./rule.cjs');
+const { s, id } = require('../core/schema.cjs'), { clip } = require('../core/util.cjs'), { CrewMemory } = require('./memory.cjs'), { look } = require('./code.cjs'), { Post, INBOXES, fresh } = require('./post.cjs'), { Eshu } = require('./eshu.cjs'), { GidBot } = require('./gidbot.cjs'), { KINDS } = require('./rule.cjs'), { briefing, reach, NEEDS } = require('./briefing.cjs');
 function install(env) {
   const { core, on } = env, { lockers, groupchat, team } = core, closed = { golem: 1, web: 1, files: 1, mail: 0, calendar: 0, canvas: 0, computer: 0, plugins: 0, hermes: 0 };
   // A new agent begins with only what its job needs. The owner can open more in its locker.
@@ -39,13 +39,18 @@ function install(env) {
   };
   post.answer = j => { const room = groupchat.has(j.room) && groupchat.room(j.room).state === 'open' ? groupchat.room(j.room) : place(j.who === 'eshu' ? eshu.target(j.text).id : j.who); if (j.who === 'eshu') return eshu.pass(room, j.text, { mail: true }); return groupchat.send(room, j.text, j.who, { mail: true, outside: true }).done.then(r => r.text || 'No answer' + (r.error ? ': ' + r.error : '.')); };
   core.addJob('crew email', 1, () => post.poll()); on('crew:address', s.obj({ address: s.str({ max: 254 }) }), v => { post.setAddress(v.address); return { address: post.address }; });
+  // Chronos to Anansi. Until Anansi has a way in, the briefing is kept as a note in Knowledge, and the chat says that it was not delivered.
+  const brief = (id, n, say) => {
+    const p = team.settings(id), made = core.creations.list().filter(c => c.project === id), to = reach(core.hermes), text = briefing({ ...p, made }), name = `Briefing for Anansi: ${p.title}`; if (p.briefed !== n) { core.library.add({ type: 'note', title: clip(name, 160), text, source: { kind: 'golem', outside: true, crew: true } }); team.change(id, x => { x.briefed = n; }); }
+    say('chronos', 'anansi', `Not delivered. ${to.why} The briefing is saved as a note in Knowledge.\n\n${text}`, 'result'); core.notices.add({ key: 'anansi-door', title: 'Golem cannot reach Anansi yet', body: 'Briefings about finished projects are saved as notes in Knowledge. ' + NEEDS, open: 'group/agents', source: 'Chronos' });
+  };
   // The end of a project: started by code when it happens, not by an agent that has to remember it. The chat is saved after this.
   const finish = (id, { title, proof = '', state }) => {
     const room = groupchat.ofProject(id); if (!room) return false; const n = team.settings(id).ends || 1, say = (from, to, text, kind = 'status') => groupchat.tell(room, { from, to, kind, text, key: `end-${id}-${n}-${from}-${to}` });
     if (state === 'cancelled') { if (gid.watching(id)) say(eshu.on ? 'eshu' : 'orchestrator', 'gidbot', 'The project was cancelled. Stop watching it.', 'stop'); gid.unwatch(id); return true; }
     if (!eshu.on) { if (gid.watching(id)) say('orchestrator', 'gidbot', 'The project is done. Stop watching it.', 'stop'); gid.unwatch(id); return false; }
     say('orchestrator', 'eshu', `The project "${title}" is done.${gid.on ? ' Gid Bot confirmed the checks.' : ''}\n${proof}`); if (gid.watching(id)) say('eshu', 'gidbot', 'The project is done. Stop watching it.', 'stop'); gid.unwatch(id);
-    const text = `"${title}" is done.\n${proof}`, key = `done-${id}-${n}`; say('eshu', 'you', text); core.notices.add({ key, title: `"${title}" is done.`, body: proof, open: 'group/' + room.id, source: 'Eshu', important: true, who: 'eshu' }); post.queue('eshu', { subject: 'Done: ' + title, text: text + '\n\nYou find the result in Golem, in the Group Chat.', room: room.id, key }); if (!lockers.off('chronos')) say('eshu', 'chronos', `The project "${title}" is done.\n${proof}`); return true;
+    const text = `"${title}" is done.\n${proof}`, key = `done-${id}-${n}`; say('eshu', 'you', text); post.queue('eshu', { subject: 'Done: ' + title, text: text + '\n\nYou find the result in Golem, in the Group Chat.', room: room.id, key }); if (!lockers.off('chronos')) { say('eshu', 'chronos', `The project "${title}" is done.\n${proof}`); brief(id, n, say); } core.notices.add({ key, title: `"${title}" is done.`, body: proof, open: 'group/' + room.id, source: 'Eshu', important: true, who: 'eshu' }); return true;
   };
   team.closing = (id, v) => { if (v.state === 'done') team.change(id, p => { p.ends = (p.ends || 0) + 1; }); return finish(id, v); };
   // Golem was closed between the end of a project and the last handoff: the rest is made up for, and nothing is said twice.

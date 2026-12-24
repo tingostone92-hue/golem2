@@ -4,7 +4,7 @@
 const { newId, nowIso, clip } = require('../core/util.cjs'), { redact } = require('../core/redact.cjs'), { tokens } = require('../knowledge/search.cjs');
 const LEAD = 'orchestrator', KNOWS = 'chronos', BOOK = 'groupchat', SIDE = 'other', COLORS = 40, PART = 200, PART_SIZE = 300000, PAGE = 100, SHORT = 1200, LONGEST = 60000;
 // Everybody who can be named in a message and is not on the agent team.
-const FIXED = { you: { name: 'You', icon: 'user' }, golem: { name: 'Golem', icon: 'orb' }, chatgpt: { name: 'ChatGPT', icon: 'external', outside: true }, teacher: { name: 'Teacher', icon: 'classroom' }, mailer: { name: 'An email', icon: 'mail', outside: true } };
+const FIXED = { you: { name: 'You', icon: 'user' }, golem: { name: 'Golem', icon: 'orb' }, chatgpt: { name: 'ChatGPT', icon: 'external', outside: true }, teacher: { name: 'Teacher', icon: 'classroom' }, anansi: { name: 'Anansi', icon: 'eye', outside: true }, mailer: { name: 'An email', icon: 'mail', outside: true } };
 const part = (room, i) => `gc-${room}-${i}`, line = (t, n) => clip(String(t || '').replace(/\s+/g, ' ').trim(), n);
 
 class GroupChat {
