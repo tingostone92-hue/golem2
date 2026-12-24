@@ -39,10 +39,10 @@ class Lockers {
     }
     return this.put(id, a.name, old, put);
   }
-  put(id, name, old, put, undone = '') {
+  put(id, name, old, put, undone = '', by = 'owner') {
     const before = {}, after = {}; for (const [k, v] of Object.entries(put)) if (JSON.stringify(old[k]) !== JSON.stringify(v)) { before[k] = old[k]; after[k] = v; } if (!Object.keys(after).length) return null;
     const row = { id: newId('lk'), t: nowIso(), who: id, name, before, after, what: this.say(before, after, id) }; this.store.update(BOOK, { set: {}, past: [] }, b => { b.set[id] = { ...b.set[id], ...after }; if (undone) b.past.find(x => x.id === undone).undone = true; b.past.unshift(row); b.past.splice(KEEP); });
-    this.audit.add({ actor: 'owner', action: undone ? 'Locker change undone' : 'Locker changed', target: name, detail: row.what }); if (after.off) for (const c of this.chats.live.keys()) if (this.answering(c) === id) this.chats.stop(c); this.emit(); return row;
+    this.audit.add({ actor: by, action: undone ? 'Locker change undone' : 'Locker changed', target: name, detail: row.what }); if (after.off) for (const c of this.chats.live.keys()) if (this.answering(c) === id) this.chats.stop(c); this.emit(); return row;
   }
   answering(chatId) { let c; try { c = this.chats.get(chatId); } catch { return ''; } return [...c.messages].reverse().find(m => m.role === 'user')?.to || c.agent || 'golem'; }
   say(before, after, id) {

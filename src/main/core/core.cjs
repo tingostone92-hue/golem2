@@ -33,8 +33,8 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
   // Sentry hides the screen, so what the owner was watching stops. Background work they switched on carries on.
   core.stopForLock = () => { core.team?.stopAll('Golem was locked.'); core.classroom?.stopAll('Golem was locked.'); chats.stopAll(); core.computer?.stop('Golem was locked'); };
   // Answers an approval. If the task that asked is gone (Golem was restarted), the action runs now.
-  core.answerApproval = async (id, yes) => {
-    const row = permissions.answer(id, yes);
+  core.answerApproval = async (id, yes, how) => {
+    const row = permissions.answer(id, yes, how);
     if (!yes || row.handled) return { status: row.status };
     return actions.runApproved(row);
   };

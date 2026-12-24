@@ -153,11 +153,13 @@ class GroupChat {
   // ---- approvals ----
   asked(row) {
     const room = this.place(row.ref?.chatId); if (!room) return; const c = row.ref?.chatId && this.store.get('chat-' + row.ref.chatId), from = row.actionId === 'hermes_step' ? 'hermes' : row.who || c?.agent || 'golem';
-    this.change(b => { b.asks[row.id] = { room: room.id, from }; }); this.tell(room, { from, to: 'you', kind: 'approval', text: [`May I do this? ${row.title}`, row.summary !== row.title && row.summary, row.reason && row.reason + '.'].filter(Boolean).join('\n'), ref: { approval: row.id }, key: 'ask-' + row.id });
+    const via = !!this.crew.gate?.(row, room); this.change(b => { b.asks[row.id] = { room: room.id, from, ...(via ? { via } : {}) }; }); this.tell(room, { from, to: via && from !== 'gidbot' ? 'gidbot' : 'you', kind: 'approval', text: [`May I do this? ${row.title}`, row.summary !== row.title && row.summary, row.reason && row.reason + '.'].filter(Boolean).join('\n'), ref: { approval: row.id }, key: 'ask-' + row.id }); if (via) this.crew.decide(row, room);
   }
   closed(row, detail = '') {
     const ask = this.book().asks[row.id]; if (!ask) return; this.change(b => { delete b.asks[row.id]; }); const said = row.status === 'expired' ? ['golem', 'Nobody answered in time, so this did not happen.'] : detail === 'Stopped' ? ['golem', 'Stopped before there was an answer, so this did not happen.'] : ['you', ['approved', 'used'].includes(row.status) ? 'Yes, do it once.' : 'No.'];
-    this.tell(ask.room, { from: said[0], to: ask.from, kind: 'approval', text: `${said[1]}\n${row.title}`, key: 'answer-' + row.id });
+    // With Gid Bot in between, the answer goes to it, and it tells the agent.
+    const far = ask.via && ask.from !== 'gidbot', self = row.by === 'gidbot'; if (!self) this.tell(ask.room, { from: said[0], to: far ? 'gidbot' : ask.from, kind: 'approval', text: `${said[1]}${row.by === 'email' ? ' (by email)' : ''}\n${row.title}`, key: 'answer-' + row.id });
+    if (far) this.tell(ask.room, { from: 'gidbot', to: ask.from, kind: 'approval', text: `${self ? 'Yes, do it once. ' + row.said : said[0] === 'golem' ? said[1] : ['approved', 'used'].includes(row.status) ? 'The owner said yes. Do it once.' : 'The owner said no.'}\n${row.title}`, key: 'passed-' + row.id }); this.crew.closed?.(row);
   }
   // Questions whose time ran out while nobody waited for them, for example after a restart.
   sweep() { const { asks } = this.book(), ids = Object.keys(asks); if (!ids.length) return; const open = new Set(this.permissions.pending().map(a => a.id)), saved = this.permissions.saved(); for (const id of ids) if (!open.has(id)) { const row = saved.find(a => a.id === id); this.closed({ id, title: row?.title || '', status: row && row.status !== 'waiting' ? row.status : 'expired' }); } }

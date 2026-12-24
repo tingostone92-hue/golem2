@@ -72,11 +72,11 @@ class Permissions {
   watch(what, row, detail) { for (const fn of this.watchers) try { fn(what, row, detail); } catch { /* writing it down must never change a decision */ } }
   saved() { return this.store.get('approvals', []); }
   pending() { const t = this.now(); return this.saved().filter(a => a.status === 'waiting' && a.expires > t); }
-  request(action, input, { actor = 'chat', reason = '', summary = '', ref = null, who = '', ttl = APPROVAL_TTL } = {}) {
-    const row = { id: newId('ok'), at: nowIso(), expires: this.now() + ttl, status: 'waiting', actionId: action.id, title: action.title, level: action.level, scope: action.scope, input, hash: this.hash(action, input), actor, reason, summary, ref, ...(who ? { who } : {}) };
+  request(action, input, { actor = 'chat', reason = '', summary = '', ref = null, who = '', ttl = APPROVAL_TTL, tainted = false } = {}) {
+    const row = { id: newId('ok'), at: nowIso(), expires: this.now() + ttl, status: 'waiting', actionId: action.id, title: action.title, level: action.level, scope: action.scope, input, hash: this.hash(action, input), actor, reason, summary, ref, ...(who ? { who } : {}), ...(tainted ? { tainted } : {}) };
     this.store.update('approvals', [], rows => { rows.unshift(row); rows.splice(200); });
     this.audit.add({ actor, action: 'Asked for approval', target: action.title, level: action.level, outcome: 'waiting', detail: summary, why: reason, who });
-    this.emit(); this.watch('asked', row);
+    this.watch('asked', row); this.emit(); // first the ones who write it down, because Gid Bot may answer it right there
     return row;
   }
   // Resolves with the final status: approved, denied or expired.
@@ -93,18 +93,19 @@ class Permissions {
       this.waiting.set(id, finish);
     });
   }
-  close(id, status, detail = '') {
+  // by: who answered, when it was not the owner in Golem itself: 'email' (the owner, by email) or 'gidbot'.
+  close(id, status, detail = '', by = '') {
     let row = null;
-    this.store.update('approvals', [], rows => { const r = rows.find(a => a.id === id); if (r && r.status === 'waiting') { r.status = status; r.closed = nowIso(); row = { ...r }; } });
-    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary, who: row.who }); this.emit(); this.watch('closed', row, detail); }
+    this.store.update('approvals', [], rows => { const r = rows.find(a => a.id === id); if (r && r.status === 'waiting') { r.status = status; r.closed = nowIso(); if (by) { r.by = by; r.said = detail; } row = { ...r }; } });
+    if (row) { this.audit.add({ actor: status === 'expired' ? 'golem' : by === 'gidbot' ? 'gidbot' : 'owner', action: `Approval ${status}`, target: row.title, level: row.level, outcome: status, detail: detail || row.summary, who: row.who }); this.emit(); this.watch('closed', row, detail); }
     return row;
   }
-  answer(id, approved) {
+  answer(id, approved, { by = '', detail = '' } = {}) {
     const row = this.saved().find(a => a.id === id);
     if (!row || row.status !== 'waiting') throw new Error('That request is no longer waiting.');
     if (row.expires <= this.now()) { this.close(id, 'expired'); this.waiting.get(id)?.('expired'); throw new Error('That request expired. Ask Golem to try again.'); }
     const status = approved ? 'approved' : 'denied';
-    const closed = this.close(id, status);
+    const closed = this.close(id, status, detail, by);
     const waiter = this.waiting.get(id); waiter?.(status);
     return { ...closed, handled: !!waiter };
   }

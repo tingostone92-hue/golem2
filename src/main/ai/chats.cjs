@@ -115,6 +115,7 @@ class Chats {
           talk.push({ role: 'assistant', content: a.text, toolCalls: [call], raw: a.toolCalls.length === 1 ? a.raw : null, by: a.toolCalls.length === 1 ? a.by : 'mixed' }); await use({ ...call, args: { ...call.args, id } }); if (steps.at(-1).status !== 'done') { end(); row.status = 'failed'; row.detail = 'The fix did not fit. The version from before is kept.'; break; } fixed++;
         }
       } catch (e) { if (signal.aborted) throw e; row.status = 'failed'; row.detail = 'Could not finish the check: ' + clip(e.message, 160); said.push(`Golem could not finish testing "${title}".`); }
+      try { row.tests = { id, version: this.creations.at(id).version }; } catch { /* deleted meanwhile */ } // which version this result is about
       push();
     }
     if (said.length) reply.tested = said.join('\n');

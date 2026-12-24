@@ -4,8 +4,8 @@ import { state, on, nav, emit } from './state.js';
 import { approvalCard, current } from './chat.js';
 let own = null, ownEnd = null, tab = 'context', open = false, last = null, rows = null;
 const OUT = { done: 'ok', failed: 'bad', blocked: 'warn', denied: 'warn', waiting: 'warn', stopped: 'warn', expired: 'warn' };
-const WHO = { chat: 'Chat', owner: 'You', golem: 'Golem', automation: 'Automation', computer: 'Computer', proactive: 'Background', agent: 'Agent team', phone: 'Phone' };
-export const auditRow = r => h('div.log', h('i.dot', { class: OUT[r.outcome] || '' }), h('div', h('div', r.action, r.target && h('span.muted', ' · ' + r.target)), h('div.muted.small', `${WHO[r.actor] || r.actor} · ${ago(r.t)}${r.outcome !== 'done' ? ' · ' + r.outcome : ''}`), r.detail && h('div.muted.small', r.detail), r.why && r.actor !== 'owner' && h('div.muted.small', 'Why it was allowed: ' + r.why)));
+const WHO = { chat: 'Chat', owner: 'You', golem: 'Golem', automation: 'Automation', computer: 'Computer', proactive: 'Background', agent: 'Agent team', phone: 'Phone', gidbot: 'Gid Bot' };
+export const auditRow = r => h('div.log', h('i.dot', { class: OUT[r.outcome] || '' }), h('div', h('div', r.action, r.target && h('span.muted', ' · ' + r.target)), h('div.muted.small', `${WHO[r.actor] || r.actor} · ${ago(r.t)}${r.outcome !== 'done' ? ' · ' + r.outcome : ''}`), r.detail && h('div.muted.small', r.detail), r.why && r.actor !== 'owner' && h('div.muted.small', 'Why it was allowed: ' + r.why), r.undo && /^Gid Bot/.test(r.why || '') && h('button.link.small', { onclick: run(async e => { const b = e.currentTarget; await call('undo:run', { id: r.undo }); b.replaceWith(h('span.muted.small', 'Undone')); }) }, 'Undo')));
 const KIND = { lesson: ['classroom', 'From its lessons'], memory: ['memory', 'From memory'], document: ['file', 'From your documents'], web: ['research', 'From the web'], college: ['recruiting', 'From recruiting'], mail: ['mail', 'From email'], day: ['planner', 'Your day'] };
 function contextTab() {
   const used = last?.used || [], src = (last?.steps || []).flatMap(s => s.sources || []);

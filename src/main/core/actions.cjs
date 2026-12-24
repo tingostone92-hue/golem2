@@ -31,26 +31,28 @@ class Actions {
       return { status: 'blocked', message: verdict.reason };
     }
     if (verdict.verdict === 'ask') {
-      const row = this.permissions.request(action, input, { actor, reason: ctx.why || verdict.reason, summary, ref: ctx.ref || null, who, ttl: ctx.approvalTtl });
+      const row = this.permissions.request(action, input, { actor, reason: ctx.why || verdict.reason, summary, ref: ctx.ref || null, who, ttl: ctx.approvalTtl ?? this.patience?.(ctx.ref), tainted: !!ctx.tainted });
       ctx.onApproval?.(row);
       if (ctx.defer) return { status: 'waiting', approvalId: row.id, summary };
       const answer = await this.permissions.wait(row.id, ctx.signal);
       if (answer !== 'approved') return { status: answer, message: answer === 'denied' ? 'The owner said no.' : 'Nobody answered in time.' };
-      this.permissions.redeem(row.id, action, input);
+      this.permissions.redeem(row.id, action, input); return this.after(row.id, await this.run(action, input, { ...ctx, actor, agent: who }, summary, this.whose(row.id)));
     }
-    return this.run(action, input, { ...ctx, actor, agent: who }, summary, verdict.verdict === 'ask' ? 'You approved it' : verdict.reason);
+    return this.run(action, input, { ...ctx, actor, agent: who }, summary, verdict.reason);
   }
+  whose(id) { const by = this.permissions.saved().find(a => a.id === id)?.by; return by === 'gidbot' ? 'Gid Bot approved it, after a test' : by === 'email' ? 'You approved it by email' : 'You approved it'; }
+  after(id, out, late = false) { try { this.ran?.(this.permissions.saved().find(a => a.id === id), out, late); } catch { /* telling about it must not change what happened */ } return out; }
   // Used when an approval is answered later, after a restart or inside a paused automation.
   async runApproved(approval, ctx = {}) {
     const action = this.get(approval.actionId), input = action.input.check(approval.input);
     this.permissions.redeem(approval.id, action, input);
-    return this.run(action, input, { ...ctx, actor: approval.actor, agent: approval.who || '' }, approval.summary, 'You approved it');
+    return this.after(approval.id, await this.run(action, input, { ...ctx, actor: approval.actor, agent: approval.who || '' }, approval.summary, this.whose(approval.id)), true);
   }
   async run(action, input, ctx, summary, why) {
     ctx.signal?.throwIfAborted?.();
     try {
       const result = await action.run(input, ctx);
-      this.audit.add({ actor: ctx.actor, action: action.title, target: summary, level: action.level, outcome: 'done', detail: clip(result?.note || '', 300), why, who: ctx.agent });
+      this.audit.add({ actor: ctx.actor, action: action.title, target: summary, level: action.level, outcome: 'done', detail: clip(result?.note || '', 300), why, who: ctx.agent, undo: result?.undo });
       return { status: 'done', result: result === undefined ? {} : result, untrusted: !!action.untrusted };
     } catch (e) {
       const message = clip(redact(e?.message || 'It failed.'), 400);
