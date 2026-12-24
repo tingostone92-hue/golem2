@@ -6,6 +6,8 @@ const HOSTS = { us: 'https://api.agentmail.to', eu: 'https://api.agentmail.eu' }
 // AgentMail sets these itself. Everything else on a message is a label somebody chose.
 const SYSTEM = new Set(['received', 'sent', 'delivered', 'bounced', 'complained', 'delayed', 'rejected', 'opened', 'unread', 'read', 'spam', 'blocked', 'unauthenticated', 'trash', 'starred', 'archived']);
 const MARKS = { read: [['read'], ['unread']], unread: [['unread'], ['read']], star: [['starred'], []], unstar: [[], ['starred']], archive: [['archived'], []], 'move to inbox': [[], ['archived']], trash: [['trash'], []], restore: [[], ['trash']] };
+// Gid Bot's inbox gets the owner's answers with a password in them. Nothing but Gid Bot's own script opens it: no list, no search, no agent, no copy on this PC.
+const SEALED = 'gidbot@agentmail.to';
 const has = (list, x) => list.includes(x), enc = encodeURIComponent;
 // AgentMail's labels in the words the rest of Golem uses.
 function labelsOf(raw = []) {
@@ -17,12 +19,13 @@ class AgentMail {
   emit() { for (const fn of this.listeners) fn(); }
   state() { return this.store.get('agentmail', { region: 'us', inboxes: [] }); }
   may(p) { const l = this.state().permissions; return !Array.isArray(l) || l.includes(p); }
-  accounts() { if (!this.vault.has(KEY)) return []; const caps = [this.may('message_read') && 'mail.read', this.may('message_send') && 'mail.draft', this.may('message_update') && 'mail.label'].filter(Boolean); return this.state().inboxes.map(a => ({ ...a, role: 'agentmail', kind: 'agentmail', caps: a.off ? caps.filter(c => c !== 'mail.draft') : caps, status: this.state().refused ? 'reconnect' : 'ok' })); }
+  accounts({ sealed = false } = {}) { if (!this.vault.has(KEY)) return []; const caps = [this.may('message_read') && 'mail.read', this.may('message_send') && 'mail.draft', this.may('message_update') && 'mail.label'].filter(Boolean); return this.state().inboxes.filter(a => sealed || a.email !== SEALED).map(a => ({ ...a, role: 'agentmail', kind: 'agentmail', caps: a.off ? caps.filter(c => c !== 'mail.draft') : caps, status: this.state().refused ? 'reconnect' : 'ok' })); }
+  sealed(id) { return this.state().inboxes.some(a => a.id === id && a.email === SEALED); }
   has(id) { return this.state().inboxes.some(a => a.id === id); }
-  account(id) { const a = this.accounts().find(x => x.id === id); if (!a) throw new Error('That AgentMail inbox is not connected.'); return a; }
+  account(id) { const a = this.accounts({ sealed: true }).find(x => x.id === id); if (!a) throw new Error('That AgentMail inbox is not connected.'); return a; }
   change(fn) { this.store.update('agentmail', { region: 'us', inboxes: [] }, v => { fn(v); }); this.emit(); }
   patch(id, p) { this.change(v => { const a = v.inboxes.find(x => x.id === id); if (a) Object.assign(a, p); }); }
-  describe() { const { scope = '', limit = null, inboxes } = this.state(); return { on: this.vault.has(KEY), scope, limit, count: inboxes.length, link: CONSOLE, can: { create: scope !== 'inbox' && this.may('inbox_create'), change: this.may('inbox_update'), remove: scope !== 'inbox' && this.may('inbox_delete'), lists: this.may('list_entry_read') }, accounts: this.accounts() }; }
+  describe() { const { scope = '', limit = null, inboxes } = this.state(); return { on: this.vault.has(KEY), scope, limit, count: inboxes.length, link: CONSOLE, can: { create: scope !== 'inbox' && this.may('inbox_create'), change: this.may('inbox_update'), remove: scope !== 'inbox' && this.may('inbox_delete'), lists: this.may('list_entry_read') }, accounts: this.accounts({ sealed: true }).map(a => a.email === SEALED ? { ...a, sealed: true } : a) }; }
 
   // ---- talking to AgentMail ----
   async request(path, { method = 'GET', query = {}, body, signal, key = this.vault.get(KEY), region = this.state().region, once = '' } = {}) {
@@ -109,4 +112,4 @@ class AgentMail {
   }
   dropDraft(id, draftId) { return this.request(this.box(id, '/drafts/' + enc(draftId)), { method: 'DELETE' }); }
 }
-module.exports = { AgentMail, MARKS, CONSOLE };
+module.exports = { AgentMail, SEALED, MARKS, CONSOLE };

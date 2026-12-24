@@ -4,7 +4,7 @@
 // Each tool becomes an ordinary Golem action, so the permission check, approvals, the log and Pause all apply to it.
 const { Client, StreamableHTTPClientTransport, UnauthorizedError } = require('@modelcontextprotocol/client');
 const { newId, nowIso, clip } = require('../core/util.cjs'), { looksLikeSteering } = require('../ai/policy.cjs'), { tokens } = require('../knowledge/search.cjs');
-const { CATALOG, CLOSED } = require('./catalog.cjs'), { makeFetch, pluginUrl } = require('./net.cjs'), { Session, doorway, problem } = require('./signin.cjs'), { restore, inputFor, readable, signature, said } = require('./tools.cjs');
+const { CATALOG, CLOSED } = require('./catalog.cjs'), { SEALED } = require('../integrations/agentmail.cjs'), { makeFetch, pluginUrl } = require('./net.cjs'), { Session, doorway, problem } = require('./signin.cjs'), { restore, inputFor, readable, signature, said } = require('./tools.cjs');
 const MODES = ['allow', 'ask', 'off'], AT_ONCE = 40, MAX_TOOLS = 150, QUIET = 10 * 60e3, WAIT = 90e3, REGISTRY = 'https://registry.modelcontextprotocol.io/v0.1/servers';
 
 class Plugins {
@@ -62,7 +62,9 @@ class Plugins {
     } finally { c.go(); }
   }
   // One request at a time per plugin.
-  use(id, tool, args, ctx = {}) { const before = this.queue.get(id) || Promise.resolve(), job = before.catch(() => {}).then(() => this.ask(id, tool, args, ctx)); this.queue.set(id, job); job.catch(() => {}).finally(() => { if (this.queue.get(id) === job) this.queue.delete(id); }); return job; }
+  // Email with Gid Bot can hold the owner's password for approvals, so no plugin opens it for an agent.
+  sealed(v) { if (JSON.stringify(v ?? '').toLowerCase().includes(SEALED)) throw new Error('This touches email with Gid Bot, which can hold the owner\'s password. Golem does not open it.'); return v; }
+  use(id, tool, args, ctx = {}) { const before = this.queue.get(id) || Promise.resolve(), job = before.catch(() => {}).then(() => this.ask(id, tool, this.sealed(args), ctx)).then(r => this.sealed(r)); this.queue.set(id, job); job.catch(() => {}).finally(() => { if (this.queue.get(id) === job) this.queue.delete(id); }); return job; }
   async ask(id, tool, args, ctx) {
     const row = this.row(id), t = row.tools.find(x => x.name === tool); if (!this.enabled(id) || !t || t.mode === 'off') throw new Error(`${row.name} is switched off for this.`); ctx.signal?.throwIfAborted();
     const ctl = new AbortController(); let timer; const c = { ctx, hold: () => clearTimeout(timer), go: () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(problem(`${row.name} took too long.`, 'slow')), WAIT); } }; c.go(); this.now.set(id, c); const signal = ctx.signal ? AbortSignal.any([ctx.signal, ctl.signal]) : ctl.signal;
