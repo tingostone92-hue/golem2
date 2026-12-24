@@ -70,6 +70,33 @@ To bring another agent into a chat, press **Loop in** at the top or just say it 
 - **Not part of a project** holds messages that belong to none, such as those with Hermes, update requests and the Classroom.
 - Private chats never appear. Showing messages costs no AI requests.
 
+### Lockers
+
+Press the name of an agent in the Group Chat, or **Agents** there, to open its locker. You can switch the agent off, set how far it may go in each area, close single tools, choose its AI, add instructions, or make it silent. A locker only takes away: what **Systems, Permissions** does not allow stays closed. Each change is listed at the bottom with **Undo**.
+
+### Chronos, Eshu and Gid Bot
+
+- **Chronos**: ask "Is it possible to ...?". It looks at your projects and at Golem's code. When the team can do it, a **Start project** button appears. Nothing starts before you press it.
+- **Eshu** tells you when a project is done. Start a message with a name, such as "Orchestrator: how far are you?", and it passes your words on.
+- **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
+
+### Email from the three, and approving by email
+
+1. In AgentMail, check that gidbot@agentmail.to, eshu-m@agentmail.to and chronos-t@agentmail.to exist. Golem never makes them. Then press Refresh in **Systems, Accounts**.
+2. Open the locker of Eshu, type your own email address and switch the inbox on. Do the same switch for Gid Bot and Chronos.
+3. In Gid Bot's locker set a password of at least 12 characters. Use one that you use nowhere else, and never type it in a chat.
+4. To allow something, answer Gid Bot's email with **yes** and the password on the same line. To refuse, answer only **no**.
+
+Golem checks the sender, the question, the time and the password, and each answer counts once. After five wrong passwords this switches itself off. The copy of your answer stays in your own Sent folder, so delete it there if other people use that mailbox. Security, permissions, keys and deleting for good are not allowed by email unless you switch them on.
+
+**May approve tested steps alone** is off. When on, Gid Bot may say yes by itself to six kinds of changes to your own lists: adding or changing a task, adding or ticking off an assignment, logging training, and adding a tournament. Each one is tried and undone on a copy first, and you can undo it.
+
+### Shared memory and Anansi
+
+The shared memory of Chronos and Gid Bot is off. Its switch is in Chronos' locker, with the expected use of your free Supermemory credit. It holds the Group Chat without keys and passwords.
+
+After each project Chronos writes a short briefing for Anansi. Golem cannot reach Anansi yet, so you find it as a note in **Knowledge**.
+
 ### Which AI your projects use
 
 Projects use a stronger AI than your normal chats. So do chats in which you ask Golem to make a page, game, tool or picture.

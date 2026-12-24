@@ -4,7 +4,7 @@
 const { newId, nowIso, clip } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { ADDRESS } = require('../integrations/mail.cjs');
 const INBOXES = { gidbot: 'gidbot@agentmail.to', eshu: 'eshu-m@agentmail.to', chronos: 'chronos-t@agentmail.to' }, BOOK = 'crew-post', enc = encodeURIComponent;
 const WAIT = [1, 5, 15, 60].map(m => m * 60e3), BAD = ['spam', 'blocked', 'unauthenticated', 'trash'], LONGEST = 6000, SEEN = 500;
-const blank = () => ({ address: '', out: [], seen: {}, keys: [], jobs: [], error: {}, checked: '' });
+const blank = () => ({ address: '', out: [], seen: {}, since: {}, keys: [], jobs: [], error: {}, checked: '' });
 const senders = from => String(from || '').toLowerCase().match(/[^\s<>,;"()]+@[^\s<>,;"()]+/g) || [];
 
 // Only what the owner newly typed: the text up to the first quoted line, whatever the mail app calls it.
@@ -58,8 +58,9 @@ class Post {
   async look(who) {
     if (!this.wants(who)) { if (this.book().seen[who]) this.save(b => { delete b.seen[who]; }); return; } if (!this.ready(who) || !this.on[who]) return;
     const d = await this.request(who, '/messages', { query: { limit: 50, ...this.mail.hidden() } }), rows = (d.messages || []).filter(m => (m.labels || []).includes('received')), had = this.book().seen[who];
-    if (!had) { this.save(b => { b.seen[who] = rows.map(m => m.message_id); }); return; } // what was there before the inbox was switched on starts nothing
-    for (const x of rows.filter(m => !had.includes(m.message_id)).reverse()) {
+    if (!had) { this.save(b => { b.seen[who] = rows.map(m => m.message_id); b.since[who] = rows.map(m => String(m.timestamp || '')).sort().at(-1) || ''; }); return; } // what was there before the inbox was switched on starts nothing
+    const since = Date.parse(this.book().since[who]) || 0; // an older one can move up into this list when newer ones are deleted
+    for (const x of rows.filter(m => !had.includes(m.message_id) && !(Date.parse(m.timestamp) <= since)).reverse()) {
       const m = await this.request(who, '/messages/' + enc(x.message_id)); this.save(b => { b.seen[who] = [...b.seen[who], x.message_id].slice(-SEEN); }); this.store.flush(); // first remembered, then acted on, so nothing counts twice
       await this.on[who](m, this.genuine(m));
     }

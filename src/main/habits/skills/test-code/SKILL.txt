@@ -31,4 +31,4 @@ Really click it. Look at a picture of it. Try a narrow window, the keyboard only
 - Try the clock too: late in the evening, on a Sunday, on the last day of a month.
 
 ## When a new wish contradicts an old test
-An old test can expect exactly what the wish changes, such as a full list of buttons. Then change only that expected value and say so. Never hide or fake what was asked for to keep the old test green, and never rename something the wish did not mention. Before the slow tests, check that every file can be read at all.
+An old test can expect exactly what the wish changes, such as a full list of buttons. Then change only that expected value and say so. When you change a text that people see, first search all tests for the old text. Never hide or fake what was asked for to keep the old test green, and never rename something the wish did not mention. Before the slow tests, check that every file can be read at all.

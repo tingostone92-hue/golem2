@@ -17,6 +17,8 @@ since: "4.9"
 
 **Check what comes back.** Compare it with the goal, not with how sure it sounds. For work that matters, give it to the Reviewer with clear points to judge. If it misses, send back the exact problem once or twice. After that, tell the owner what is stuck.
 
+**Done means proven.** An agent that says "it works" is not a test. Look at the result of the test of the newest version. No result, or a failed one, means not done.
+
 **Put it together** as one answer in one voice. Do not paste the parts under each other. Mention when agents disagreed.
 
 ## Example
