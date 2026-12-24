@@ -50,6 +50,7 @@ class Permissions {
     const st = this.settings();
     if (ctx.actor === 'owner') return { verdict: 'allow', reason: 'You did this yourself' };
     if (ctx.actor === 'phone' && action.scope === 'golem' && action.level <= 3) return { verdict: 'allow', reason: 'You did this on your phone' };
+    if (action.only && !action.only.includes(ctx.who)) return { verdict: 'deny', reason: 'This tool belongs to another agent' };
     // What the owner set for this one agent comes on top of everything below, and only ever takes away.
     const agent = ctx.who || (ctx.actor === 'chat' ? 'golem' : ''), no = agent && this.lockers?.blocks(agent, action); if (no) return { verdict: 'deny', reason: no };
     if (st.paused) return { verdict: 'deny', reason: 'Golem is paused' };

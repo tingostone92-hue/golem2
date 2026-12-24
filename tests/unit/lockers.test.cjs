@@ -10,7 +10,7 @@ function build(turn = () => ({ text: 'ok' }), dir = tmp()) {
 const use = (name, args) => ({ toolCalls: [{ id: 'x' + Math.random(), name, args }] }), go = (w, who, tool, input, extra = {}) => w.core.actions.execute(tool, input, { actor: 'chat', who, ...extra }), task = { title: 'Buy tape', date: '2026-12-30' };
 
 test('everything that was there before starts with exactly what it had', async () => {
-  const w = build(); for (const a of await w.call('lockers:list')) { const d = await w.call('lockers:get', { who: a.id }); assert.equal(d.off, false); assert.ok(d.areas.every(x => x.level === 4), a.id); assert.ok(d.tools.every(t => t.on), a.id); for (const x of w.core.actions.map.values()) assert.equal(w.core.lockers.blocks(a.id, x), '', a.id + ' ' + x.id); }
+  const w = build(); for (const a of await w.call('lockers:list')) { if (w.core.lockers.who(a.id).staff) continue; const d = await w.call('lockers:get', { who: a.id }); assert.equal(d.off, false); assert.ok(d.areas.every(x => x.level === 4), a.id); assert.ok(d.tools.every(t => t.on), a.id); for (const x of w.core.actions.map.values()) if (!x.only) assert.equal(w.core.lockers.blocks(a.id, x), '', a.id + ' ' + x.id); }
   await w.say({ text: 'hi' }); const free = w.talks.at(-1).tools; assert.deepEqual(free, w.core.actions.tools('chat').filter(t => w.core.team.allows({ agent: '' }, '')(t.name)).map(t => t.name).concat(free.filter(n => !w.core.actions.map.has(n)), free.includes('use_skill') ? ['use_skill'] : []));
 });
 test('a locker stops the agent in the permission code, also when it asks for the tool anyway, and stops nobody else', async () => {

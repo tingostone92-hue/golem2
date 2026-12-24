@@ -201,7 +201,7 @@ class Chats {
       reply.stopped = signal.aborted; if (!signal.aborted) { reply.error = e.message; reply.code = e.code || ''; }
       for (const s of steps) if (['running', 'waiting'].includes(s.status)) { s.status = signal.aborted ? 'stopped' : 'failed'; delete s.approvalId; }
     }
-    if (suggestions.length) reply.remembered = suggestions;
+    if (tainted) reply.outside = true; if (suggestions.length) reply.remembered = suggestions;
     // Code that was only written into the answer is kept with the creations too.
     if (reply.text && this.creations) try { const made = this.creations.collect(chat, reply, { outside: tainted }); if (made.length) reply.creations = [...(reply.creations || []), ...made]; } catch { /* the answer matters more */ }
     // One card for each: a page that was fixed afterwards is already shown with the fix.

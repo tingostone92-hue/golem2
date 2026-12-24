@@ -14,8 +14,10 @@ class Lockers {
   book() { return this.store.get(BOOK, { set: {}, past: [] }); }
   who(id) { if (id === 'golem') return { id, name: 'Golem', icon: 'orb', role: 'The main chat of this app', builtIn: true, tools: null, instructions: '' }; return this.team.get(id); }
   // starts: what a new kind of agent begins with. An agent that was there before begins with everything it had.
-  get(id) { return { ...NEW, ...this.starts[id], ...this.book().set[id] }; }
+  get(id) { return { ...NEW, ...this.starts[id], ...Object.fromEntries(Object.entries(this.cards[id]?.fields || {}).map(([k, f]) => [k, f.start])), ...this.book().set[id] }; }
   level(id, scope) { return this.get(id).levels[scope] ?? FULL; }
+  // Something only this agent has in its locker: { start, say(value), before(value), check(value) }.
+  field(id, key) { const f = Object.hasOwn(this.cards[id]?.fields || {}, key) && this.cards[id].fields[key]; if (!f) throw new Error('A locker does not have this.'); return f; }
   off(id) { return !!this.get(id).off; }
   // Asked by the permission code. A text means no.
   blocks(id, action) {
@@ -33,28 +35,29 @@ class Lockers {
     for (const [k, v] of Object.entries(patch)) {
       if (v === undefined) continue; if (this.locked(id)[k]) throw new Error(this.locked(id)[k]);
       if (k === 'levels') { const next = { ...old.levels }; for (const [scope, n] of Object.entries(v)) { if (!this.scopes[scope] || !Number.isInteger(n) || n < 0 || n > FULL) throw new Error('That level is not allowed here.'); next[scope] = n; } put.levels = next; }
-      else if (k === 'no') put.no = [...new Set(v)].filter(x => this.actions.map.has(x)); else if (k === 'ai') put.ai = v?.provider ? this.boost.valid(v) : null; else if (k === 'extra') put.extra = clip(v.trim(), 4000); else if (k in NEW) put[k] = !!v; else throw new Error('A locker does not have this.');
+      else if (k === 'no') put.no = [...new Set(v)].filter(x => this.actions.map.has(x)); else if (k === 'ai') put.ai = v?.provider ? this.boost.valid(v) : null; else if (k === 'extra') put.extra = clip(v.trim(), 4000); else if (Object.hasOwn(NEW, k)) put[k] = !!v; else { const f = this.field(id, k); if (typeof v !== typeof f.start) throw new Error('That does not fit here.'); f.check?.(v); put[k] = v; }
     }
     return this.put(id, a.name, old, put);
   }
   put(id, name, old, put, undone = '') {
     const before = {}, after = {}; for (const [k, v] of Object.entries(put)) if (JSON.stringify(old[k]) !== JSON.stringify(v)) { before[k] = old[k]; after[k] = v; } if (!Object.keys(after).length) return null;
-    const row = { id: newId('lk'), t: nowIso(), who: id, name, before, after, what: this.say(before, after) }; this.store.update(BOOK, { set: {}, past: [] }, b => { b.set[id] = { ...b.set[id], ...after }; if (undone) b.past.find(x => x.id === undone).undone = true; b.past.unshift(row); b.past.splice(KEEP); });
+    const row = { id: newId('lk'), t: nowIso(), who: id, name, before, after, what: this.say(before, after, id) }; this.store.update(BOOK, { set: {}, past: [] }, b => { b.set[id] = { ...b.set[id], ...after }; if (undone) b.past.find(x => x.id === undone).undone = true; b.past.unshift(row); b.past.splice(KEEP); });
     this.audit.add({ actor: 'owner', action: undone ? 'Locker change undone' : 'Locker changed', target: name, detail: row.what }); if (after.off) for (const c of this.chats.live.keys()) if (this.answering(c) === id) this.chats.stop(c); this.emit(); return row;
   }
   answering(chatId) { let c; try { c = this.chats.get(chatId); } catch { return ''; } return [...c.messages].reverse().find(m => m.role === 'user')?.to || c.agent || 'golem'; }
-  say(before, after) {
+  say(before, after, id) {
     const out = []; for (const [k, v] of Object.entries(after)) {
       if (k === 'off') out.push(v ? 'Switched off' : 'Switched on'); if (k === 'quiet') out.push(v ? 'Its notifications are silent' : 'Its notifications show'); if (k === 'memory') out.push(v ? 'May read your memory' : 'May not read your memory'); if (k === 'ai') out.push('AI: ' + (v ? this.boost.label(v) : 'as before lockers')); if (k === 'extra') out.push(v ? 'Your extra instructions changed' : 'Your extra instructions removed');
       if (k === 'levels') for (const [s, n] of Object.entries(v)) if ((before.levels[s] ?? FULL) !== n) out.push(`${this.scopes[s].label}: ${LEVELS[n]}`);
       if (k === 'no') { const t = x => this.actions.map.get(x)?.title || x, off = v.filter(x => !before.no.includes(x)), on = before.no.filter(x => !v.includes(x)); if (off.length) out.push('Not allowed: ' + off.map(t).join(', ')); if (on.length) out.push('Allowed again: ' + on.map(t).join(', ')); }
-      if (k === 'text') out.push('Its instructions changed');
+      if (k === 'text') out.push('Its instructions changed'); const f = this.cards[id]?.fields?.[k]; if (f) out.push(f.say(v));
     } return out.join('. ');
   }
   // The instructions of the owner's own agents live with the agent, and their changes are kept here with the others.
   instruct(id, text) { const a = this.team.own().find(x => x.id === id); if (!a) throw new Error('The core instructions of a built-in agent are part of Golem and cannot be changed. Add your own below them.'); const was = a.instructions; this.team.saveAgent({ ...a, instructions: text }); return this.put(id, a.name, { text: was }, { text }); }
   undo(rowId) {
     const row = this.book().past.find(x => x.id === rowId); if (!row || row.undone) throw new Error('That change can no longer be undone.'); const a = this.who(row.who), now = 'text' in row.after ? { text: a.instructions } : this.get(row.who);
+    for (const [k, v] of Object.entries(row.before)) if (this.cards[row.who]?.fields?.[k]) this.cards[row.who].fields[k].check?.(v);
     for (const [k, v] of Object.entries(row.after)) if (JSON.stringify(now[k]) !== JSON.stringify(v)) throw new Error('This was changed again afterwards. Undo the newer change first.');
     if ('text' in row.after) this.team.saveAgent({ ...this.team.own().find(x => x.id === row.who), instructions: row.before.text }); return this.put(row.who, a.name, now, row.before, rowId);
   }

@@ -38,3 +38,9 @@ export function lockerView(root, id, person) {
   again().catch(e => { fill(out, empty(e.message), h('button.link', { onclick: () => nav.go('group/agents') }, 'All agents')); });
   let timer = null; const soon = () => { clearTimeout(timer); if (!out.contains(document.activeElement) || !/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)) timer = setTimeout(() => { again().catch(() => {}); }, 400); }; sc.on('team', soon); sc.on('lockers', soon); return () => { clearTimeout(timer); sc.end(); };
 }
+
+// ---- what only some of them have ----
+const money = v => v > 0 && v < 0.01 ? 'less than 1 cent' : '$' + v.toFixed(2), many = n => n.toLocaleString('en-US');
+extras.push((d, { group, row, toggle, set }) => d.shared && group('Shared memory with Gid Bot', h('p.small', 'Chronos can keep the Group Chat in your Supermemory, in a place of its own called "crew". Only Chronos writes there and only Gid Bot can also read it. Keys, passwords and sign-in codes are taken out before anything leaves this PC.'),
+  h('p.small', `Expected use: about ${many(d.shared.month.tokens)} tokens a month, which is ${money(d.shared.month.dollars)} of the $${d.shared.free} that the free plan gives each month. ${d.shared.waiting ? `The ${many(d.shared.waiting)} messages that wait now cost ${money(d.shared.now.dollars)} once.` : ''} Golem never uses more than $${d.shared.cap} a month here.`),
+  row('Send the Group Chat there', d.shared.connected ? d.shared.on ? `${many(d.shared.used.tokens)} tokens this month${d.shared.waiting ? `, ${many(d.shared.waiting)} messages wait` : ''}` : 'Off. Nothing is sent.' : 'Connect Supermemory first, in Systems, Accounts.', toggle(d.shared.on, v => run(async () => { try { set(await call('lockers:set', { who: d.id, key: 'shared', on: v })); } catch (e) { set(d); throw e; } })(), 'Send the Group Chat there')), d.shared.error && h('p.small.locked', d.shared.error)));

@@ -1,0 +1,20 @@
+'use strict';
+// Chronos, Eshu and Gid Bot: what each of them can do on top of the agent team, and the settings in their lockers.
+const { s, id } = require('../core/schema.cjs'), { clip } = require('../core/util.cjs'), { CrewMemory } = require('./memory.cjs'), { look } = require('./code.cjs');
+function install(env) {
+  const { core, on } = env, { lockers, groupchat, team } = core, closed = { golem: 1, web: 1, files: 1, mail: 0, calendar: 0, canvas: 0, computer: 0, plugins: 0, hermes: 0 };
+  // A new agent begins with only what its job needs. The owner can open more in its locker.
+  lockers.starts.chronos = { levels: closed, memory: false };
+  lockers.cards.chronos = { memory: 'The shared memory of Chronos and Gid Bot, which holds the Group Chat. Only Chronos writes to it, by a script.', fields: { shared: { start: false, say: v => v ? 'Shared memory with Gid Bot switched on' : 'Shared memory with Gid Bot switched off', before: v => v && memory.check() } }, more: () => ({ shared: memory.describe() }) };
+  const memory = core.crewMemory = new CrewMemory({ ...core, wanted: () => !!lockers.get('chronos').shared });
+  core.supermemory.skipTalks = () => memory.on; groupchat.onRemove = r => memory.forget(r); core.addJob('shared memory', 2, () => memory.sync()); groupchat.listeners.add(e => { if (e.type === 'rooms') core.phone?.bump(); if (e.type === 'ended') memory.sync().catch(() => {}); });
+
+  core.actions.add({ id: 'look_at_golem_code', title: 'Look at Golem\'s code', about: 'Read the code of the Golem that runs on this PC, to say if and how something is possible. Without input: the list of files with what each does. find: a word to search for in all files. file: read one file.', scope: 'golem', level: 1, only: ['chronos'], use: ['chat'], input: s.obj({ file: s.str({ max: 200, optional: true }), find: s.str({ min: 2, max: 100, optional: true }), from: s.num({ int: true, min: 0, max: 1e7, optional: true }) }), summary: i => i.file || (i.find ? `Search for "${i.find}"` : 'The list of files'), run: i => look(i) })
+    .add({ id: 'search_crew_memory', title: 'Search earlier group chats', about: 'Find what was said and decided in earlier group chats and projects.', scope: 'golem', level: 1, untrusted: true, only: ['chronos', 'gidbot'], use: ['chat'], input: s.obj({ query: s.str({ min: 2, max: 300 }) }), summary: i => i.query, run: (i, ctx) => memory.search(ctx.agent, i.query) })
+    .add({ id: 'offer_project', title: 'Offer a project', about: 'Show the owner a "Start project" button for a job the team can do. Use it when something is possible and worth doing. This starts nothing: only the owner\'s press on the button does. Write the goal so the Orchestrator needs nothing else.', scope: 'golem', level: 1, only: ['chronos'], use: ['chat'], input: s.obj({ title: s.str({ min: 1, max: 80 }), goal: s.str({ min: 5, max: 6000, description: 'Everything the team needs to know, in full' }) }), summary: i => i.title, run: (i, ctx) => { groupchat.offer(ctx.ref?.chatId, { ...i, outside: !!ctx.tainted }); return { note: 'The owner sees the button now. Nothing has started.' }; } });
+  on('groupchat:start', s.obj({ id: id() }), v => groupchat.start(v.id));
+  // One switch or number in a locker that only this agent has.
+  on('lockers:set', s.obj({ who: s.str({ min: 1, max: 80 }), key: s.str({ min: 1, max: 40 }), on: s.bool({ optional: true }), n: s.num({ int: true, min: 0, max: 1000, optional: true }) }), async v => { const f = lockers.field(v.who, v.key), value = v.on ?? v.n; await f.before?.(value); lockers.change(v.who, { [v.key]: value }); if (v.who === 'chronos' && v.key === 'shared' && value) memory.sync({ force: true }).catch(() => {}); return lockers.show(v.who); });
+  team.chronicle = () => { const rows = team.projects().filter(p => !p.outside).slice(0, 12); return rows.length ? 'The owner\'s newest projects: ' + rows.map(p => `"${clip(p.title, 80)}" (${p.status})`).join(', ') + '. Use check_projects for more about them.' : ''; };
+}
+module.exports = { install };

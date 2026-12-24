@@ -3,11 +3,11 @@ import { h, fill, icon, iconBtn, call, run, toast, menu, markdown, promptBox, co
 import { state, on, emit, nav, scope } from './state.js';
 import { golemBall } from './ball.js';
 export const current = { chat: null, id: '', isPrivate: false, agent: '' };
-const agentBy = id => state.team.agents.find(a => a.id === id), agentOf = () => agentBy(current.chat?.agent || current.agent);
+const agentBy = id => [...state.team.agents, ...(state.team.staff || [])].find(a => a.id === id), agentOf = () => agentBy(current.chat?.agent || current.agent);
 // Where a chat lives: a project's conversation is on the page of the project.
 const home = c => c?.talk && c.project ? 'projects/' + c.project : c?.id ? 'chat/' + c.id : 'chat';
 // "@Writer make it shorter" goes to the Writer.
-export const mentioned = text => { const t = text.toLowerCase(); return [...state.team.agents].sort((a, b) => b.name.length - a.name.length).find(a => t.startsWith('@' + a.name.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t[a.name.length + 1] || ' ')); };
+export const mentioned = (text, staff = false) => { const t = text.toLowerCase(); return [...state.team.agents, ...(staff && state.team.staff || [])].sort((a, b) => b.name.length - a.name.length).find(a => t.startsWith('@' + a.name.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t[a.name.length + 1] || ' ')); };
 const drafts = new Map();
 const STATUS = { done: ['check', 'Done'], running: ['', 'Working'], waiting: ['shield', 'Needs your OK'], failed: ['warning', 'Did not work'], blocked: ['shield', 'Blocked'], denied: ['close', 'You said no'], expired: ['clock', 'No answer in time'], stopped: ['stop', 'Stopped'] };
 

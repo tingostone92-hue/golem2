@@ -29,7 +29,7 @@ class Classroom {
   constructor({ store, ai, team, chats, audit, wait }) { Object.assign(this, { store, ai, team, chats, audit, wait }); this.lessons = new Lessons({ store, audit }); this.live = new Map(); this.listeners = new Set(); this.lessons.listeners.add(() => this.emit({ type: 'change' })); }
   emit(e) { for (const fn of this.listeners) fn(e); }
   // Hermes has its own memory and is not part of the Classroom.
-  students() { return this.team.list().filter(a => !a.outside); }
+  students() { return this.team.list().filter(a => !a.outside && !a.staff); }
   student(id) { const a = this.students().find(x => x.id === id); if (!a) throw new Error('That agent is not in the Classroom.'); return a; }
   // work: where a lesson is. It stays when something goes wrong, so "Try again" carries on from the same place.
   chat(agent) { return this.store.get(box(agent), { agent, messages: [], topic: '', question: '', unread: false, work: null }); }
