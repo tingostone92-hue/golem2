@@ -1,5 +1,17 @@
 # Change log
 
+## 4.13.0
+
+New
+- Group Chat, on the left rail: one chat for each project with every message between the agents, the owner and outside agents such as Hermes. The code writes it when it happens, so it costs no AI call. One fixed color per agent, with the names always shown.
+- Writing to any agent in it by name or @name. A chat before a project becomes the chat of that project.
+- Finished and cancelled projects are saved there, can be read, searched, deleted and followed up in a new chat.
+- A project can be cancelled.
+- Contains everything of 4.12.0, which was not published by itself.
+
+Fixed
+- A prompt to Hermes that was stopped while it was still being handed over went on running in Hermes.
+
 ## 4.12.0
 
 New

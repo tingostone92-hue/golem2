@@ -15,7 +15,7 @@ Golem is a Windows app made with Electron and plain JavaScript, without a framew
 ## The map
 - `src/main`: everything with rights. It holds the data and all logic.
   - `core`: encrypted store, vault for keys, permissions, actions, activity log, backups
-  - `ai`: providers and the chat loop. `agents`: the team and its projects. `classroom`: lessons
+  - `ai`: providers and the chat loop. `agents`: the team and its projects. `classroom`: lessons. `groupchat`: every message between agents, written by the code
   - `knowledge`: memory, library, Supermemory. `plugins`: skills and connections. `habits`: these habits
   - `creations`, `school`, `integrations`, `automation`, `proactive`, `phone`, `updates`, `workshop` and more
 - `src/renderer/shell`: the window. It has no internet and no file access. It asks the main part through named channels.
