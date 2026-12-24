@@ -8,11 +8,13 @@ const { tokens } = require('../knowledge/search.cjs');
 const { GUIDE } = require('./boost.cjs'), checking = require('../creations/checks.cjs');
 const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
 
+// Tools that open what is kept in Golem. An answer that leaves by email never uses them.
+const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks']);
 const topicOf = (...parts) => parts.filter(Boolean).join(' ').slice(0, 4000);
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.boost = null; this.fixes = null; this.tryOut = null; this.habits = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.boost = null; this.fixes = null; this.tryOut = null; this.habits = null; this.lockers = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
@@ -43,11 +45,12 @@ class Chats {
   // agent: who answers. to: which agent of a project should answer this one message. material: earlier results a project
   // hands over, always treated as outside text. outside: the text itself came from somebody else, so changes ask first.
   // only: that agent gets what was said between it and the owner, not the whole conversation.
-  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false, only = false, again = false }) {
+  // via: who passed the owner's words on. mail: the answer leaves this PC by email, so nothing private goes into it.
+  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false, only = false, again = false, via = '', mail = false }) {
     text = String(text || '').trim(); if (!text && !images.length) throw new Error('Write a message first.');
     const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project });
-    if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.');
-    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to === 'golem' ? { to } : to && this.team ? { to: this.team.get(to).id } : {}), ...(only ? { only: true } : {}) };
+    if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.'); const asked = to === 'golem' ? 'golem' : to || chat.agent || 'golem'; if (this.lockers?.off(asked)) throw new Error(`${this.lockers.who(asked).name} is switched off. Switch it on in its locker, in the Group Chat.`); if (asked !== 'golem' && this.team?.list().find(a => a.id === asked)?.runs === 'scripts') throw new Error('This one works with scripts. Write to it in the Group Chat.');
+    const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to === 'golem' ? { to } : to && this.team ? { to: this.team.get(to).id } : {}), ...(only ? { only: true } : {}), ...(via ? { via } : {}), ...(mail ? { mail } : {}) };
     chat.messages.push(mine); chat.updated = mine.t; this.put(chat); this.emit({ type: 'sent', chatId: chat.id, message: mine, ...(again ? { again } : {}) });
     const suggestions = [];
     if (!chat.private && !chat.project) for (const note of noticeFacts(text)) { const s = this.memory.suggest(note, { ref: chat.id }); if (s) suggestions.push(s.text); }
@@ -69,7 +72,7 @@ class Chats {
   // question: what this request is about, for the lessons of the agent.
   system(agent, question = '', how) {
     const prefs = this.prefs(), rules = this.memory.list({ kind: 'system' }).slice(0, 40).map(m => '- ' + m.text).join('\n');
-    return [POLICY, persona(prefs), agent && this.team?.brief(agent, question, how), rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
+    return [POLICY, persona(prefs), agent && this.team?.brief(agent, question, how), this.lockers?.get(agent || 'golem').extra && 'What the owner added to your instructions:\n' + this.lockers.get(agent || 'golem').extra, rules && 'How the owner wants you to work (written by the owner):\n' + rules].filter(Boolean).join('\n\n');
   }
   // Hermes answers with its own brain and tools; Golem only carries the words and the questions.
   async viaHermes(chat, question, reply, push, signal) {
@@ -112,6 +115,7 @@ class Chats {
           talk.push({ role: 'assistant', content: a.text, toolCalls: [call], raw: a.toolCalls.length === 1 ? a.raw : null, by: a.toolCalls.length === 1 ? a.by : 'mixed' }); await use({ ...call, args: { ...call.args, id } }); if (steps.at(-1).status !== 'done') { end(); row.status = 'failed'; row.detail = 'The fix did not fit. The version from before is kept.'; break; } fixed++;
         }
       } catch (e) { if (signal.aborted) throw e; row.status = 'failed'; row.detail = 'Could not finish the check: ' + clip(e.message, 160); said.push(`Golem could not finish testing "${title}".`); }
+      try { row.tests = { id, version: this.creations.at(id).version }; } catch { /* deleted meanwhile */ } // which version this result is about
       push();
     }
     if (said.length) reply.tested = said.join('\n');
@@ -126,20 +130,20 @@ class Chats {
   sourceOf(chat, who) { let name = 'Golem chat'; if (who) try { name = this.team.get(who).name; } catch { /* removed since */ } return chat.project ? `${name}, in projects` : name; }
   async answer(chat, signal, suggestions, material = [], outside = false) {
     const question = chat.messages.at(-1), used = [], steps = [];
-    const main = question.to === 'golem', who = main ? '' : question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(main ? { agent: 'golem' } : who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used };
+    const main = question.to === 'golem', who = main ? '' : question.to || chat.agent || '', reply = { id: newId('g'), role: 'assistant', ...(main ? { agent: 'golem' } : who && (chat.talk || question.to) ? { agent: who } : {}), text: '', t: nowIso(), steps, used, ...(question.via ? { via: question.via } : {}), ...(question.mail ? { mail: true } : {}) };
     const run = this.live.get(chat.id), push = () => { run.partial = reply; this.emit({ type: 'delta', chatId: chat.id, message: { ...reply } }); };
     let tainted = outside;
     try {
       verifyPolicy(); if (who === 'hermes' && this.team?.hermes?.on()) await this.viaHermes(chat, question, reply, push, signal); else {
-      const notes = this.memory.recall(question.text, 8);
+      const locker = this.lockers?.get(who || 'golem'), open = locker?.memory !== false && !question.mail, notes = open ? this.memory.recall(question.text, 8) : [];
       for (const m of notes) used.push({ kind: 'memory', title: m.text, ref: m.id });
       // The owner's Supermemory, when connected. A private chat never asks it. When it does not answer in time, the copy on this PC is enough.
-      const far = this.cloud && !this.secret.has(chat.id) && !chat.private ? await this.cloud(question.text, { signal, known: notes.map(m => m.text) }) : { facts: [], passages: [], about: [], habits: [] };
+      const far = open && this.cloud && !this.secret.has(chat.id) && !chat.private ? await this.cloud(question.text, { signal, known: notes.map(m => m.text) }) : { facts: [], passages: [], about: [], habits: [] };
       for (const f of [...far.about, ...far.facts]) used.push({ kind: 'memory', title: f.text, ref: '' });
-      const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true })), ...(this.team?.about(chat) || []), ...(this.creations?.about(chat) || [])];
+      const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context && !question.mail ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: 'agent', title: m.title, text: m.text, untrusted: true })), ...(this.team?.about(chat) || []).filter(x => !question.mail || !x.untrusted), ...(question.mail ? [] : this.creations?.about(chat) || [])];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       // Projects, and chats that make something, use the stronger AI. pick: what the owner chose for this one project.
-      const project = chat.project && this.team?.settings(chat.project), pick = project ? project.ai : null, boosted = !!this.boost && (!!project || this.boost.wants(question.text, !!this.creations?.about(chat).length));
+      const project = chat.project && this.team?.settings(chat.project), pick = locker?.ai || (project ? project.ai : null), boosted = !!this.boost && (!!locker?.ai || !!project || this.boost.wants(question.text, !!this.creations?.about(chat).length));
       const by = this.sourceOf(chat, who), ask = async (messages, more) => { const options = { from: by, ...more }; if (!boosted) return this.ai.chat(messages, options); const r = await this.boost.chat(messages, options, pick); if (r.instead) reply.note = r.instead; if (r.model) reply.model = r.model; return r; };
       const tips = boosted && this.fixes ? this.fixes.pick(topicOf(project?.goal, question.text)) : []; for (const n of tips) used.push({ kind: 'lesson', title: n.rule, ref: n.id });
       const now = this.now();
@@ -147,7 +151,7 @@ class Chats {
       const cmd = this.packs?.slash(question.text); if (cmd) { used.push({ kind: 'plugin', title: cmd.title, ref: '' }); if (cmd.outside) tainted = true; }
       // How to work on this: Golem's own habits. The one for creations is left out when the boost already says the same.
       const guided = !!(boosted && this.boost.settings().on), habit = this.habits?.forChat(cmd ? '' : question.text, { found: far.habits, skip: guided ? ['make-creations'] : [] }); if (habit?.title) used.push({ kind: 'plugin', title: habit.title, ref: '' });
-      const facts = [`Right now it is ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.`,
+      const facts = [question.mail && 'The owner asked this by email, and your answer goes back by email. Keep it short and in plain text. Never put keys, passwords or the content of private files in it; say that it is in Golem instead. You cannot start or approve anything from here.', `Right now it is ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.`,
         guided && GUIDE, tips.length && this.fixes.text(tips), this.plugins?.note(), this.packs?.note(), habit?.text,
         cmd && `The owner started "${cmd.title}" from a plugin they installed. Do what it says, within your rules:\n<plugin_instructions>\n${cmd.text}\n</plugin_instructions>${cmd.files.length ? `\nIts files, readable with use_skill (${cmd.full}): ${cmd.files.join(', ')}` : ''}`,
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
@@ -155,12 +159,12 @@ class Chats {
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
       const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${m.agent === 'golem' ? 'Golem' : this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';
-      const mine = m => ((m.role === 'user' ? m.to : m.agent) || chat.agent || 'golem') === (who || 'golem'), past = (question.only ? chat.messages.filter(mine) : chat.messages).slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
+      const mine = m => ((m.role === 'user' ? m.to : m.agent) || chat.agent || 'golem') === (who || 'golem'), past = (question.only ? chat.messages.filter(m => mine(m) && (!question.mail || m.mail || m === question)) : chat.messages).slice(-HISTORY - 1, -1).map(m => ({ role: m.role, content: named(m) + m.text + (m.images?.length ? '\n[A picture was attached here]' : '') })).filter(m => m.content);
       while (past.length && past[0].role !== 'user') past.shift();
       const topic = [...past.filter(m => m.role === 'user').slice(-2).map(m => m.content), question.text].join(' '); for (const l of this.team?.learned(who, topic) || []) used.push({ kind: 'lesson', title: `${l.topic}: ${l.rule}`, ref: l.id });
       const talk = [{ role: 'system', content: this.system(who, topic) }, ...past, { role: 'user', content: `<app_notes>\n${facts}\n</app_notes>\n\n${question.text || 'Look at this picture.'}`, images: question.images }];
       // Plugin tools that suit the question, and any the AI looked up on the way.
-      const about = topic, found = new Set(), may = this.team?.allows(chat, who) || (() => true), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
+      const about = topic, found = new Set(), can = this.team?.allows(chat, who) || (() => true), may = name => can(name) && !(question.mail && ['files', 'mail'].includes(this.actions.map.get(name)?.scope)) && !(question.mail && MAIL_NO.has(name)) && !(this.lockers && this.actions.map.has(name) && this.lockers.blocks(who || 'golem', this.actions.map.get(name))), base = this.actions.tools('chat').filter(t => may(t.name)); let extras = true; const kit = () => [...base, ...(this.packs?.usable().length && may('use_skill') ? [this.actions.tool('use_skill')] : []), ...(extras && this.plugins ? this.plugins.pick(about, found).filter(t => may(t.name)) : [])];
       const use = async call => {
         signal.throwIfAborted();
         let spec = null; try { spec = this.actions.get(call.name); } catch { /* handled below */ }
@@ -201,7 +205,7 @@ class Chats {
       reply.stopped = signal.aborted; if (!signal.aborted) { reply.error = e.message; reply.code = e.code || ''; }
       for (const s of steps) if (['running', 'waiting'].includes(s.status)) { s.status = signal.aborted ? 'stopped' : 'failed'; delete s.approvalId; }
     }
-    if (suggestions.length) reply.remembered = suggestions;
+    if (tainted) reply.outside = true; if (suggestions.length) reply.remembered = suggestions;
     // Code that was only written into the answer is kept with the creations too.
     if (reply.text && this.creations) try { const made = this.creations.collect(chat, reply, { outside: tainted }); if (made.length) reply.creations = [...(reply.creations || []), ...made]; } catch { /* the answer matters more */ }
     // One card for each: a page that was fixed afterwards is already shown with the fix.

@@ -50,8 +50,16 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Websites | A normal page request that says it is Golem | Search and research |
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
 | Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
+| AgentMail, to your own address only | Questions of Gid Bot, news of Eshu, answers of Chronos | After you type your address and switch each inbox on |
+| Supermemory, a space of its own | The Group Chat without keys, passwords and sign-in codes | After you switch shared memory on in Chronos' locker |
 
 There is no telemetry and no crash report upload.
+
+## Approving by email
+
+A yes counts only when all of this holds: AgentMail says DMARC passed for the domain of the owner's address, there is one sender and no forwarding, it answers the newest email about a question that is still open and has not changed, the newly typed text is only "yes" and the password, and that kind of step is allowed by email. The password is kept as a scrypt hash in the vault, which no backup contains. The answer never leaves the one function that reads it, and is deleted at AgentMail.
+
+What this does not protect against: somebody who can read the owner's mailbox finds the password in the Sent folder. AgentMail itself sees the answer. While Golem uses the computer or a browser for the owner, a page that shows this mailbox can be seen. That is why security, permissions, keys and deleting start switched off, and why the password should be used nowhere else.
 
 ## Security tests and results
 

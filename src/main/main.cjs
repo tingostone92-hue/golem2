@@ -102,7 +102,7 @@ function openCore() {
 }
 function wireEvents() {
   core.chats.listeners.add(e => { if (e.type === 'list' || e.type === 'end') send('chats', core.chats.list()); if (e.type !== 'list') send('chat', e); });
-  core.permissions.listeners.add(list => { send('approvals', list); const top = list[0]; if (top && !win?.isFocused()) showNotice({ title: 'Golem needs your OK', body: top.title + ': ' + top.summary, open: 'approvals' }); });
+  core.permissions.listeners.add(list => { send('approvals', list); const top = list[0]; if (top && !core.gidbot?.handles(top.id) && !win?.isFocused()) showNotice({ title: 'Golem needs your OK', body: top.title + ': ' + top.summary, open: 'approvals' }); });
   core.audit.listeners.add(row => send('audit', row));
   core.notices.listeners.add(() => send('notices', core.notices.list().slice(0, 100)));
   core.records.listeners.add(() => send('records'));

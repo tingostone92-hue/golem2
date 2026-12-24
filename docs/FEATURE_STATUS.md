@@ -9,6 +9,13 @@
 | Inbox | Works | Email of all accounts and Golem's own updates in one list. |
 | Agent team and projects | Works, needs an AI key | Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
 | Group Chat | Works, needs an AI key | Every message between agents that passes through Golem, by project. Tested with a pretend AI, Hermes and AgentMail, and with 5,000 messages. Emails that AgentMail sends later on a schedule do not show. |
+| Lockers | Works | For every agent. Tested with a pretend AI. |
+| Chronos | Works, needs an AI key | Tested with a pretend AI. How good its answers are depends on your AI. The Start project button on a real phone was not tried. |
+| Shared memory of Chronos and Gid Bot | Needs you | Your Supermemory key and the switch in Chronos' locker. Tested against a pretend Supermemory. |
+| Eshu and Gid Bot | Works | Inside Golem. Scripts, no AI needed. |
+| Inboxes of the three, approving by email | Needs you | The inboxes in your AgentMail, your address and a password. Tested against a pretend AgentMail, with faked, old, repeated and wrong answers. No real email was sent. |
+| Gid Bot approves alone | Works, off | Six kinds of changes to your own lists. |
+| Briefing for Anansi | Partial | Written and saved as a note. Golem cannot reach Anansi, which has no way in for other programs. |
 | Golem's habits | Works | 26 working and coding skills that come with each update. Tested with a pretend AI and a pretend Supermemory. How much better the answers get with a real AI has not been measured. |
 | Update Requests (changes by ChatGPT) | Needs you | Request, prompt, email, watching, checks, approval, merging and publishing. Tested with a pretend ChatGPT, mailbox and GitHub. Needs the copy ChatGPT-Workspace, ChatGPT connected to it, and two keys. The real ChatGPT received a request and saved code on its branch; no request has gone all the way yet. |
 | Classroom | Works, needs an AI key | Tested with a pretend AI and a pretend Supermemory. Not tried with a real AI yet. A lesson uses 3 to 6 AI requests, "Prove it" about 22. |

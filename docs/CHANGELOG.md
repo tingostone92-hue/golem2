@@ -1,5 +1,27 @@
 # Change log
 
+## 5.0.0
+
+New
+- Lockers: one for each agent, opened with its name in the Group Chat. On or off, how far it may go in each area, single tools, its AI, extra instructions, silent, memory. A locker can only take away from Golem's own permissions. Only the window can change one, every change is in the activity log and can be undone.
+- Chronos, an agent that knows the projects and the code of Golem. It says what is possible and shows a "Start project" button. Only the owner's press starts a project.
+- Shared memory of Chronos and Gid Bot in Supermemory, off at first. A script sends the Group Chat in batches, without keys, passwords and sign-in codes. Golem stops at 2 dollars of the free monthly credit.
+- Eshu, the messenger, made of scripts and fixed texts. It says when a project is done and passes messages on.
+- Gid Bot, the watchman, made of fixed code. It follows each project, reads the real test results, sends failed work back twice at most, and asks the owner for every yes a project needs, in the Group Chat and by email.
+- Approving by email with a password. Only a salted hash is kept, in the vault. The answer is deleted from Gid Bot's inbox for good.
+- A switch that lets Gid Bot approve alone, off at first. It covers six kinds of changes to the owner's own lists, which are tried and undone on a copy first.
+- Inboxes for Gid Bot, Eshu and Chronos at AgentMail. They write only to the owner's own address and are off at first.
+- A briefing for Anansi after each project. Anansi has no way in yet, so it is saved as a note and shown as not delivered.
+- Undo buttons in the activity log.
+
+Changed
+- A project is done only when the tests of what it made passed. Before, a failed test did not stop it.
+- Email with Gid Bot is not listed, opened, searched or kept by Golem, also not the copy in the owner's Sent folder.
+- Questions of a project stay open for 24 hours, or what the owner sets.
+
+Fixed
+- The Group Chat could stop a little above the newest message and then no longer follow new ones.
+
 ## 4.13.0
 
 New

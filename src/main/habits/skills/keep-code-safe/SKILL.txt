@@ -18,6 +18,7 @@ area: code
 - **Check on the side that decides.** A hidden button is no protection. The server or main program checks again.
 - **Use known tools** for encryption, passwords and sign-in. Never invent your own.
 - **Ask before what cannot be undone:** deleting, sending, paying, publishing. Show exactly what will happen.
+- **A name in an email proves nothing.** Anyone can write any sender. Count it only when the mail service checked it, for the right domain, and never let a text approve something by itself.
 - **When a check fails, stop.** Do not go on without it.
 - **New libraries:** needed? kept up to date? spelled right? Fake packages have almost the same name.
 - **Collect little.** Do not store or send personal things the job does not need.
