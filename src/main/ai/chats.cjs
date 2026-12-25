@@ -7,6 +7,7 @@ const { noticeFacts } = require('../knowledge/memory.cjs');
 const { tokens } = require('../knowledge/search.cjs');
 const { GUIDE } = require('./boost.cjs'), checking = require('../creations/checks.cjs');
 const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
+const tokenEstimate = text => Math.ceil(String(text || '').length / 4);
 
 // Tools that open what is kept in Golem. An answer that leaves by email never uses them.
 const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks']);
@@ -25,9 +26,9 @@ class Chats {
   put(chat) {
     if (chat.private) { this.secret.set(chat.id, chat); return; }
     this.store.set('chat-' + chat.id, chat);
-    this.store.update('chats', [], rows => { const i = rows.findIndex(c => c.id === chat.id), { messages, ...row } = chat; row.count = messages.length; if (i < 0) rows.push(row); else rows[i] = row; });
+    this.store.update('chats', [], rows => { const i = rows.findIndex(c => c.id === chat.id), { messages, ...row } = chat; row.count = messages.length; row.tokens = messages.reduce((n, m) => n + tokenEstimate(m.text), 0); if (i < 0) rows.push(row); else rows[i] = row; });
   }
-  create({ title = 'New chat', isPrivate = false, agent = '', project = '' } = {}) { const t = nowIso(); return { id: newId('c'), title, created: t, updated: t, pinned: false, private: isPrivate, ...(agent ? { agent } : {}), ...(project ? { project } : {}), messages: [] }; }
+  create({ title = 'New chat', isPrivate = false, agent = '', project = '', source = 'normal', browserSessionId = '' } = {}) { const t = nowIso(); return { id: newId('c'), title, created: t, updated: t, pinned: false, private: isPrivate, source, ...(browserSessionId ? { browserSessionId } : {}), ...(agent ? { agent } : {}), ...(project ? { project } : {}), messages: [] }; }
   rename(id, title) { const c = this.clean(id); c.title = clip(title.trim() || 'Chat', 80); this.put(c); this.emit({ type: 'list' }); }
   pin(id, pinned) { const c = this.clean(id); c.pinned = !!pinned; this.put(c); this.emit({ type: 'list' }); }
   remove(id) { this.stop(id); if (this.secret.delete(id)) this.creations?.forgetChat(id); if (this.store.has('chat-' + id)) { this.store.delete('chat-' + id); this.store.update('chats', [], rows => rows.filter(c => c.id !== id)); this.audit.add({ actor: 'owner', action: 'Chat deleted' }); } this.emit({ type: 'list' }); }
@@ -46,9 +47,10 @@ class Chats {
   // hands over, always treated as outside text. outside: the text itself came from somebody else, so changes ask first.
   // only: that agent gets what was said between it and the owner, not the whole conversation.
   // via: who passed the owner's words on. mail: the answer leaves this PC by email, so nothing private goes into it.
-  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false, only = false, again = false, via = '', mail = false }) {
+  send({ chatId, text, images = [], isPrivate = false, agent = '', to = '', project = '', title = '', material = [], outside = false, only = false, again = false, via = '', mail = false, source = 'normal', browserSessionId = '' }) {
     text = String(text || '').trim(); if (!text && !images.length) throw new Error('Write a message first.');
-    const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project });
+    const chat = chatId ? this.clean(chatId) : this.create({ title: clip((title || text).replace(/\s+/g, ' ') || 'Picture', 48), isPrivate, agent: agent && this.team ? this.team.get(agent).id : '', project, source, browserSessionId });
+    if (source === 'browser') { chat.source = source; if (browserSessionId) chat.browserSessionId = browserSessionId; }
     if (this.live.has(chat.id)) throw new Error('Golem is still answering. Stop it first.'); const asked = to === 'golem' ? 'golem' : to || chat.agent || 'golem'; if (this.lockers?.off(asked)) throw new Error(`${this.lockers.who(asked).name} is switched off. Switch it on in its locker, in the Group Chat.`); if (asked !== 'golem' && this.team?.list().find(a => a.id === asked)?.runs === 'scripts') throw new Error('This one works with scripts. Write to it in the Group Chat.');
     const mine = { id: newId('g'), role: 'user', text, t: nowIso(), ...(images.length ? { images } : {}), ...(to === 'golem' ? { to } : to && this.team ? { to: this.team.get(to).id } : {}), ...(only ? { only: true } : {}), ...(via ? { via } : {}), ...(mail ? { mail } : {}) };
     chat.messages.push(mine); chat.updated = mine.t; this.put(chat); this.emit({ type: 'sent', chatId: chat.id, message: mine, ...(again ? { again } : {}) });

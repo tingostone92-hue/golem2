@@ -4,7 +4,7 @@
 const { newId, nowIso, clip } = require('../core/util.cjs'), { redact } = require('../core/redact.cjs'), { tokens } = require('../knowledge/search.cjs');
 const LEAD = 'orchestrator', KNOWS = 'chronos', BOOK = 'groupchat', SIDE = 'other', COLORS = 40, PART = 200, PART_SIZE = 300000, PAGE = 100, SHORT = 1200, LONGEST = 60000;
 // Everybody who can be named in a message and is not on the agent team.
-const FIXED = { you: { name: 'You', icon: 'user' }, golem: { name: 'Golem', icon: 'orb' }, chatgpt: { name: 'ChatGPT', icon: 'external', outside: true }, teacher: { name: 'Teacher', icon: 'classroom' }, anansi: { name: 'Anansi', icon: 'eye', outside: true }, mailer: { name: 'An email', icon: 'mail', outside: true } };
+const FIXED = { you: { name: 'You', icon: 'user' }, golem: { name: 'High John', icon: 'orb' }, chatgpt: { name: 'ChatGPT', icon: 'external', outside: true }, teacher: { name: 'Teacher', icon: 'classroom' }, anansi: { name: 'Anansi', icon: 'eye', outside: true }, mailer: { name: 'An email', icon: 'mail', outside: true } };
 const part = (room, i) => `gc-${room}-${i}`, line = (t, n) => clip(String(t || '').replace(/\s+/g, ' ').trim(), n);
 
 class GroupChat {
@@ -170,7 +170,7 @@ class GroupChat {
   }
   // Update requests: the lines of their history, with the whole prompt where one was handed over.
   update(job, [who, what, { to = '', text = '' } = {}]) {
-    const id = { You: 'you', Golem: 'golem', Orchestrator: LEAD, CodeBot: 'codebot', ChatGPT: 'chatgpt' }[who]; if (!id) return; const said = clip(what, 1000);
+    const id = { You: 'you', Golem: 'golem', 'High John': 'golem', Orchestrator: LEAD, Apollo: LEAD, CodeBot: 'codebot', ChatGPT: 'chatgpt' }[who]; if (!id) return; const said = clip(what, 1000);
     this.tell(this.side(), { from: id, to: to || (id === LEAD ? 'codebot' : id === 'chatgpt' ? 'codebot' : LEAD), kind: text ? 'task' : 'status', text: `Update request ${job.request}: ${said}${text ? '\n\n' + text : ''}`, ref: { open: 'requests/' + job.id } });
   }
   // An email from one of the owner's agent inboxes to another one. Email with other people is not agent talk.

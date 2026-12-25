@@ -20,9 +20,14 @@ export const addSection = (id, label, ic, draw) => { SECTIONS.push([id, label, i
 export const setPref = run(async patch => { state.prefs = await call('prefs:set', patch); emit('prefs', state.prefs); });
 const group = (title, ...kids) => h('section.group', title && h('h2', title), ...kids);
 
-DRAW.general = root => {
+DRAW.general = (root, sc) => {
   const p = state.prefs, nick = h('input.input', { value: p.nick, maxLength: 40, onchange: e => e.target.value.trim() && setPref({ nick: e.target.value.trim() }) });
+  const time = h('div.cards'), duration = seconds => { const mins = Math.floor((Number(seconds) || 0) / 60); return `${Math.floor(mins / 60)}h ${mins % 60}m`; }, drawTime = () => fill(time,
+    h('div.card', h('b', duration(state.time.appSeconds)), h('p.muted.small', 'Time Golem has been running')),
+    h('div.card', h('b', duration(state.time.agentSeconds)), h('p.muted.small', 'Time agents have been working')));
+  drawTime(); sc?.on('time', drawTime);
   root.append(group('You and Golem', row('What Golem calls you', '', nick), row('How cheeky Golem is', '', select(p.sass, [['1', 'Polite'], ['2', 'Cheeky'], ['3', 'Full big-brother mode']], v => setPref({ sass: v }), 'Cheekiness'))),
+    group('Time tracked', h('p.muted.small', 'Counts are stored on this PC. Agent time adds up while a team project is actively running.'), time),
     group('Window', row('Keep running when the window is closed', 'Golem stays by the clock so reminders arrive. Quit from its icon there.', toggle(p.keepInTray, v => setPref({ keepInTray: v }), 'Keep running')), row('Start with Windows', 'Opens quietly by the clock when you sign in. Off unless you turn it on.', toggle(p.startWithWindows, v => setPref({ startWithWindows: v }), 'Start with Windows')), row('Show or hide Golem', 'Shortcut that works from any app', shortcut('hotkey'))));
 };
 export function shortcut(key) {

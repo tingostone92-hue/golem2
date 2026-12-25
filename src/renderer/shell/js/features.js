@@ -24,8 +24,11 @@ import { installClassroom } from './classroom.js';
 import { installRequests } from './requests.js';
 import { installGroupChat } from './groupchat.js';
 import { installProductivity } from './productivity.js';
+import { installCall } from './call.js';
+import { installBrowserPage } from './browser-page.js';
+import { installAnansiPage } from './anansi-page.js';
 export function installFeatures(addView) {
   installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
-  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat, installProductivity]) install(addView);
+  for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat, installProductivity, installCall, installBrowserPage, installAnansiPage]) install(addView);
   loadAccounts();
 }

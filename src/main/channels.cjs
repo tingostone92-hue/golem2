@@ -16,7 +16,7 @@ function register(ipc, core, ui) {
   const meta = () => store.get('meta', {});
 
   on('app:state', none, () => sentry.locked ? { locked: true, sentry: sentry.describe(), app: ui.about(), look: (({ theme, accent, glass, textSize, reduceMotion }) => ({ theme, accent, glass, textSize, reduceMotion }))(prefs.get()) }
-    : { locked: false, sentry: sentry.describe(), app: ui.about(), prefs: prefs.get(), ai: ai.describe(), permissions: permissions.describe(), approvals: permissions.pending(), chats: chats.list(), notices: notices.list().slice(0, 100), meta: meta(), problems: store.problems, today: store.get('today', null), pendingMemories: memory.list({ status: 'pending' }).length }, true);
+    : { locked: false, sentry: sentry.describe(), app: ui.about(), prefs: prefs.get(), ai: ai.describe(), permissions: permissions.describe(), approvals: permissions.pending(), chats: chats.list(), notices: notices.list().slice(0, 100), meta: meta(), problems: store.problems, today: store.get('today', null), time: store.get('time-tracking', { appSeconds: 0, agentSeconds: 0 }), pendingMemories: memory.list({ status: 'pending' }).length }, true);
   on('app:open', s.obj({ url: s.str({ max: 2000, pattern: /^https:\/\// }) }), ({ url }) => ui.openLink(url));
   on('tools:list', none, () => ({ tools: core.actions.list().filter(a => a.use.includes('chat')).map(({ id, title, about, scope, level }) => ({ id, title, about, scope, level })), windows: ui.windowsPages ? PAGES : [] }));
   on('windows:open', s.obj({ id: s.str({ enum: PAGES.map(p => p.id) }) }), ({ id }) => ui.windowsPages?.(id));
@@ -26,7 +26,39 @@ function register(ipc, core, ui) {
 
   on('chats:list', none, () => chats.list());
   on('chats:get', byId, ({ id }) => chats.get(id));
-  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }), agent: id({ optional: true }), to: id({ optional: true }) }), input => { if (input.to && input.chatId && core.team && !chats.get(input.chatId).project) core.team.loopIn(input.chatId, input.to); const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
+  on('chats:send', s.obj({ chatId: id({ optional: true }), text: s.str({ max: 60000 }), images: s.arr(IMAGE, { max: 6, optional: true }), isPrivate: s.bool({ optional: true }), agent: id({ optional: true }), to: id({ optional: true }), source: s.str({ enum: ['normal', 'browser'], optional: true }), browserSessionId: s.str({ max: 80, optional: true }) }), input => { if (input.to && input.chatId && core.team && !chats.get(input.chatId).project) core.team.loopIn(input.chatId, input.to); const r = chats.send(input); r.done.catch(() => {}); return r.chat; });
+  on('browser:open', s.obj({ url: s.str({ max: 2500, optional: true }) }), ({ url }) => ui.browser.start(url || ''));
+  on('browser:state', none, () => ui.browser.state());
+  on('browser:logs', none, () => ui.browser.logs());
+  on('browser:navigate', s.obj({ url: s.str({ max: 2500 }), id: id({ optional: true }) }), ({ url, id }) => ui.browser.navigate(url, id));
+  on('browser:tab-new', s.obj({ url: s.str({ max: 2500, optional: true }) }), ({ url }) => ({ id: ui.browser.addTab(url || 'https://www.google.com/'), ...ui.browser.state() }));
+  on('browser:tab-select', byId, ({ id }) => ui.browser.select(id));
+  on('browser:tab-close', s.obj({ id: id({ optional: true }) }), ({ id }) => ui.browser.closeTab(id));
+  on('browser:back', none, () => ui.browser.back());
+  on('browser:forward', none, () => ui.browser.forward());
+  on('browser:reload', none, () => ui.browser.reload());
+  on('browser:bounds', s.obj({ x: s.num({ min: 0, max: 10000 }), y: s.num({ min: 0, max: 10000 }), width: s.num({ min: 0, max: 10000 }), height: s.num({ min: 0, max: 10000 }) }), bounds => ui.browser.setBounds(bounds));
+  on('browser:ask', s.obj({ text: s.str({ min: 1, max: 20000 }), chatId: id({ optional: true }) }), ({ text, chatId }) => {
+    const sessionId = ui.browser.sessionRow?.id;
+    if (!sessionId) throw new Error('Start a browser session first.');
+    const result = chats.send({ chatId: chatId || ui.browser.sessionRow.chatId || undefined, text, agent: 'orchestrator', source: 'browser', browserSessionId: sessionId });
+    ui.browser.linkChat(result.chat.id);
+    result.done.catch(() => {});
+    return { chatId: result.chat.id };
+  });
+  on('browser:deploy', s.obj({ text: s.str({ min: 3, max: 5000 }), agent: s.str({ enum: ['assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot'] }) }), ({ text, agent }) => {
+    if (!ui.browser.sessionRow) throw new Error('Start a browser session first.');
+    const specialist = core.team.worker(agent), title = text.replace(/\s+/g, ' ').slice(0, 80) || 'Browser mission';
+    const project = core.team.open({ title, goal: text, members: [agent], by: 'browser' });
+    core.team.give(project.id, [{ agent, title: specialist.name + ': ' + title, brief: text }], { who: 'orchestrator' });
+    ui.browser.linkChat(project.talkId);
+    return { chatId: project.talkId, agentName: specialist.name, projectId: project.id };
+  });
+  on('browser:end', none, () => { const win = ui.browser.window; ui.browser.end(); win?.close(); ui.show('browser'); });
+  on('anansi:get', none, () => core.anansi.status());
+  on('anansi:choose', none, () => core.anansi.choose());
+  on('anansi:open', none, () => core.anansi.open());
+  on('anansi:sync', none, () => core.anansi.sync());
   on('chats:retry', byId, ({ id }) => { const r = chats.retry(id); r.done.catch(() => {}); return r.chat; });
   on('chats:stop', byId, ({ id }) => chats.stop(id));
   on('chats:rename', s.obj({ id: id(), title: s.str({ min: 1, max: 80 }) }), ({ id, title }) => chats.rename(id, title));

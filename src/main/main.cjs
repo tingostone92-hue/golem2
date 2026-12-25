@@ -1,10 +1,12 @@
 'use strict';
 const { putAside, onlyFirstSeconds } = require('./core/aside.cjs');
-const { app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell, webFrameMain } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, powerMonitor, protocol, safeStorage, session, shell, webFrameMain } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), tls = require('node:tls');
 const { createCore } = require('./core/core.cjs'), { Ipc } = require('./core/ipc.cjs'), { register } = require('./channels.cjs');
 const { handler, PRIVILEGES } = require('./protocol.cjs'), { importOld, removeOld, finishRemoval } = require('./import-old.cjs');
 const { redact } = require('./core/redact.cjs'), { watchFrames } = require('./creations/frames.cjs');
+const { GolemBrowser } = require('./browser.cjs');
+const { AnansiBridge } = require('./anansi.cjs');
 const HOME = 'golem://app/shell/index.html', ICON = path.join(__dirname, '..', 'renderer', 'assets', 'icon.png');
 protocol.registerSchemesAsPrivileged(PRIVILEGES);
 app.setName('golem-desktop'); // same data folder as 2.2
@@ -20,7 +22,7 @@ function protector() {
 }
 const send = (type, data) => { if (win && !win.isDestroyed() && !core?.sentry.locked) win.webContents.send('golem:event', type, data); };
 const signal = type => { if (win && !win.isDestroyed()) win.webContents.send('golem:event', type); };
-function openLink(url) { let u; try { u = new URL(url); } catch { return; } if (u.protocol === 'https:') shell.openExternal(u.href); }
+function openLink(url) { let u; try { u = new URL(url); } catch { return; } if (u.protocol === 'https:') { if (core?.browser) core.browser.start(u.href); else shell.openExternal(u.href); } }
 function show(view) { if (!win) createWindow(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (view) send('open', view); }
 
 function guard(contents) {
@@ -35,7 +37,7 @@ function lockSession() {
   const ses = session.defaultSession, mine = new Set(['golem:', 'devtools:', 'blob:', 'data:']);
   ses.webRequest.onBeforeRequest((d, cb) => { let p = ''; try { p = new URL(d.url).protocol; } catch { /* blocked below */ } cb({ cancel: !(mine.has(p) || (p === 'file:' && d.url.endsWith('/old-storage.html'))) }); }); // pages never reach the internet; the main process does
   // Golem's own page may put text on the clipboard (the Copy buttons), a page inside a creation may not. Nobody may read it.
-  const allowed = (contents, kind, details) => kind === 'clipboard-sanitized-write' ? contents === win?.webContents && details?.isMainFrame !== false : kind === 'media' && contents === win?.webContents && details?.isMainFrame !== false && !(details?.mediaTypes || [details?.mediaType]).includes('video') && !core?.sentry.locked;
+  const allowed = (contents, kind, details) => kind === 'clipboard-sanitized-write' ? contents === win?.webContents && details?.isMainFrame !== false : kind === 'media' && contents === win?.webContents && details?.isMainFrame !== false && !core?.sentry.locked;
   ses.setPermissionRequestHandler((c, kind, cb, details) => cb(allowed(c, kind, details)));
   ses.setPermissionCheckHandler((c, kind, _o, details) => allowed(c, kind, details));
 }
@@ -68,6 +70,8 @@ const ui = {
   // Only pages from the fixed list in core/windows-pages.cjs get here.
   ...(process.platform === 'win32' || (!app.isPackaged && process.env.GOLEM_TEST_KEY) ? { windowsPages: id => shell.openExternal('ms-settings:' + id) } : {}),
   openFolder: () => shell.openPath(core.dir),
+  async chooseAnansi() { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Anansi application', extensions: ['exe'] }] }); return r.canceled ? '' : r.filePaths[0]; },
+  launchAnansi: executable => shell.openPath(executable),
   async save(name, data) { const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), path.basename(name)) }); if (r.canceled || !r.filePath) return false; await fs.promises.writeFile(r.filePath, data); return true; },
   async pick(filters) { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters }); if (r.canceled || !r.filePaths[0]) return null; return { name: path.basename(r.filePaths[0]), data: await fs.promises.readFile(r.filePaths[0]) }; },
   removeOldCopies: () => removeOld(core)
@@ -116,9 +120,30 @@ async function start() {
   core = openCore(); if (!core) { quitting = true; return app.quit(); }
   protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; }, creation: (id, n) => { if (core.sentry.locked) throw new Error('locked'); return core.shownCreation(id, n); } }));
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
-  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show; core.chats.tryOut = require('./creations/tryout.cjs').makeTryOut({ BrowserWindow, session }); core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
+  const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show;
+  core.browser = ui.browser = new GolemBrowser({ BrowserWindow, WebContentsView, session, store: core.store, preload: path.join(__dirname, 'preload.cjs'), home: 'golem://app/shell/browser.html' });
+  core.chats.tryOut = require('./creations/tryout.cjs').makeTryOut({ BrowserWindow, session }); core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
+  core.anansi = new AnansiBridge({ store: core.store, library: core.library, supermemory: core.supermemory, actions: core.actions, fs, platform: process.platform, home: app.getPath('home'), localAppData: process.env.LOCALAPPDATA, selectPath: () => ui.chooseAnansi(), launch: executable => ui.launchAnansi(executable) });
+  try {
+    core.anansi.updateGuide();
+    if (core.supermemory.on && core.supermemory.state().send.library) core.supermemory.sync().catch(error => core.audit.add({ action: 'Anansi knowledge sync failed', outcome: 'failed', detail: redact(error.message) }));
+  } catch (error) {
+    core.audit.add({ action: 'Could not update Anansi knowledge guide', outcome: 'failed', detail: redact(error.message) });
+  }
   wireEvents(); makeTray(); createWindow(); applyPrefs(core.prefs.get());
   setInterval(() => { core.tick(); const s = core.sentry.describe(); if (s.set && !s.locked && s.autoMinutes && powerMonitor.getSystemIdleTime() >= s.autoMinutes * 60) { core.sentry.lock(); core.stopForLock(); signal('locked'); } }, 15000);
+  let timeAt = Date.now();
+  const timeTimer = setInterval(() => {
+    const now = Date.now(), seconds = Math.max(0, Math.round((now - timeAt) / 1000)); timeAt = now;
+    if (!seconds) return;
+    core.store.update('time-tracking', { appSeconds: 0, agentSeconds: 0 }, time => {
+      time.appSeconds = (Number(time.appSeconds) || 0) + seconds;
+      if (core.team?.running.size) time.agentSeconds = (Number(time.agentSeconds) || 0) + seconds;
+      return time;
+    });
+    send('time', core.store.get('time-tracking'));
+  }, 30000);
+  timeTimer.unref?.();
   setTimeout(() => core.tick(), 1500);
   powerMonitor.on('unlock-screen', () => core.mind?.breakpoint('You unlocked this computer'));
   powerMonitor.on('lock-screen', () => { if (core.sentry.describe().autoMinutes && !core.sentry.locked) { core.sentry.lock(); core.stopForLock(); signal('locked'); } });
@@ -128,7 +153,7 @@ else {
   try { finishRemoval(app.getPath('userData')); } catch { /* tried again next start */ }
   app.on('second-instance', () => core && show());
   app.on('before-quit', () => { quitting = true; frames?.stopAll(); });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); core?.computer?.dispose?.(); core?.phone?.tidy(); core?.store.flush(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); core?.computer?.dispose?.(); core?.phone?.tidy(); core?.browser?.dispose?.(); core?.store.flush(); });
   app.on('window-all-closed', () => { if (!core?.prefs.get().keepInTray || quitting) app.quit(); });
   process.on('uncaughtException', e => { try { core?.audit.add({ action: 'Unexpected problem', outcome: 'failed', detail: redact(e.stack || e.message) }); } catch { /* nothing left to do */ } });
   process.on('unhandledRejection', e => { try { core?.audit.add({ action: 'Unexpected problem', outcome: 'failed', detail: redact(e?.stack || String(e)) }); } catch { /* nothing left to do */ } });

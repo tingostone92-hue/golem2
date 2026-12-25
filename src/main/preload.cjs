@@ -9,6 +9,8 @@ const CHANNELS = new Set([
   'audit:list',
   'auto:copy', 'auto:delete', 'auto:describe', 'auto:get', 'auto:get-run', 'auto:kit', 'auto:list', 'auto:rollback', 'auto:run', 'auto:runs', 'auto:sample', 'auto:save', 'auto:state', 'auto:stop',
   'backups:delete', 'backups:export', 'backups:import', 'backups:list', 'backups:now', 'backups:restore',
+  'browser:ask', 'browser:back', 'browser:bounds', 'browser:deploy', 'browser:end', 'browser:forward', 'browser:logs', 'browser:navigate', 'browser:open', 'browser:reload', 'browser:state', 'browser:tab-close', 'browser:tab-new', 'browser:tab-select',
+  'anansi:choose', 'anansi:get', 'anansi:open', 'anansi:sync',
   'creations:has-data', 'creations:keep', 'fixes:copy', 'fixes:forget', 'fixes:learn', 'fixes:notes', 'fixes:paste',
   'boost:get', 'boost:models', 'boost:pick', 'boost:project', 'boost:switch',
   'briefing:list', 'briefing:make', 'briefing:mark',

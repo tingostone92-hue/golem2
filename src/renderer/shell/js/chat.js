@@ -4,6 +4,8 @@ import { state, on, emit, nav, scope } from './state.js';
 import { golemBall } from './ball.js';
 export const current = { chat: null, id: '', isPrivate: false, agent: '' };
 const agentBy = id => [...state.team.agents, ...(state.team.staff || [])].find(a => a.id === id), agentOf = () => agentBy(current.chat?.agent || current.agent);
+const tokenCount = text => Math.ceil(String(text || '').length / 4);
+const tokenLabel = n => `~${Number(n || 0).toLocaleString()} tokens`;
 // Where a chat lives: a project's conversation is on the page of the project.
 const home = c => c?.talk && c.project ? 'projects/' + c.project : c?.id ? 'chat/' + c.id : 'chat';
 // "@Writer make it shorter" goes to the Writer.
@@ -25,9 +27,9 @@ function stepRow(s) {
     s.checks?.length > 0 && h('details.checks', { open: s.checks.some(c => !c.ok) }, h('summary', 'What Golem checked'), s.checks.map(c => h('div.checkrow', { class: c.ok ? 'ok' : 'bad' }, icon(c.ok ? 'check' : 'close', 13), h('span', c.name, c.why && h('em', ' · ' + c.why))))) ), s.open && h('button.link', { onclick: () => nav.go(s.open) }, 'Open'), s.undo && h('button.link', { onclick: run(async e => { await call('undo:run', { id: s.undo }); e.target.replaceWith(h('span.muted.small', 'Undone')); }) }, 'Undo'));
 }
 function messageEl(m, live = false) {
-  if (m.role === 'user') return h('div.msg.user', { data: { id: m.id } }, h('div.bubble', m.images?.length && h('div.shots', m.images.map(src => h('img', { src, alt: 'Attached picture' }))), m.text && h('div.plain', m.text)), h('div.msg-tools', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), h('span.muted.small', stamp(m.t))));
+  if (m.role === 'user') return h('div.msg.user', { data: { id: m.id } }, h('div.bubble', m.images?.length && h('div.shots', m.images.map(src => h('img', { src, alt: 'Attached picture' }))), m.text && h('div.plain', m.text)), h('div.msg-tools', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), h('span.muted.small', tokenLabel(tokenCount(m.text))), h('span.muted.small', stamp(m.t))));
   const el = h('div.msg.golem', { data: { id: m.id } });
-  if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent && m.agent !== 'golem' ? 'An agent that was removed' : 'Golem', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
+  if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent && m.agent !== 'golem' ? 'An agent that was removed' : 'High John', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
   if (m.steps?.length) el.append(h('div.steps', m.steps.map(stepRow)));
   if (m.text) el.append(markdown(m.text));
   if (m.creations?.length) el.append(h('div.madecards', m.creations.map(state.features.madeCard)));
@@ -38,7 +40,7 @@ function messageEl(m, live = false) {
   if (m.stopped) el.append(h('p.muted.small', 'You stopped this reply.'));
   if (m.error) el.append(h('div.problem', icon('warning', 16), h('span', m.error), ['no-key', 'no-provider', 'config', 'auth', 'private', 'model'].includes(m.code) && h('button.link', { onclick: () => nav.go('settings/ai') }, 'Open AI settings')));
   if (m.remembered?.length) el.append(h('div.step', icon('memory', 15), h('div.step-text', 'Worth remembering? ', h('span.muted', m.remembered.join(' · '))), h('button.link', { onclick: () => nav.go('knowledge') }, 'Review')));
-  if (!live) el.append(h('div.msg-tools', m.text && iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), m.text && iconBtn('speaker', 'Read aloud', () => emit('speak', m.text)), iconBtn('retry', 'Try again', run(async () => { show(await call('chats:retry', { id: current.id })); })), h('span.muted.small', stamp(m.t))));
+  el.append(h('div.msg-tools', h('span.muted.small', tokenLabel(tokenCount(m.text))), !live && m.text && iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), !live && m.text && iconBtn('speaker', 'Read aloud', () => emit('speak', m.text)), !live && iconBtn('retry', 'Try again', run(async () => { show(await call('chats:retry', { id: current.id })); })), !live && h('span.muted.small', stamp(m.t))));
   return el;
 }
 
@@ -100,7 +102,8 @@ export function loopMenu(anchor, c, members = []) {
 }
 function drawTop() {
   const c = current.chat; if (c?.talk) return; // the page of the project draws its own
-  emit('top', { tools: c && !c.private && !c.project ? [h('button.btn.sm', { title: 'Bring another agent into this chat. It then becomes a project.', onclick: e => loopMenu(e.currentTarget, c) }, icon('team', 15), 'Loop in')] : [], clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : agentOf()?.name || '', note: c && agentOf() ? agentOf().name : '', icon: c?.private || current.isPrivate ? 'ghost' : !c && agentOf()?.icon || '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
+  const total = (c?.messages || []).reduce((n, m) => n + tokenCount(m.text), 0) + (c?.partial ? tokenCount(c.partial.text) : 0);
+  emit('top', { tools: c && !c.private && !c.project ? [h('button.btn.sm', { title: 'Bring another agent into this chat. It then becomes a project.', onclick: e => loopMenu(e.currentTarget, c) }, icon('team', 15), 'Loop in')] : [], clear: !c, title: c ? c.title : current.isPrivate ? 'Private chat' : agentOf()?.name || '', note: c ? `${agentOf()?.name ? agentOf().name + ' · ' : ''}${tokenLabel(total)}` : '', icon: c?.private || current.isPrivate ? 'ghost' : !c && agentOf()?.icon || '', actions: c && !c.private ? e => chatMenu(e.currentTarget, c) : null });
 }
 export function chatMenu(anchor, c) {
   menu(anchor, [{ label: c.pinned ? 'Unpin' : 'Pin', icon: 'pin', run: run(async () => { await call('chats:pin', { id: c.id, pinned: !c.pinned }); if (current.chat?.id === c.id) current.chat.pinned = !c.pinned; }) },
@@ -112,9 +115,9 @@ export function chatMenu(anchor, c) {
 on('chat', e => {
   if (e.chatId !== current.id || !current.chat || !list) return;
   if (e.type === 'add') { current.chat.messages.push(e.message); const stick = atEnd(); draw(); if (stick) toEnd(); return; }
-  if (e.type === 'delta') current.chat.partial = e.message;
+  if (e.type === 'delta') { current.chat.partial = e.message; drawTop(); }
   if (e.type === 'delta') { const waiting = !!queued; queued = e.message; if (!waiting) { requestAnimationFrame(() => { if (!queued || !liveEl?.isConnected) { queued = null; return; } const stick = atEnd(), next = messageEl(queued, true); liveEl.replaceWith(next); liveEl = next; emit('context', queued); queued = null; if (stick) toEnd(); }); } }
-  if (e.type === 'done') { queued = null; current.chat.messages.push(e.message); current.chat.running = false; delete current.chat.partial; const stick = atEnd(); draw(); if (stick) toEnd(); emit('context', e.message); if (state.prefs.speakReplies && e.message.text) emit('speak', e.message.text); }
+  if (e.type === 'done') { queued = null; current.chat.messages.push(e.message); current.chat.running = false; delete current.chat.partial; const stick = atEnd(); draw(); drawTop(); if (stick) toEnd(); emit('context', e.message); if (state.prefs.speakReplies && e.message.text) emit('speak', e.message.text); }
   if (e.type === 'end') { current.chat.running = false; delete current.chat.partial; if (liveEl) { liveEl = null; draw(); } drawBox(); }
 });
 // A direct message that Golem turned into a project moves to the project's page.

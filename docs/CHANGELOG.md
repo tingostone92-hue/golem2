@@ -1,5 +1,9 @@
 # Change log
 
+## 5.5.1
+
+Apollo productivity team, voice-call and local camera-preview view, isolated in-app browser and session history, approximate chat token and app/agent time tracking, and an Anansi launcher with a shared Supermemory navigation/tool guide. Calendar/Canvas monitoring, proactive scheduling, and remote camera transmission are not part of this release.
+
 ## 5.0.0
 
 New

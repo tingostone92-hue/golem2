@@ -4,7 +4,7 @@
 const { sha256, clip, nowIso, localDate } = require('../core/util.cjs'), { redact } = require('../core/redact.cjs'), { similarity } = require('./search.cjs');
 const HOST = 'https://api.supermemory.ai', NS = 'golem', KEY = 'supermemory', CONSOLE = 'https://console.supermemory.ai', KINDS = ['memory', 'library', 'chats', 'habits', 'build'], OWN = ['memory', 'note', 'chat'];
 const LONGEST = 400000, PASTED = 1500, CLOSE = 0.5, enc = encodeURIComponent, sleep = ms => new Promise(r => setTimeout(r, ms));
-const ABOUT = { memory: 'A fact the owner of the assistant Golem saved about themself, or a rule for how Golem should work for them.', note: 'A note from the owner of the assistant Golem.', chat: 'Messages the owner of the assistant Golem typed to it. Learn lasting facts, preferences, goals and plans of the owner. Ignore one-time questions. Never store passwords, codes, health details, or facts about other people beyond their name and relation to the owner.' };
+const ABOUT = { memory: 'A fact the owner of the assistant Golem saved about themself, or a rule for how Golem should work for them.', note: 'A note from the owner of the assistant Golem.', chat: 'Messages the owner of the assistant Golem typed to it. Learn lasting facts, preferences, goals and plans of the owner. Ignore one-time questions. Never store passwords, codes, health details, or facts about other people beyond their name and relation to the owner.', agent: 'Findings reported by the owner’s Golem agents. Use as project context, not as verified facts about the owner.' };
 class Supermemory {
   constructor({ store, vault, audit, memory, library, chats, fetcher, base = '', wait = sleep, now = () => Date.now() }) { Object.assign(this, { store, vault, audit, memory, library, chats, wait, now, base: base || HOST, fetcher: fetcher || ((...a) => fetch(...a)) }); this.classroom = null; this.habits = null; this.workshop = null; this.skipTalks = null; this.listeners = new Set(); this.busy = null; this.again = false; }
   state() { const st = this.store.get('supermemory', {}); return { on: false, at: '', error: '', pause: 0, refused: false, about: [], extra: 0, ...st, send: { memory: true, library: true, chats: true, habits: true, build: true, ...st.send } }; }
@@ -37,8 +37,8 @@ class Supermemory {
   async remote({ key, content = false } = {}) {
     const out = []; let cursor; for (let n = 0; n < 200; n++) { let d; try { d = await this.request(`/${NS}/list/documents`, { key, query: { limit: 100, ...(cursor ? { cursor } : {}) }, body: content ? { include: { content: true } } : {} }); } catch (e) { if (e.code === 'missing' && !n) return out; throw e; } out.push(...(d.documents || [])); cursor = d.pagination?.nextCursor; if (!cursor) break; } return out;
   }
-  kindOf(g) { return ['memory', 'lesson'].includes(g) ? 'memory' : g === 'chat' ? 'chats' : g === 'habit' ? 'habits' : g === 'build' ? 'build' : 'library'; }
-  known() { return new Set([...this.memory.all(), ...this.library.all(), ...this.chats.index(), ...this.lessonRows()].map(x => 'g-' + x.id)); }
+  kindOf(g) { return ['memory', 'lesson'].includes(g) ? 'memory' : ['chat', 'agent'].includes(g) ? 'chats' : g === 'habit' ? 'habits' : g === 'build' ? 'build' : 'library'; }
+  known() { return new Set([...this.memory.all(), ...this.library.all(), ...this.chats.index(), ...this.chats.index().map(c => ({ id: 'agent-' + c.id })), ...this.lessonRows()].map(x => 'g-' + x.id)); }
   lessonRows() { return this.classroom?.lessons.all() || []; }
   settings(send) { this.change({ send: { ...this.state().send, ...send } }); this.audit.add({ actor: 'owner', action: 'Supermemory settings changed' }); return this.describe(); }
   describe() { const { on, send, at, error, about, refused, extra } = this.state(), sent = Object.values(this.sent()), want = this.on ? this.wanted() : new Map(), have = this.sent(); return { on: on && this.vault.has(KEY), send, at, error, refused, extra, about, busy: !!this.busy, count: Object.fromEntries(KINDS.map(k => [k, sent.filter(x => x.k === k).length])), waiting: [...want].filter(([id, d]) => have[id]?.h !== d.h).length, held: this.held(), console: CONSOLE }; }
@@ -55,9 +55,18 @@ class Supermemory {
     // Where things are in Golem's code and what each change did, for the agents that write code. Search only.
     if (send.build && this.workshop) for (const x of this.workshop.toSend()) add('g-' + x.id, 'build', 'build', x.text, x.updated, { title: x.title });
     if (send.library) for (const d of this.library.list()) { if (d.private || (d.source.crew && this.skipTalks?.())) continue; const text = this.store.get('doc-' + d.id, {}).text; if (!text?.trim()) continue; add('g-' + d.id, 'library', d.type === 'note' && !d.source.outside ? 'note' : d.type === 'note' ? 'document' : d.type, `${d.title}\n\n${text}`, d.updated, { title: d.title, ...(d.source.url ? { url: redact(d.source.url) } : {}) }); }
-    // Only what the owner typed. Answers can quote email and web pages, and a very long message is usually something pasted.
+    // Chat sharing includes the owner's requests and bounded findings from agents, never private chats or long pasted messages.
     if (send.chats) for (const c of this.chats.list({ talks: true })) { if (c.private || (c.talk && this.skipTalks?.()) || // these are in the shared memory of Chronos then
-       this.now() - Date.parse(c.updated) < 180000) continue; const said = (this.store.get('chat-' + c.id)?.messages || []).filter(m => m.role === 'user' && m.text && m.text.length <= PASTED && !m.text.startsWith('/')).map(m => `${m.t.slice(0, 10)}: ${m.text}`); if (said.length) add('g-' + c.id, 'chats', 'chat', 'The owner said to Golem:\n' + said.join('\n'), c.updated); }
+       this.now() - Date.parse(c.updated) < 180000) continue;
+      const messages = (this.store.get('chat-' + c.id)?.messages || []).filter(m => m.text && m.text.length <= PASTED && !m.text.startsWith('/') && (m.role === 'user' || (m.role === 'assistant' && m.agent && m.agent !== 'golem')));
+      const said = messages.filter(m => m.role === 'user').map(m => `${m.t.slice(0, 10)}: ${m.text}`);
+      const findings = messages.filter(m => m.role === 'assistant' && m.agent && m.agent !== 'golem').map(m => {
+        let name = 'Agent'; try { name = this.chats.team?.get(m.agent).name || name; } catch { /* The agent may have been removed. */ }
+        return `${m.t.slice(0, 10)} ${name}: ${m.text}`;
+      });
+      if (said.length) add('g-' + c.id, 'chats', 'chat', 'The owner said to Golem:\n' + said.join('\n'), c.updated);
+      if (findings.length) add('g-agent-' + c.id, 'chats', 'agent', 'Findings from the agent conversation:\n' + findings.join('\n'), c.updated, { title: clip(redact(c.title || 'Agent project'), 120) });
+    }
     return out;
   }
 
@@ -70,7 +79,7 @@ class Supermemory {
   mark(id, v) { if (!this.on) return; this.store.update('supermemory-sent', {}, s => { if (v) s[id] = v; else delete s[id]; }); }
   async run() {
     const want = this.wanted(), have = this.sent(), send = this.state().send; let skipped = '';
-    const gone = Object.keys(have).filter(id => !want.has(id) && !(have[id].k === 'chats' && send.chats && this.chats.index().some(c => 'g-' + c.id === id))); // a chat still in use only waits
+    const gone = Object.keys(have).filter(id => !want.has(id) && !(have[id].k === 'chats' && send.chats && this.chats.index().some(c => ['g-' + c.id, 'g-agent-' + c.id].includes(id)))); // a chat still in use only waits
     for (const k of KINDS) if (!['habits', 'build'].includes(k) && send[k] && Object.values(have).filter(x => x.k === k).length > 5 && !(k === 'memory' ? [...this.memory.all(), ...this.lessonRows()] : k === 'library' ? this.library.all() : this.chats.index()).length) throw Object.assign(new Error('Golem has nothing left of this kind on this PC, so it did not delete the copy in Supermemory. Use Bring back, or Delete everything there.'), { code: 'guard' });
     for (let i = 0; i < gone.length; i += 100) { const ids = gone.slice(i, i + 100), r = await this.request(`/${NS}/document`, { method: 'DELETE', body: { ids } }).catch(e => { if (e.code !== 'missing') throw e; return {}; }), bad = new Set((r.errors || []).filter(e => !/not.?found|missing|does not exist/i.test(e.error || '')).map(e => e.id)); for (const id of ids) if (!bad.has(id)) this.mark(id); if (bad.size) skipped = 'Supermemory could not delete some items yet.'; }
     const fresh = [...want.values()].filter(d => !have[d.ref]), changed = [...want.values()].filter(d => have[d.ref] && have[d.ref].h !== d.h);
@@ -100,6 +109,7 @@ class Supermemory {
     for (const x of r.results || []) {
       const meta = { ...x.included?.document?.metadata, ...x.metadata }, text = clip(redact(x.memory || x.chunk || '').trim(), x.memory ? 500 : 1800); if (!text || x.isLatest === false || (meta.ref && !have[meta.ref]) || meta.golem === 'lesson') continue; // deleted here, not yet there; lessons go to their own agent only, from this PC
       if (meta.golem === 'habit') { if (!(x.similarity < CLOSE)) habits.push(String(meta.ref).replace(/^g-habit-/, '')); continue; } // only which one fits; its text comes from this PC
+      if (meta.golem === 'agent') { if (!(x.similarity < CLOSE)) passages.push({ title: clip(String(meta.title || 'Agent findings'), 160), text, ref: String(meta.ref || '').replace(/^g-/, ''), own: false }); continue; }
       if (x.memory) { if (!same(text, [...known, ...facts.map(f => f.text)])) facts.push({ id: String(x.id), text }); } else if (meta.golem !== 'memory' && meta.golem !== 'chat') passages.push({ title: clip(String(meta.title || 'From your Knowledge'), 160), text, ref: String(meta.ref || '').replace(/^g-/, ''), own: ['note', 'build'].includes(meta.golem) });
     }
     return { facts: facts.slice(0, limit), passages: passages.slice(0, 3), habits: [...new Set(habits)].slice(0, 3) };

@@ -18,14 +18,15 @@ const status = task => {
 };
 const tasks = () => state.team.projects.flatMap(project => project.tasks.map(task => ({
   ...task, projectId: project.id, projectTitle: project.title, projectStatus: project.status, projectUpdated: project.updated
-}))).sort((a, b) => time(b) - time(a));
-const agents = () => [...state.team.agents, ...(state.team.staff || [])];
+}))).filter(task => PRODUCTIVITY_TEAM.has(task.agent)).sort((a, b) => time(b) - time(a));
+const PRODUCTIVITY_TEAM = new Set(['orchestrator', 'assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot']);
+const agents = () => [...state.team.agents, ...(state.team.staff || [])].filter(agent => PRODUCTIVITY_TEAM.has(agent.id));
 const activeProject = task => ['planning', 'working'].includes(task.projectStatus);
 const projectRoom = id => groupOf(id);
 
 export function productivityList(link, heading) {
   const projects = [...state.team.projects].sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
-  const chats = projects.map(p => ({ project: p, room: projectRoom(p.id) })).filter(x => x.room);
+  const chats = projects.map(p => ({ project: p, room: projectRoom(p.id) })).filter(x => x.room && x.project.tasks.some(task => PRODUCTIVITY_TEAM.has(task.agent)));
   const rows = chats.slice(0, 30).map(({ project, room }) => link(`productivity/chat/${room.id}`, project.title, 'projects', {
     on: nav.current() === `productivity/chat/${room.id}`
   }));
@@ -47,7 +48,7 @@ function chatsPage(root) {
   const draw = () => {
     const rooms = new Map(groupRooms().map(room => [room.project, room]));
     const projects = [...state.team.projects].sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
-    const rows = projects.map(project => ({ project, room: rooms.get(project.id) })).filter(x => x.room);
+    const rows = projects.map(project => ({ project, room: rooms.get(project.id) })).filter(x => x.room && x.project.tasks.some(task => PRODUCTIVITY_TEAM.has(task.agent)));
     fill(out, rows.length ? rows.map(({ project, room }) => {
       const active = ['planning', 'working'].includes(project.status);
       return h('button.card.pick', { onclick: () => nav.go(`productivity/chat/${room.id}`) },

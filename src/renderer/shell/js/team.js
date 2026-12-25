@@ -6,13 +6,15 @@ import { pickAI, aiName } from './boost.js';
 import { groupOf } from './groupchat.js';
 const LEAD = 'orchestrator', STATE = { open: ['Open'], planning: ['Planning', 'accent'], working: ['Working', 'accent'], done: ['Finished', 'ok'], failed: ['Stuck', 'bad'], stopped: ['Stopped', 'warn'], cancelled: ['Cancelled', 'warn'] }, TASK = { todo: ['clock', 'Waiting its turn'], working: ['', 'Working'], waiting: ['shield', 'Needs your OK'], done: ['check', 'Done'], failed: ['warning', 'Stuck'] };
 const agent = id => state.team.agents.find(a => a.id === id), ready = () => { if (state.ai.ready) return true; nav.go('settings/ai'); toast('Choose an AI provider first.'); return false; };
+const APOLLO_TEAM = new Set([LEAD, 'assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot']);
+const listedAgents = () => state.team.agents.filter(a => APOLLO_TEAM.has(a.id));
 export const stateBadge = p => badge(...(STATE[p.status] || STATE.stopped));
 
 // Compose: a message straight to one agent, or a project for the whole team.
 export async function compose(to = LEAD) {
   if (!ready()) return; let who = to, project = true; const list = h('div.people'), about = h('p.muted.small'), mode = h('div.seg'), text = h('textarea.input', { rows: 7, 'aria-label': 'Message' }), name = h('input.input', { maxLength: 80, placeholder: 'Leave empty and Golem names it', 'aria-label': 'Project name' }), named = h('label.field', 'Project name', name);
   const draw = () => {
-    fill(list, state.team.agents.map(a => h('button.person', { class: a.id === who ? 'on' : '', 'aria-pressed': String(a.id === who), onclick: () => { who = a.id; draw(); } }, icon(a.icon, 17), a.name))); const a = agent(who), lead = who === LEAD; about.textContent = a.role + '.'; mode.hidden = !lead; named.hidden = !(lead && project);
+    fill(list, listedAgents().map(a => h('button.person', { class: a.id === who ? 'on' : '', 'aria-pressed': String(a.id === who), onclick: () => { who = a.id; draw(); } }, icon(a.icon, 17), a.name))); const a = agent(who), lead = who === LEAD; about.textContent = a.role + '.'; mode.hidden = !lead; named.hidden = !(lead && project);
     fill(mode, [[true, 'Start a project'], [false, 'Just a message']].map(([v, l]) => h('button', { class: project === v ? 'on' : '', onclick: () => { project = v; draw(); } }, l))); text.placeholder = lead && project ? 'What should the team get done? The orchestrator splits it up and hands it out.' : `Write to ${a.name}`;
   }; draw();
   const ok = await dialog({ title: 'New message', wide: true, body: [h('div.field', 'To', list), about, mode, named, text], actions: [{ label: 'Cancel', value: null }, { label: 'Send', primary: true, value: () => { if (text.value.trim().length < (who === LEAD && project ? 5 : 1)) { toast('Write what you want first.', { bad: true }); return undefined; } return true; } }], onopen: () => text.focus() }); if (!ok) return;
@@ -37,7 +39,11 @@ export async function removeAgent(a) {
 }
 function teamView(root) {
   const sc = scope(), out = h('div.cards.team'); root.append(page('Agent team', 'Write to one of them, or give the orchestrator a project and it hands out the work.', h('div.row', h('button.btn.primary', { onclick: newProject }, icon('plus', 15), 'New project'), h('button.btn', { onclick: edit() }, 'Add an agent')), out));
-  const draw = () => fill(out, state.team.agents.map(a => { const busy = state.team.projects.filter(p => p.active).flatMap(p => p.tasks).find(t => t.agent === a.id && ['working', 'waiting'].includes(t.status)); return h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name), !a.builtIn && iconBtn('more', 'Options for ' + a.name, e => menu(e.currentTarget, [{ label: 'Change', icon: 'edit', run: edit(a) }, { label: 'Remove', icon: 'trash', danger: true, run: run(() => removeAgent(a)) }]))), h('p.muted.small', a.role), busy ? h('p.small', h('span.spin'), ' ' + busy.title) : h('p.muted.small', 'Free'), h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message')); }));
+  const draw = () => {
+    const agents = listedAgents(), staff = (state.team.staff || []).filter(a => ['chronos', 'eshu', 'gidbot'].includes(a.id));
+    fill(out, agents.map(a => { const busy = state.team.projects.filter(p => p.active).flatMap(p => p.tasks).find(t => t.agent === a.id && ['working', 'waiting'].includes(t.status)); return h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name)), h('p.muted.small', a.role), busy ? h('p.small', h('span.spin'), ' ' + busy.title) : h('p.muted.small', 'Free'), h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message')); }),
+      h('h2', 'Other team roles'), staff.map(a => h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name)), h('p.muted.small', a.role), a.runs === 'scripts' ? h('p.muted.small', 'Script agent') : h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message'))));
+  };
   draw(); sc.on('team', draw); return () => sc.end();
 }
 
