@@ -7,7 +7,7 @@ import { groupOf } from './groupchat.js';
 const LEAD = 'orchestrator', STATE = { open: ['Open'], planning: ['Planning', 'accent'], working: ['Working', 'accent'], done: ['Finished', 'ok'], failed: ['Stuck', 'bad'], stopped: ['Stopped', 'warn'], cancelled: ['Cancelled', 'warn'] }, TASK = { todo: ['clock', 'Waiting its turn'], working: ['', 'Working'], waiting: ['shield', 'Needs your OK'], done: ['check', 'Done'], failed: ['warning', 'Stuck'] };
 const agent = id => state.team.agents.find(a => a.id === id), ready = () => { if (state.ai.ready) return true; nav.go('settings/ai'); toast('Choose an AI provider first.'); return false; };
 const APOLLO_TEAM = new Set([LEAD, 'assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot']);
-const listedAgents = () => state.team.agents.filter(a => APOLLO_TEAM.has(a.id));
+const listedAgents = () => state.team.agents.filter(a => APOLLO_TEAM.has(a.id) || !a.builtIn);
 export const stateBadge = p => badge(...(STATE[p.status] || STATE.stopped));
 
 // Compose: a message straight to one agent, or a project for the whole team.
@@ -27,9 +27,14 @@ export const contact = id => { show(null); current.agent = id; current.isPrivate
 // Gives back the id of the agent, or null when nothing was saved.
 export const editAgent = async (a = {}) => {
   const name = h('input.input', { value: a.name || '', maxLength: 40, placeholder: 'For example Roblox helper' }), role = h('input.input', { value: a.role || '', maxLength: 120, placeholder: 'What it is for, in one line' }), text = h('textarea.input', { rows: 8, value: a.instructions || '', placeholder: 'How it should work' });
-  return dialog({ title: a.id ? 'Change ' + a.name : 'Add an agent', wide: true, body: [h('label.field', 'Name', name), h('label.field', 'Job', role), h('label.field', 'Instructions', text), h('p.muted.small', 'It can use the same tools as Golem and asks you for the same things.')], actions: [{ label: 'Cancel', value: null }, { label: 'Save', primary: true, value: async () => { try { const saved = await call('team:save-agent', { ...(a.id ? { id: a.id } : {}), name: name.value.trim(), role: role.value.trim(), instructions: text.value.trim() }); return saved.id; } catch (e) { toast(e.message, { bad: true }); return undefined; } } }], onopen: () => name.focus() });
+  return dialog({ title: a.id ? 'Change ' + a.name : 'Add an agent', wide: true, body: [h('label.field', 'Name', name), h('label.field', 'Job', role), h('label.field', 'Instructions', text), h('p.muted.small', 'It can use the same tools as Golem and asks you for the same things.')], actions: [{ label: 'Cancel', value: null }, { label: 'Save', primary: true, value: async () => { try { const saved = await call('team:save-agent', { ...(a.id ? { id: a.id } : {}), name: name.value.trim(), role: role.value.trim(), instructions: text.value.trim() }); state.team = await call('team:get'); emit('team', state.team); return saved.id; } catch (e) { toast(e.message, { bad: true }); return undefined; } } }], onopen: () => name.focus() });
 };
 const edit = a => run(() => editAgent(a));
+const agentOptions = (a, e) => menu(e.currentTarget, [
+  { label: 'Open locker', icon: 'shield', run: () => nav.go('group/agent/' + a.id) },
+  !a.builtIn && { label: 'Change', icon: 'edit', run: () => edit(a) },
+  !a.builtIn && { label: 'Remove', icon: 'trash', danger: true, run: run(async () => { if (await removeAgent(a)) { state.team = await call('team:get'); emit('team', state.team); } }) }
+]);
 // Lessons from the Classroom are not thrown away without asking.
 export async function removeAgent(a) {
   const n = (await call('classroom:list')).agents.find(x => x.id === a.id)?.topics.length || 0, others = state.team.agents.filter(x => x.id !== a.id && !x.outside); let to = '';
@@ -41,7 +46,7 @@ function teamView(root) {
   const sc = scope(), out = h('div.cards.team'); root.append(page('Agent team', 'Write to one of them, or give the orchestrator a project and it hands out the work.', h('div.row', h('button.btn.primary', { onclick: newProject }, icon('plus', 15), 'New project'), h('button.btn', { onclick: edit() }, 'Add an agent')), out));
   const draw = () => {
     const agents = listedAgents(), staff = (state.team.staff || []).filter(a => ['chronos', 'eshu', 'gidbot'].includes(a.id));
-    fill(out, agents.map(a => { const busy = state.team.projects.filter(p => p.active).flatMap(p => p.tasks).find(t => t.agent === a.id && ['working', 'waiting'].includes(t.status)); return h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name)), h('p.muted.small', a.role), busy ? h('p.small', h('span.spin'), ' ' + busy.title) : h('p.muted.small', 'Free'), h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message')); }),
+    fill(out, agents.map(a => { const busy = state.team.projects.filter(p => p.active).flatMap(p => p.tasks).find(t => t.agent === a.id && ['working', 'waiting'].includes(t.status)); return h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name), iconBtn('more', 'Options for ' + a.name, e => agentOptions(a, e))), h('p.muted.small', a.role), busy ? h('p.small', h('span.spin'), ' ' + busy.title) : h('p.muted.small', 'Free'), h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message')); }),
       h('h2', 'Other team roles'), staff.map(a => h('div.card.agent', h('div.row', h('span.node-ic', icon(a.icon, 18)), h('b.grow', a.name)), h('p.muted.small', a.role), a.runs === 'scripts' ? h('p.muted.small', 'Script agent') : h('button.btn.sm', { onclick: () => contact(a.id) }, 'Message'))));
   };
   draw(); sc.on('team', draw); return () => sc.end();

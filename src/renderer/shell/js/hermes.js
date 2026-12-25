@@ -1,6 +1,7 @@
 // Connecting Golem to the owner's own Hermes Agent.
 import { h, fill, icon, call, run, toast, badge, dialog, toggle, row, confirmBox, ago } from './lib.js';
-import { nav, state } from './state.js';
+import { state } from './state.js';
+import { contact } from './team.js';
 const HOME = 'http://127.0.0.1:8642', code = t => h('code', t);
 const refresh = async () => { state.team = await call('team:get'); };
 // Says whether Hermes was connected.
@@ -13,6 +14,6 @@ export async function connectHermes() {
 }
 export async function dropHermes() { if (!await confirmBox('Disconnect Hermes?', 'Golem forgets the key. Hermes itself is not changed.', 'Disconnect', true)) return false; await call('hermes:disconnect'); await refresh(); toast('Disconnected.'); return true; }
 export function hermesGroup() {
-  const body = h('div'), draw = run(async () => { const s = await call('hermes:get'); fill(body, h('p.muted', 'Your own Hermes Agent. The Golem chat can send it prompts, you can write to it directly, and it can answer or ask back in the same chat.'), s.on ? [h('div.item', icon('team', 18), h('div.grow', h('b', 'Hermes'), h('div.muted.small', [s.address, s.checked && 'checked ' + ago(s.checked)].filter(Boolean).join(' · ')), s.error && h('div.badtext.small', s.error)), badge(s.free ? 'Sends by itself' : 'Asks before sending', 'ok')), h('div.row', h('button.btn.sm.primary', { onclick: () => nav.go('team') }, 'Message Hermes'), h('button.btn.sm', { onclick: run(async () => { if (await connectHermes()) draw(); }) }, 'Change'), h('button.btn.sm', { onclick: run(async () => { if (await dropHermes()) draw(); }) }, 'Disconnect'))] : h('button.btn.primary', { onclick: run(async () => { if (await connectHermes()) draw(); }) }, 'Connect Hermes')); }); draw();
+  const body = h('div'), draw = run(async () => { const s = await call('hermes:get'); fill(body, h('p.muted', 'Your own Hermes Agent. The Golem chat can send it prompts, you can write to it directly, and it can answer or ask back in the same chat.'), s.on ? [h('div.item', icon('team', 18), h('div.grow', h('b', 'Hermes'), h('div.muted.small', [s.address, s.checked && 'checked ' + ago(s.checked)].filter(Boolean).join(' · ')), s.error && h('div.badtext.small', s.error)), badge(s.free ? 'Sends by itself' : 'Asks before sending', 'ok')), h('div.row', h('button.btn.sm.primary', { onclick: () => contact('hermes') }, 'Message Hermes'), h('button.btn.sm', { onclick: run(async () => { if (await connectHermes()) draw(); }) }, 'Change'), h('button.btn.sm', { onclick: run(async () => { if (await dropHermes()) draw(); }) }, 'Disconnect'))] : h('button.btn.primary', { onclick: run(async () => { if (await connectHermes()) draw(); }) }, 'Connect Hermes')); }); draw();
   return h('section.group', h('h2', 'Hermes'), body);
 }

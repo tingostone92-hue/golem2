@@ -83,6 +83,8 @@ const LISTS = {
   },
   group() { return groupList(route, link, heading); },
   productivity() { return productivityList(link, heading); },
+  call() { return [heading('Call'), link('call', 'Start a call', 'mic')]; },
+  browser() { return [heading('Browser'), link('browser', 'Browser sessions', 'search')]; },
   anansi() { return [heading('Anansi'), link('anansi', 'Open Anansi and shared knowledge', 'eye')]; },
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
   modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
