@@ -22,7 +22,7 @@ env:
 jobs:
   # Makes the release commit with the rules and tools of main. Nothing from the workshop is run here.
   prepare:
-    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'geegolem1-droid/golem2' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'tingostone92-hue/golem2' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
