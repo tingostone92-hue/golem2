@@ -2,7 +2,7 @@
 // Decides when Golem speaks up. Every check offers its news here. The rules give it a score, and it is said now, held for
 // a better moment, kept for the next briefing, or only written down. Plain code from start to finish.
 const { newId, localDate, addDays, clip, nice } = require('../core/util.cjs'), R = require('./rules.cjs');
-const DEFAULTS = { budget: 4, school: { on: true, from: '08:15', to: '15:00' }, extra: [{ id: 'faceoff', label: 'Faceoff Factory', from: '18:00', to: '19:30', days: [4] }], travel: 30, sort: false, wording: true };
+const DEFAULTS = { budget: 4, school: { on: true, from: '08:15', to: '15:00' }, extra: [], travel: 30, sort: false, wording: true };
 const FLOOR = { missing: 30, due: 30, game: 30, test: 25 }; // never quieter than this, however often they are waved away
 const HOUR = 36e5, ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = 7 * 864e5, FIELDS = ['key', 'kind', 'title', 'body', 'open', 'source', 'why', 'due', 'news', 'act', 'confidence', 'proposal', 'topic', 'asked', 'floor', 'actions', 'ref'];
 const MANY = 6, LEFT = { settled: 'Settled', yours: 'You are on it', waiting: 'Waiting for someone', dropped: 'Dropped', asked_only: 'Only asked about' };
@@ -17,6 +17,14 @@ class Mind {
   settings() { const v = this.store.get('mind', {}); return { ...DEFAULTS, ...v, school: { ...DEFAULTS.school, ...v.school } }; }
   set(patch) { this.store.set('mind', { ...this.store.get('mind', {}), ...patch }); this.core.audit.add({ actor: 'owner', action: 'When Golem speaks up changed', target: Object.keys(patch).join(', ') }); this.emit(); return this.settings(); }
   windows() { const s = this.settings(), p = this.core.prefs.get(); return [{ id: 'sleep', label: 'Sleep', from: p.quietFrom, to: p.quietTo, days: ALL }, { id: 'school', label: 'School', from: s.school.from, to: s.school.to, days: [1, 2, 3, 4, 5], school: true, off: !s.school.on }, ...s.extra]; }
+  // Up to 5.6 one weekly training stood in the program itself. Now the owner's own quiet times live only on this PC. Once, after that
+  // update, Golem looks up the name in its own notes and the times in the owner's calendar, and says what it did.
+  carryOver() {
+    if (this.store.get('mind', {}).extra) return; const feed = this.store.get('feed', []), label = [...this.log(), ...feed].map(r => /Quiet time: (.{2,60})$/.exec(r.note || '')?.[1]).find(n => n && !['Sleep', 'School'].includes(n)); if (!feed.length && !this.log().length) { this.store.set('mind', { ...this.store.get('mind', {}), extra: [] }); return; } // a new Golem
+    const on = label ? (this.core.calendar?.saved().events || []).filter(e => !e.allDay && e.time && e.end && e.end > e.time && e.title.toLowerCase().includes(label.toLowerCase())) : [], same = on.filter(e => e.time === on[0].time && e.end === on[0].end), days = [...new Set(same.map(e => new Date(e.day + 'T12:00').getDay()))].sort();
+    this.store.set('mind', { ...this.store.get('mind', {}), extra: on.length ? [{ id: 'own', label, from: on[0].time, to: on[0].end, days }] : [] });
+    this.notices.add({ key: 'quiet-moved', title: on.length ? `${label} is still a quiet time` : 'Add your training quiet time again', body: on.length ? 'Its times now come from your calendar and stay on this PC. Check them in Quiet times and alerts.' : `${label || 'Your weekly training'} is no longer part of the program itself, so that it stays private. Add it once in Quiet times and alerts.`, open: 'settings/alerts', source: 'Quiet times', why: 'Your training times moved out of the program and onto this PC' });
+  }
   isSchool(d) { return ['1', '2', '3'].includes(this.core.school?.dayType(d) || '2'); }
   quiet(at = this.now()) { return R.quietNow(this.windows(), at, d => this.isSchool(d)); }
 
@@ -61,11 +69,17 @@ class Mind {
     log('held', w.quiet ? `Quiet time: ${this.quiet().label}` : w.route === 'next_brief' ? 'For your next briefing' : 'For a good moment'); return 1;
   }
   // Says one thing, or several as one message. Never a burst.
-  deliver(list, score) {
-    const one = list.length === 1, loud = list.some(c => this.weigh(c).raw >= R.LIMIT.now), rows = list.map(c => this.file(c, { silent: !one, important: loud && one })).filter(Boolean);
+  deliver(list, score, direct = false) {
+    const one = list.length === 1, loud = list.some(c => this.weigh(c).raw >= R.LIMIT.now), rows = list.map(c => this.file(c, { silent: !one, important: loud && one, direct })).filter(Boolean);
     for (const c of list) this.write(c.key, { t: this.now().toISOString(), kind: c.kind, title: clip(c.title, 160), source: c.source, score: score ?? this.weigh(c).score, what: 'said', note: one ? 'Told you' : `Told you together with ${list.length - 1} more` });
-    if (!one && rows.length) this.notices.announce({ title: `${rows.length} things for you`, body: rows.map(r => r.title).join('. '), open: 'inbox', important: loud }); if (list.some(c => !c.asked)) this.spend(); this.emit(); return rows.length;
+    if (!one && rows.length) this.notices.announce({ title: `${rows.length} things for you`, body: rows.map(r => r.title).join('. '), open: 'inbox', important: loud, direct }); if (list.some(c => !c.asked)) this.spend(); this.emit(); return rows.length;
   }
+  // Things that belong to one set moment, said together as one message. "through" names a quiet time that one may break; sleep is never broken.
+  tell(items) {
+    if (this.core.permissions.settings().paused || this.asleep()) return 0; const q = this.quiet(), list = items.filter(c => (!q || c.through === q.id) && !this.store.get('mind-seen', {})[c.key] && !this.settled(c.topic)).map(c => ({ ...Object.fromEntries(FIELDS.filter(k => c[k] !== undefined).map(k => [k, c[k]])), news: 'new', act: 'now', confidence: 0.85, asked: true }));
+    for (const c of list) this.remember(c.key); if (list.length) this.deliver(list, undefined, true); return list.length;
+  }
+  asleep(at = this.now()) { return R.quietNow(this.windows().filter(w => w.id === 'sleep'), at); }
   // In the Golem part of the inbox. The mark says which kind it was, so a reaction can teach something.
   file(c, more = {}) { return this.notices.add({ key: c.key, title: c.title, body: c.body, open: c.open, proposal: c.proposal || null, actions: c.actions || [], ref: c.ref || null, why: c.why, source: c.source, mind: c.kind, ...more }); }
 

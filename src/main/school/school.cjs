@@ -18,14 +18,23 @@ class School {
   constructor({ store, records, calendar, now = () => new Date() }) { Object.assign(this, { store, records, calendar, now }); }
   ext() { return this.store.get('ext', {}); }
   events() { const c = this.calendar(); return c || []; }
-  unlocks() { return list(this.ext().canvasUnlocks?.items).filter(u => u.title && !IGNORE(u)); }
+  // Without the access token nobody looks any more, so "nothing is turned in" from before counts as not known.
+  unlocks() { const looks = !!this.store.get('canvas', {}).token; return list(this.ext().canvasUnlocks?.items).filter(u => u.title && !IGNORE(u)).map(u => looks || u.state !== 'open' ? u : { ...u, state: '' }); }
   // An assignment stays hidden until two days before it opens.
   hidden(u, now) { const opens = u.assignedKind === 'available' && when(u.unlock); if (!opens) return false; const from = new Date(opens); from.setHours(0, 0, 0, 0); return now < addDays(from, -2); }
-  match(a, unlocks) { const t = key(a.title), c = key(short(a.course)); if (!t) return null; return unlocks.find(u => { const ut = key(u.title), uc = key(u.course); return (ut === t || (t.length > 6 && ut.length > 6 && (ut.includes(t) || t.includes(ut)))) && (!c || !uc || uc.includes(c) || c.includes(uc)); }) || null; }
+  // The same assignment in what Canvas said. Its number is sure, and so is the same name due on the same day. A name that is only
+  // alike, or due on another day, may fill in a link or a date, but never says that something is turned in.
+  match(a, unlocks) {
+    const t = key(a.title), c = key(short(a.course)), no = /^cv:(.+)$/.exec(a.id)?.[1], sure = u => ({ u, sure: true }), byId = no && unlocks.find(u => str(u.id) === no); if (byId) return sure(byId); if (!t) return null;
+    const near = unlocks.filter(u => { const uc = key(u.course); return !c || !uc || uc.includes(c) || c.includes(uc); }), same = near.filter(u => key(u.title) === t); if (same.length === 1) return { u: same[0], sure: !same[0].due || localStamp(same[0].due).slice(0, 10) === str(a.due).slice(0, 10) };
+    if (same.length) { const day = same.filter(u => localStamp(u.due).slice(0, 10) === str(a.due).slice(0, 10)); return day.length === 1 ? sure(day[0]) : null; } // "Weekly log" exists many times
+    const u = near.find(x => { const ut = key(x.title); return t.length > 6 && ut.length > 6 && (ut.includes(t) || t.includes(ut)); }); return u ? { u, sure: false } : null;
+  }
   // Everything there is to hand in: typed in, from Canvas, and from calendars.
   assignments() {
     const now = this.now(), st = this.records.settings(), ticks = st.calDone || {}, seen = st.seen || {}, unlocks = this.unlocks(), out = [], used = new Set(), from = localDate(addDays(now, -3));
     for (const a of this.records.list('assign')) if (a && !a.sample) out.push({ id: a.id, title: str(a.title), course: str(a.course), due: localStamp(a.due), done: !!a.done, manual: true });
+    for (const a of out) { const m = this.match(a, unlocks); if (m?.sure) a.same = 'cv:' + m.u.id; this.turned(a, m?.sure ? m.u : null, a.done); }
     const events = this.events(), feedOnCalendar = events.some(e => /canvas/i.test(e.cal)), rows = [];
     if (!feedOnCalendar) for (const i of list(this.ext().canvasFeed?.items)) if (!IGNORE(i) && localStamp(i.due).slice(0, 10) >= from) rows.push({ id: 'cv:' + i.id, title: str(i.title), course: short(i.course), due: localStamp(i.due), link: link(i.url), from: 'Canvas' });
     for (const e of events) {
@@ -34,13 +43,33 @@ class School {
       const named = !canvas && /^\s*([^:|]{2,30})[:|]\s*(.+)$/.exec(e.title);
       rows.push({ id: `cal:${e.title}|${e.day}`, title: canvas ? canvas[1].trim() : named ? named[2] : e.title, course: canvas ? short(canvas[2]) : named ? named[1].trim() : '', due: `${e.day}T${e.at24 || '23:59'}`, from: canvas ? 'Canvas' : e.cal });
     }
-    for (const a of rows) { const u = this.match(a, unlocks); if (u) { used.add(u); this.enrich(a, u); if (this.hidden(u, now)) continue; } out.push(this.ticked(a, ticks)); }
-    for (const u of unlocks) { const due = localStamp(u.due); if (used.has(u) || !due || due.slice(0, 10) < localDate(now) || this.hidden(u, now)) continue; const a = { id: 'cu:' + (u.id || u.title), title: str(u.title), course: short(u.course), due, from: 'Canvas' }; this.enrich(a, u); out.push(this.ticked(a, ticks)); }
+    for (const a of rows) { const m = this.match(a, unlocks), u = m?.u; if (u) { used.add(u); this.enrich(a, u, m.sure); if (this.hidden(u, now)) continue; } out.push(this.turned(this.ticked(a, ticks), m?.sure ? u : null, ticks[a.id])); }
+    for (const u of unlocks) { const due = localStamp(u.due); if (used.has(u) || !due || due.slice(0, 10) < localDate(now) || this.hidden(u, now)) continue; const a = { id: 'cu:' + (u.id || u.title), title: str(u.title), course: short(u.course), due, from: 'Canvas' }; this.enrich(a, u); out.push(this.turned(this.ticked(a, ticks), u, ticks[a.id])); }
     const once = new Set(); return out.filter(a => { const k = key(a.title) + '|' + a.due.slice(0, 10) + '|' + (a.manual ? a.id : ''); if (once.has(k) || BUCKET.test(a.title) && !a.manual) return false; once.add(k); return true; })
       .map(a => { const first = a.assigned?.slice(0, 10) || seen[a.id] || ''; return { ...a, isNew: !a.done && !a.manual && !!first && days(first, now) >= -2, late: !a.done && !!a.due && new Date(a.due) < now }; }).sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
   }
-  enrich(a, u) { if (u.done) a.onCanvas = true; if (u.assigned) a.assigned = localStamp(u.assigned); if (u.due) a.due = localStamp(u.due); if (!a.link) a.link = link(u.url); const opens = when(u.unlock); if (opens && opens > this.now()) a.opens = localStamp(u.unlock); }
+  enrich(a, u, sure = true) { if (sure && u.done) a.onCanvas = true; if (sure && u.id) a.same = 'cv:' + u.id; if (u.assigned) a.assigned = localStamp(u.assigned); if (u.due) a.due = localStamp(u.due); if (!a.link) a.link = link(u.url); const opens = when(u.unlock); if (opens && opens > this.now()) a.opens = localStamp(u.unlock); }
   ticked(a, ticks) { const t = ticks[a.id]; return { ...a, done: a.onCanvas ? t !== 'undo' : !!t && t !== 'undo' }; }
+  // Whether it is handed in, and who says so. Canvas goes first, then a grade from an email, then the owner's own word.
+  // state: in, graded, excused, said (the owner says so), open. how: online, tool, paper, none, or empty when Canvas did not say.
+  turned(a, u, tick) {
+    const by = u?.state ? 'Canvas' : '', mail = !by && list(this.ext().canvasGrades?.recent).find(r => 'cv:' + r.id === (a.same || a.id) || (key(r.title) === key(a.title) && key(short(r.course)) === key(a.course))), said = tick && tick !== 'undo';
+    const more = u?.state ? { how: u.how || 'online', read: u.read || '', late: !!u.late, at: localStamp(u.turnedIn), ...(num(u.score) !== null ? { score: u.score, points: num(u.points) } : {}) } : { how: u?.how || '' };
+    a.turned = { state: by && u.state !== 'open' ? u.state : mail && num(mail.score) ? 'graded' : said ? 'said' : 'open', by: by && (u.state !== 'open' || !said) ? by : mail && num(mail.score) ? 'Canvas' : said ? 'you' : '', ...(said && /^\d{4}-/.test(tick) ? { day: tick } : {}), ...more, ...(!by && mail && num(mail.score) ? { score: mail.score, points: num(mail.points) } : {}) }; return a;
+  }
+  // One line for each assignment: what was known, since when and from whom. Later work on grades starts from here.
+  log() { return this.store.get('turned-in', {}); }
+  keepLog() {
+    const now = this.now(), t = now.toISOString(), old = this.log(), rows = { ...old }, today = localDate(now), put = (id, a, w) => {
+      const past = a.due && new Date(a.due) < now, state = w.state === 'open' ? !past ? 'open' : w.by === 'Canvas' && ['online', 'tool'].includes(w.how) && w.read && new Date(w.read) > new Date(a.due) ? 'not turned in' : 'not known' : { in: 'turned in', said: 'turned in' }[w.state] || w.state, was = old[id], row = { title: a.title, course: a.course, due: a.due, state, by: w.by, at: w.at || '', late: !!w.late, ...(w.score !== undefined ? { score: w.score, points: w.points } : {}) };
+      const { t: since, seen: _seen, again, ...rest } = was || {}; if (was && JSON.stringify(rest) === JSON.stringify(row)) { if (_seen !== today) rows[id] = { ...was, seen: today }; return; } rows[id] = { ...row, t: was && was.state === state && was.by === w.by ? since : t, seen: today, ...(again && was.due === a.due ? { again } : {}) };
+    };
+    const have = new Set(); for (const a of this.assignments()) { const id = a.same || a.id; if (have.has(id)) continue; have.add(id); put(id, a, a.turned); }
+    for (const u of this.unlocks()) { const id = 'cv:' + u.id; if (!u.id || !u.due || !u.state || have.has(id) || BUCKET.test(u.title) || this.hidden(u, now)) continue; const a = { title: str(u.title), course: short(u.course), due: localStamp(u.due) }; put(id, a, this.turned({ ...a, id }, u, '').turned); }
+    const keep = localDate(addDays(now, -200)); for (const k in rows) if (rows[k].seen < keep) delete rows[k]; if (JSON.stringify(rows) !== JSON.stringify(old)) this.store.set('turned-in', rows);
+  }
+  // Ask again about this one at that time.
+  again(id, at) { this.store.update('turned-in', {}, rows => { if (rows[id]) rows[id].again = at; }); }
   open() { return this.assignments().filter(a => !a.done); }
   // Remembers when each item was first seen, so "new" works for sources without a posting date.
   markSeen() { const seen = { ...(this.records.settings().seen || {}) }, today = localDate(this.now()), old = localDate(addDays(this.now(), -120)); let changed = false; for (const a of this.assignments()) if (!seen[a.id]) { seen[a.id] = today; changed = true; } for (const k in seen) if (seen[k] < old) { delete seen[k]; changed = true; } if (changed) this.setting(s => { s.seen = seen; }); }
@@ -65,15 +94,17 @@ class School {
     return { run, week, total: week.reduce((n, d) => n + d.mins, 0), log: rows.slice(0, 20).map(r => ({ id: r.id, start: r.start, mins: +r.mins || 0, cls: str(r.cls) })) };
   }
   // ---- the day ----
+  // The names the owner gave their own quiet times, such as a weekly training. They stay on this PC.
+  places() { return list(this.store.get('mind', {}).extra).map(w => str(w.label).trim().toLowerCase()).filter(l => l.length > 2); }
   dayType(d = this.now()) {
-    const day = localDate(d), set = this.records.settings().override?.[day]; if (set) return set; if (d.getDay() === 0 || d.getDay() === 6) return 'W';
+    const day = localDate(d), own = this.places(), set = this.records.settings().override?.[day]; if (set) return set; if (d.getDay() === 0 || d.getDay() === 6) return 'W';
     const all = this.events(), on = all.filter(e => e.day === day), rotation = /^(odd|even)\s+(rev|fwd)$/i, turns = all.filter(e => !e.at24 && rotation.test(e.title.trim())); if (on.some(e => !e.at24 && OFF.test(e.title))) return 'O';
     if (turns.some(e => e.day > day) && turns.some(e => e.day < day) && !turns.some(e => e.day === day)) return 'O'; if (on.some(e => e.at24 && /\bbus\b/i.test(e.title))) return '3';
-    return on.some(e => e.at24 && SPORT.test(e.title) && !/faceoff factory/i.test(e.title) && e.at24 >= '14:30' && e.at24 < (/\bvs\.?\b|\bgame\b/i.test(e.title) ? '18:01' : '17:30')) ? '1' : '2';
+    return on.some(e => e.at24 && SPORT.test(e.title) && !own.some(l => e.title.toLowerCase().includes(l)) && e.at24 >= '14:30' && e.at24 < (/\bvs\.?\b|\bgame\b/i.test(e.title) ? '18:01' : '17:30')) ? '1' : '2';
   }
   training(d = this.now()) {
-    const type = this.dayType(d), day = localDate(d), plans = this.records.all().plans || {}, on = this.events().filter(e => e.day === day && e.at24 && SPORT.test(e.title)), done = new Set(this.records.list('logs').filter(l => l.date === day).map(l => l.src)), rows = [];
-    (plans.types?.[type] || PLANS.types[type] || []).forEach((r, i) => rows.push({ key: 't' + type + i, time: r[0], what: r[1], kind: r[2] })); (plans.days?.[d.getDay()] || []).forEach((r, i) => { if (!(type === 'O' && /after school|after pickup/i.test(r[0])) && !on.some(e => /faceoff factory/i.test(e.title) && /faceoff factory/i.test(r[1]))) rows.push({ key: 'd' + d.getDay() + i, time: r[0], what: r[1], kind: r[2] }); });
+    const type = this.dayType(d), day = localDate(d), plans = this.records.all().plans || {}, on = this.events().filter(e => e.day === day && e.at24 && SPORT.test(e.title)), done = new Set(this.records.list('logs').filter(l => l.date === day).map(l => l.src)), rows = [], onCalendar = what => this.places().some(l => str(what).toLowerCase().includes(l) && on.some(e => e.title.toLowerCase().includes(l)));
+    (plans.types?.[type] || PLANS.types[type] || []).forEach((r, i) => rows.push({ key: 't' + type + i, time: r[0], what: r[1], kind: r[2] })); (plans.days?.[d.getDay()] || []).forEach((r, i) => { if (!(type === 'O' && /after school|after pickup/i.test(r[0])) && !onCalendar(r[1])) rows.push({ key: 'd' + d.getDay() + i, time: r[0], what: r[1], kind: r[2] }); });
     for (const e of on) rows.push({ key: 'c' + e.title + e.day, time: e.time, what: e.title.replace(/[🥍🏀]/gu, '').trim(), kind: /faceoff/i.test(e.title) ? 'faceoff' : /game|tournament/i.test(e.title) ? 'game' : 'practice' }); return rows.map(r => ({ ...r, done: done.has(r.key) }));
   }
   tournaments() { const now = this.now(), today = localDate(now), out = this.records.list('tourn').filter(t => t && !t.sample && t.date >= today).map(t => ({ name: t.name, date: t.date, place: t.loc || '' })), have = new Set(out.map(t => t.name.toLowerCase())); for (const e of this.events()) { const n = e.title.replace(/[🥍🏀]/gu, '').trim(); if (e.day >= today && TOURNAMENT.test(e.title) && /🥍|lacrosse|\blax\b|showcase/i.test(e.title + ' ' + (e.place || '')) && !have.has(n.toLowerCase())) { have.add(n.toLowerCase()); out.push({ name: n, date: e.day, place: e.place || '' }); } } return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8).map(t => ({ ...t, days: days(t.date, now) })); }

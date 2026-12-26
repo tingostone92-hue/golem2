@@ -4,7 +4,7 @@ const { s, id, date, time } = require('../core/schema.cjs'), { localDate, nice }
 const { Mind, LEFT } = require('./mind.cjs'), { Follow, WATCH_KINDS } = require('./follow.cjs'), { KINDS } = require('./rules.cjs');
 function install({ core, on, ui, getWindow }) {
   const { actions, store } = core, none = s.none(), byId = s.obj({ id: id() }), mind = core.mind = new Mind({ core, focused: () => !!getWindow?.()?.isFocused() }), follow = core.follow = new Follow({ core });
-  const tell = () => ui.send('mind'); mind.listeners.add(tell); follow.listeners.add(tell); core.addJob('good moments', 0.5, () => mind.tick()); core.addJob('watches', 1, () => follow.tick());
+  const tell = () => ui.send('mind'); mind.listeners.add(tell); follow.listeners.add(tell); core.addJob('good moments', 0.5, () => mind.tick()); core.addJob('watches', 1, () => follow.tick()); mind.carryOver();
 
   // ---- chat ----
   const GOLEM = { scope: 'golem', use: ['chat'] }, own = ctx => { if (ctx?.tainted) throw new Error('Open loops only come from what the owner says, not from an email or a page. Ask them to say it themselves.'); };

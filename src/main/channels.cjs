@@ -100,7 +100,7 @@ function register(ipc, core, ui) {
   on('undo:run', byId, ({ id }) => records.undo(id));
   on('notices:read', byId, ({ id }) => notices.read(id));
   on('notices:clear', none, () => notices.clear());
-  on('notices:act', s.obj({ id: id({ max: 200, pattern: /^[\w.:|-]+$/ }), act: s.str({ enum: ['done', 'snooze', 'do', 'later', 'open', 'dismiss', 'push', 'drop'] }) }), ({ id, act }) => core.actOnNotice(id, act));
+  on('notices:act', s.obj({ id: id({ max: 200, pattern: /^[\w.:|-]+$/ }), act: s.str({ enum: ['done', 'snooze', 'do', 'later', 'open', 'dismiss', 'push', 'drop', 'turned_in', 'not_yet'] }) }), ({ id, act }) => core.actOnNotice(id, act));
 
   on('memory:list', none, () => ({ items: memory.list({ status: 'any' }).filter(m => m.status !== 'rejected'), review: memory.review() }));
   on('memory:add', s.obj({ text: s.str({ min: 1, max: 500 }), kind: s.str({ enum: ['personal', 'system'], optional: true }) }), ({ text, kind }) => memory.add(text, { kind }));

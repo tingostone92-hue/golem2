@@ -1,3 +1,14 @@
+## New in 5.7
+- **Is it turned in?** Golem looks in the evening and one hour before work is due, and tells you what Canvas does not have yet. Also when you had ticked it off.
+- This needs a Canvas access token: **Systems, Accounts, Canvas, Add an access token**. If your school does not allow one, Golem asks you instead, with **Turned in** and **Not yet**.
+- **School** shows for each assignment whether it is turned in, graded or still open, and who says so.
+- New assignments and grades reach you at the next good moment, not only with the next briefing.
+- Your weekly training time is now a setting on your PC and no longer part of the program. Golem takes it over from your calendar, or asks you to add it once.
+
+Tested with a pretend Canvas. A real school was not part of the tests, so compare School with Canvas for a few assignments first. Golem only reads. It never turns anything in.
+
+Installing by hand: run `Golem-Setup-5.7.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.6
 - **The browser is a tab in Golem's own window**, laid out like Chrome: tabs on top, then the address bar, then the page. No second window opens any more. Links from other parts of Golem open there too.
 - **Choose the account to sign in with** in **Systems, Browser**, or with the round button next to the address bar. Each account has its own sign-ins, so your school account and your own can both stay signed in. Tabs that are open keep the account they started with.
@@ -6,8 +17,6 @@
 - Google may refuse to sign you in inside another app. Golem then offers to open that page in your usual browser.
 
 Tested with a small website of its own in place of the internet. A real sign-in to Google and Windows itself were not part of the tests.
-
-Installing by hand: run `Golem-Setup-5.6.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.5.1
 - Apollo and the productivity specialists are visible in the agent list. Productivity chats and missions are grouped separately.

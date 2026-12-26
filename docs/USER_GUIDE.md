@@ -294,9 +294,19 @@ A plugin is one package with **skills** (instructions Golem follows), **commands
 
 - **Calendar link (works at most schools):** in Canvas open Calendar, press **Calendar Feed**, copy the link, and paste it in **Systems, Accounts, Canvas**. Golem then knows assignments and due dates.
 - **Canvas emails:** if your Canvas emails arrive in a mailbox that is connected, Golem reads new, changed and graded assignments from them.
-- **Access token:** only if your school allows it (Canvas, Account, Settings, New access token). Many schools have switched this off.
+- **Access token:** only if your school allows it (Canvas, Account, Settings, New access token). Many schools have switched this off. It is the only way for Golem to see what you turned in. Canvas ends a student's token after about 30 days; Golem tells you a few days before. You can keep the calendar link next to it.
 
 Golem only reads. It cannot hand in work, post or message a teacher.
+
+## Is it turned in?
+
+- 90 minutes before your quiet hours Golem looks at everything due that night or before 10 AM. One hour before something is due it looks again. It only speaks when something is missing.
+- **With an access token** it reads Canvas right before it speaks. Work you ticked off is checked too.
+- **Without one** it asks you. Press **Turned in** or **Not yet**. After Not yet it asks once more.
+- "I could not check" means that Canvas did not answer. Look in Canvas yourself then.
+- Work on paper is left out. Work that goes through another site is asked about, because Canvas may not know.
+- Golem has to be running. **School** offers to start it with Windows.
+- For work due before school ends it may speak during school. It never speaks in your sleep hours.
 
 ## Computer
 
@@ -348,7 +358,7 @@ Golem stays quiet unless something matters. Each piece of news gets a score from
 
 - **Morning briefing** at 6:00, or 5:55 when your calendar starts with shooting: the top thing, what needs you, today, and what changed. Press the thumb for useful, the bell for noise, the tick when it is settled.
 - **Check-ins** at 3:30, 6:00 and 8:00 PM on school days. One message at most, usually none.
-- **Quiet times**: 9 PM to 6 AM, school, and Faceoff Factory on Thursdays. Change them in **Systems**, **Quiet times and alerts**. Four messages a day is the limit.
+- **Quiet times**: 9 PM to 6 AM, school, and the times you add yourself, such as a weekly training. Change them in **Systems**, **Quiet times and alerts**. Four messages a day is the limit.
 - **Conflicts**: things that overlap, too little time to get there, work due right after a late game, three things due on one day.
 - **Open loops**: tell Golem what you will do. If nothing happens it asks once: push it or drop it.
 - **Watches**: "tell me when my essay is graded". Golem tells you once and stops.

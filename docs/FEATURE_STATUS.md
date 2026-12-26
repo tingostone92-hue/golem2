@@ -49,6 +49,7 @@
 | Google Drive, Docs, Sheets, Slides, Tasks | Needs you | Your Google account. Google's servers answer Golem, but no real account has been connected yet. |
 | Google Calendar by API key or secret link | Needs you | Your key or links. Read only. Tested against a pretend Google and with Google's own public holiday calendar. |
 | Canvas | Needs you | Calendar link and Canvas emails. The access token way is built too, but many schools block tokens. |
+| Turned-in check | Needs you | A Canvas access token, or it asks you. Tested with a pretend Canvas, not with a real school yet. |
 | Phone app and sync | Needs you | Tested in a phone-size browser and with the relay in Cloudflare's local runtime. **Not tried on a real iPhone or Android phone yet, so do not count on it before you have.** |
 | Phone alerts | Needs you | Encryption is tested. Arrival through Apple or Google is not. |
 | Penthouse removal | Works | See [PENTHOUSE_REMOVAL.md](PENTHOUSE_REMOVAL.md). |

@@ -21,7 +21,7 @@ try {
 
   // ---- recurrence ----
   ok(dates({id: 'a', date: '2027-01-04', repeat: 'weekdays'}, '2027-01-04', '2027-01-12').join() === '2027-01-04,2027-01-05,2027-01-06,2027-01-07,2027-01-08,2027-01-11,2027-01-12', 'weekdays skips Saturday and Sunday');
-  ok(dates({id: 'a', date: '2027-01-07', repeat: 'weekly'}, '2027-01-01', '2027-01-31').join() === '2027-01-07,2027-01-14,2027-01-21,2027-01-28', 'weekly repeats on the same weekday (Thursday Faceoff Factory)');
+  ok(dates({id: 'a', date: '2027-01-07', repeat: 'weekly'}, '2027-01-01', '2027-01-31').join() === '2027-01-07,2027-01-14,2027-01-21,2027-01-28', 'weekly repeats on the same weekday (a Thursday training)');
   ok(dates({id: 'a', date: '2027-01-31', repeat: 'monthly'}, '2027-01-01', '2027-05-31').join() === '2027-01-31,2027-03-31,2027-05-31', 'monthly on the 31st skips months without a 31st');
   ok(dates({id: 'a', date: '2028-02-29', repeat: 'yearly'}, '2028-01-01', '2033-12-31').join() === '2028-02-29,2032-02-29', 'yearly on Feb 29 only happens in leap years');
   ok(dates({id: 'a', date: '2027-01-01', recur: {freq: 'daily', interval: 2, count: 3}}, '2027-01-01', '2027-12-31').join() === '2027-01-01,2027-01-03,2027-01-05', 'every 2 days, 3 times');

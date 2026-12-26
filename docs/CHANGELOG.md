@@ -1,5 +1,27 @@
 # Change log
 
+## 5.7.0
+
+New
+- Turned-in check. In the evening, 90 minutes before the quiet hours, and one hour before work is due, Golem reads Canvas again and says what is not turned in. It also catches work that was ticked off but never handed in. It never hands anything in.
+- When Canvas does not answer, Golem tries again for ten minutes and then says that it could not look. It never calls that "not turned in".
+- Without an access token it asks "Did you turn in this?", with Turned in and Not yet, in the inbox, on School and on the phone.
+- School shows for each assignment whether it is turned in, graded, excused, on paper or still open, and who says so.
+- A log of every assignment: what was known, since when and from whom.
+- The end of the Canvas token is known or guessed, and Golem says so four days before. A token can be added or replaced while the calendar link stays. When a token has ended, due dates still come from the link.
+- School offers to start Golem with Windows, because the check only works while Golem runs.
+
+Changed
+- New assignments and grades come at the next good moment instead of with the next briefing.
+- Work due before school ends may interrupt school time. Sleep is never interrupted.
+- A weekly training time stood in the program itself. It is now a setting on the PC. Golem carries it over from the owner's calendar, or asks to add it once.
+
+Fixed
+- Work that a teacher marked missing with a zero counted as done.
+- Work with the same title every week could show the date and state of another week.
+- When Canvas refused one class, its assignments disappeared from the list until the next look.
+- Going from the calendar link to a token announced every due date as changed.
+
 ## 5.6.0
 
 New
