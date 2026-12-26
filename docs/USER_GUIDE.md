@@ -87,7 +87,9 @@ Your agents are in two teams with a lead each:
 
 Press **Compose**, pick **Apollo** or **Titan** and say what you want done. The lead splits the work into tasks, hands each one to the agent of the team that suits it, and writes the result. You can also tell High John, who picks the lead.
 
-To hear how something is going, ask High John, for example "How is my game going?" or "Did I turn in the essay?". He asks the lead and tells you the answer. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
+To hear how something is going, ask High John, for example "How is my game going?" or "Did I turn in the essay?". He asks the lead and tells you the answer.
+
+The moving picture beside a name shows who is working: a checklist for Productivity, code blocks for Development, a gold ring for High John, a clock for Chronos, an envelope for Eshu and a radar for Gid Bot. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
 
 A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
 

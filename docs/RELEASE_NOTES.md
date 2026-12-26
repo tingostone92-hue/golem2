@@ -1,3 +1,9 @@
+## New in 5.12
+- **You can see who is working.** Each team and each of the staff has its own loading animation: a checklist that ticks itself for **Productivity**, code blocks that stack up for **Development**, a gold ring for **High John**, a clock for **Chronos**, a hopping envelope for **Eshu** and a radar for **Gid Bot**.
+- With **Reduce motion** on, they stand still.
+
+Installing by hand: run `Golem-Setup-5.12.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.11
 - **Two teams with a lead each.** Apollo leads **Productivity** (school, grades, calendar). **Titan** is new and leads **Development** (research, writing, planning, code). Chronos, Eshu and Gid Bot work around them.
 - **Ask High John how something is going.** He asks Apollo or Titan and tells you what they say. He can also search what your agents said to each other in every project.
@@ -6,8 +12,6 @@
 - Fixed: a change could be lost when Golem was closed by force at the moment Windows still held the file.
 
 Tested with a pretend AI. GradeBot, RubricChaser and your progress targets are still mostly instructions. Their real tools come in later updates.
-
-Installing by hand: run `Golem-Setup-5.11.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.10
 - **Video call High John or Tutor bot.** They hear you, see what your camera sees, and answer out loud. Ask High John what is around you, or show Tutor bot a math problem.

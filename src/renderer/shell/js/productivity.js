@@ -3,6 +3,7 @@ import { h, fill, icon, badge, empty, ago, page } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { inDept } from './team.js';
 import { groupOf, groupRooms, groupView } from './groupchat.js';
+import { loader } from './loaders.js';
 
 const when = task => task.ended || task.started || task.projectUpdated;
 const time = task => Date.parse(when(task) || '') || 0;
@@ -86,7 +87,7 @@ function missionsPage(root) {
       const history = all.filter(task => task.agent === agent.id), current = history.find(task => activeProject(task) && ['working', 'waiting'].includes(task.status)), latest = history[0];
       const mission = current || latest;
       return h('button.card.pick', { onclick: () => nav.go(`productivity/agent/${agent.id}`) },
-        h('div.row', icon(agent.icon, 17), h('b.grow', agent.name), current && badge(current.status === 'waiting' ? 'Needs your OK' : 'Working now', current.status === 'waiting' ? 'warn' : 'accent')),
+        h('div.row', icon(agent.icon, 17), h('b.grow', agent.name), current?.status === 'working' && loader(agent.id), current && badge(current.status === 'waiting' ? 'Needs your OK' : 'Working now', current.status === 'waiting' ? 'warn' : 'accent')),
         h('p.muted.small', mission ? `${current ? 'Current' : 'Most recent'}: ${mission.title} · ${mission.projectTitle}` : 'No recorded missions yet.'));
     });
     fill(out,

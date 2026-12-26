@@ -3,6 +3,7 @@ import { h, fill, icon, call, run, toast, badge, empty, ago, stamp, toggle, sele
 import { nav, scope } from './state.js';
 import { keyHelp } from './agentmail.js';
 import { pickAI } from './boost.js';
+import { loader } from './loaders.js';
 export const extras = []; // parts that only some agents have: (locker, tools) => element
 const group = (title, ...kids) => h('section.group', h('h2', title), ...kids), lock = why => h('p.muted.small.locked', icon('lock', 13), ' ' + why);
 const OUT = { done: 'Done', blocked: 'Not allowed', failed: 'Failed', stopped: 'Stopped', waiting: 'Asked you', approved: 'Allowed', denied: 'Not allowed', expired: 'Not answered', used: 'Allowed' };
@@ -59,7 +60,7 @@ extras.push((d, { group, row, toggle, set }) => {
   if (!d.mails) return null; const m = d.mails, put = (k, v) => run(async () => { try { set(await call('lockers:set', { who: d.id, key: 'mail_' + k, on: v })); } catch (e) { set(d); throw e; } })(); let who = m.agents.some(a => a.id === 'gradebot') ? 'gradebot' : 'golem';
   return group('What Eshu emails you', h('p.small', 'Only things to act on. What you already saw in Golem is not emailed, several things come as one email, and there are at most 8 of these a day. Answers to you, and questions of Gid Bot in projects, always come. Everything is in Golem too.'),
     m.groups.map(g => row(g.label, g.about, toggle(g.on, v => put(g.id, v), g.label))),
-    row('Send a test', 'One email with a fixed text, to see that it arrives', h('div.row', select(who, m.agents.map(a => [a.id, a.name]), v => { who = v; }, 'Who the test is from'), h('button.btn.sm', { onclick: run(async () => { toast((await call('crew:test', { who })).note); }) }, 'Send test'))));
+    row('Send a test', 'One email with a fixed text, to see that it arrives', h('div.row', select(who, m.agents.map(a => [a.id, a.name]), v => { who = v; }, 'Who the test is from'), h('button.btn.sm', { onclick: run(async e => { const b = e.currentTarget; b.disabled = true; fill(b, loader('eshu'), ' Sending'); try { toast((await call('crew:test', { who })).note); } finally { b.disabled = false; fill(b, 'Send test'); } }) }, 'Send test'))));
 });
 extras.push((d, { group, lock, row, toggle, set, again, fold }) => {
   if (!d.gid) return null; const g = d.gid, put = (key, v) => run(async () => { try { set(await call('lockers:set', { who: d.id, key, ...(typeof v === 'number' ? { n: v } : { on: v }) })); } catch (e) { set(d); throw e; } })(), pw = h('input.input', { type: 'password', maxLength: 200, autocomplete: 'new-password', 'aria-label': 'Password for approving by email', placeholder: g.password ? 'A new password' : 'At least 12 characters' });

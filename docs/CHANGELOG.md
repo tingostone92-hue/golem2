@@ -1,5 +1,13 @@
 # Change log
 
+## 5.12.0
+
+New
+- Each team and each of the staff has its own loading animation: a checklist that ticks itself for Productivity, blocks of code that stack up for Development, a gold ring for High John, a clock for Chronos, a hopping envelope for Eshu and a radar for Gid Bot. They show in chats, projects, the team page, the Group Chat, Missions, the Classroom and update requests.
+
+Changed
+- With Reduce motion on, the loading animations stand still as a finished picture. Before, they only ran very fast.
+
 ## 5.11.0
 
 New

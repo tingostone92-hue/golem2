@@ -1,6 +1,7 @@
 // Conversations: messages, streaming replies, what Golem did, approvals in place, and the message box.
 import { h, fill, icon, iconBtn, call, run, toast, menu, markdown, promptBox, confirmBox, stamp, readImage, safeLink } from './lib.js';
 import { state, on, emit, nav, scope } from './state.js';
+import { loader } from './loaders.js';
 import { golemBall } from './ball.js';
 export const current = { chat: null, id: '', isPrivate: false, agent: '' };
 const agentBy = id => [...state.team.agents, ...(state.team.staff || [])].find(a => a.id === id), agentOf = () => agentBy(current.chat?.agent || current.agent);
@@ -18,22 +19,22 @@ export function approvalCard(a, compact = false) {
   const answer = yes => run(async e => { const box = e.target.closest('.approval'); box.querySelectorAll('button').forEach(b => { b.disabled = true; }); try { const r = await call('approvals:answer', { id: a.id, yes }); if (r.status === 'failed') toast(r.message, { bad: true }); } catch (err) { box.querySelectorAll('button').forEach(b => { b.disabled = false; }); throw err; } });
   return h('div.approval', { class: compact ? 'compact' : '', data: { id: a.id } }, h('div.approval-title', icon('shield', 17), h('b', a.title), a.level >= 4 && h('span.badge.warn', 'always asks')), a.summary && h('p', a.summary), facts.length > 0 && h('details', h('summary', 'Exactly what will happen'), h('div.facts', facts)), h('p.muted.small', a.reason + '.'), h('div.row', h('button.btn.primary.sm', { onclick: answer(true) }, 'Allow once'), h('button.btn.sm', { onclick: answer(false) }, 'Don\'t allow')));
 }
-function stepRow(s) {
+function stepRow(s, who = 'golem') {
   const [ic, word] = STATUS[s.status] || STATUS.done, ap = s.status === 'waiting' && state.approvals.find(a => a.id === s.approvalId);
   if (ap) return approvalCard(ap);
   if (s.creation && s.status === 'done') return state.features.madeCard(s.creation);
-  return h('div.step', { class: s.status }, ic ? icon(ic, 15) : h('span.spin'), h('div.step-text', h('span', s.title, s.status !== 'done' && s.status !== 'running' ? h('em', ' · ' + word) : ''), s.detail && h('div.muted.small', s.detail), s.warning && h('div.warnline', icon('warning', 14), s.warning),
+  return h('div.step', { class: s.status }, ic ? icon(ic, 15) : loader(who), h('div.step-text', h('span', s.title, s.status !== 'done' && s.status !== 'running' ? h('em', ' · ' + word) : ''), s.detail && h('div.muted.small', s.detail), s.warning && h('div.warnline', icon('warning', 14), s.warning),
     s.sources?.length && h('div.sources', s.sources.map(x => h('span.source', safeLink(x.url, x.title || x.url)))),
     s.checks?.length > 0 && h('details.checks', { open: s.checks.some(c => !c.ok) }, h('summary', 'What Golem checked'), s.checks.map(c => h('div.checkrow', { class: c.ok ? 'ok' : 'bad' }, icon(c.ok ? 'check' : 'close', 13), h('span', c.name, c.why && h('em', ' · ' + c.why))))) ), s.open && h('button.link', { onclick: () => nav.go(s.open) }, 'Open'), s.undo && h('button.link', { onclick: run(async e => { await call('undo:run', { id: s.undo }); e.target.replaceWith(h('span.muted.small', 'Undone')); }) }, 'Undo'));
 }
 function messageEl(m, live = false) {
   if (m.role === 'user') return h('div.msg.user', { data: { id: m.id } }, h('div.bubble', m.images?.length && h('div.shots', m.images.map(src => h('img', { src, alt: 'Attached picture' }))), m.text && h('div.plain', m.text)), h('div.msg-tools', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), h('span.muted.small', tokenLabel(tokenCount(m.text))), h('span.muted.small', stamp(m.t))));
-  const el = h('div.msg.golem', { data: { id: m.id } });
+  const el = h('div.msg.golem', { data: { id: m.id } }), who = current.chat?.talk ? m.agent || current.chat.agent || 'orchestrator' : current.chat?.agent || 'golem';
   if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent && m.agent !== 'golem' ? 'An agent that was removed' : 'High John', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
-  if (m.steps?.length) el.append(h('div.steps', m.steps.map(stepRow)));
+  if (m.steps?.length) el.append(h('div.steps', m.steps.map(s => stepRow(s, who))));
   if (m.text) el.append(markdown(m.text));
   if (m.creations?.length) el.append(h('div.madecards', m.creations.map(state.features.madeCard)));
-  if (live && !m.text && !m.steps?.some(s => ['running', 'waiting'].includes(s.status))) el.append(h('div.thinking', h('i'), h('i'), h('i')));
+  if (live && !m.text && !m.steps?.some(s => ['running', 'waiting'].includes(s.status))) el.append(h('div.thinking', loader(who, { size: 28, label: `${agentBy(who)?.name || 'High John'} is working` })));
   const habit = m.used?.find(u => u.title?.startsWith('Habit: ')); if (m.model && !live) el.append(h('p.muted.small.madeby', `Written with ${m.model}${habit ? ' · ' + habit.title : ''}`));
   if (m.note) el.append(h('p.muted.small', m.note));
   if (m.cut) el.append(h('p.muted.small', 'The answer hit the length limit. Ask Golem to carry on.'));

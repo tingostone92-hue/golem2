@@ -3,6 +3,7 @@
 import { h, fill, icon, iconBtn, call, run, toast, dialog, menu, confirmBox, toggle, badge, clock, plural, stamp } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { contact, editAgent, removeAgent } from './team.js';
+import { loader } from './loaders.js';
 
 // ---- faces ----
 const SHAPE = { round: 'M24 3a21 21 0 1 1 0 42a21 21 0 0 1 0-42', drop: 'M24 2C32 13 41 20 41 30a17 17 0 0 1-34 0C7 20 16 13 24 2', cloud: 'M14 41a11 11 0 0 1-4-21a14 14 0 0 1 28 0a11 11 0 0 1-4 21z', egg: 'M24 3c10 0 17 14 17 25a17 17 0 0 1-34 0C7 17 14 3 24 3', pill: 'M16 10h16a14 14 0 0 1 0 28H16a14 14 0 0 1 0-28', tri: 'M20 6q4-6 8 0l17 29q3 8-5 8H8q-8 0-5-8z', box: 'M13 3h22a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H13A10 10 0 0 1 3 35V13A10 10 0 0 1 13 3', gem: 'M20 4q4-3 8 0l15 16q3 4 0 8L28 44q-4 3-8 0L5 28q-3-4 0-8z' };
@@ -116,7 +117,7 @@ function classroomView(root, id) {
     if (m.who === 'note') return h('p.class-note', m.text);
     if (m.who === 'lesson') { const l = m.waiting && c.lessons.find(x => x.id === m.lessonId && x.waiting); return h('div.class-card', h('b', { class: m.ok ? 'oktext' : 'badtext' }, m.missed ? 'Missed this time' : !m.ok ? 'Not understood yet' : m.waiting ? `${c.agent.name} could learn this` : `${c.agent.name} learned this`), h('p', m.text), m.missed && h('p.muted.small', 'It keeps the rule it already had.'), l && [h('p.small.muted', 'This chat had text from outside in it. Golem uses the lesson only after your yes.'), yesOrNo(l)]); }
     const who = m.who === 'teacher' ? TEACHER : c.agent, same = before?.who === m.who && (before.by || '') === (m.by || '');
-    return h('div.class-msg', { class: same ? 'same' : '' }, !same && h('span.who', who.name, m.by && h('span.by', ' · ' + m.by)), !same && face(who.id, 28), h('div.class-bub.plain', m.dots ? h('span.thinking', { role: 'status', 'aria-label': who.name + ' is writing' }, h('i'), h('i'), h('i')) : m.text));
+    return h('div.class-msg', { class: same ? 'same' : '' }, !same && h('span.who', who.name, m.by && h('span.by', ' · ' + m.by)), !same && face(who.id, 28), h('div.class-bub.plain', m.dots ? who === TEACHER ? h('span.thinking', { role: 'status', 'aria-label': who.name + ' is writing' }, h('i'), h('i'), h('i')) : h('span.thinking', loader(who.id, { size: 22, label: who.name + ' is writing' })) : m.text));
   }
   function drawLog() {
     const low = shown !== sel || atEnd(), at = log.scrollTop, out = []; shown = sel; let day = 0;
