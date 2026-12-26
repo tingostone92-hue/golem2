@@ -24,7 +24,7 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 ## Update Requests: change Golem with ChatGPT
 
 1. Open **Email, Update Requests**, type what should change, and press **Send request**. CodeBot reads the code and writes the prompt. This takes a minute or two.
-2. Orchestrator emails it to the address you set. The free ChatGPT may not notice an email by itself, so open ChatGPT and tell it to read that email, or press **Copy prompt** and paste it. Golem cannot see whether ChatGPT has started.
+2. Titan emails it to the address you set. The free ChatGPT may not notice an email by itself, so open ChatGPT and tell it to read that email, or press **Copy prompt** and paste it. Golem cannot see whether ChatGPT has started.
 3. CodeBot looks for the branch every two minutes. When it stopped changing, the rules and all tests run. If something is wrong, CodeBot sends a fix prompt for the same branch, twice at most. Then it asks you.
 4. At **Needs approval**, look at what changed. Points in red need a second yes. **Approve** counts for exactly that commit; when ChatGPT changes something afterwards, you are asked again. **Send back** asks for something different.
 5. GitHub tests it once more, merges it and publishes it, in about 20 minutes. **Update done** means that the new version can be installed. Then **Update ready** shows at the top.
@@ -45,7 +45,7 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 The sections sit on the far left. What belongs to the open one is listed next to them.
 
-- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
+- **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives a lead a project, then all your chats, **High John**, **Apollo**, **Titan** and **Chronos** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Group Chat** shows what your agents say to each other.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
 - **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
@@ -80,7 +80,14 @@ Good to know:
 
 ## Agent team and projects
 
-Press **Compose**, pick **Orchestrator** and say what you want done. It splits the work into tasks, hands each one to the agent that suits it, and writes the result. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
+Your agents are in two teams with a lead each:
+
+- **Productivity**, led by **Apollo**: school, assignments, grades, the calendar and scheduling.
+- **Development**, led by **Titan**: research, writing, planning, code, and getting things done with your apps.
+
+Press **Compose**, pick **Apollo** or **Titan** and say what you want done. The lead splits the work into tasks, hands each one to the agent of the team that suits it, and writes the result. You can also tell High John, who picks the lead.
+
+To hear how something is going, ask High John, for example "How is my game going?" or "Did I turn in the essay?". He asks the lead and tells you the answer. **Projects** shows what is running now, and earlier projects below. You can stop a project and continue it later. Agents ask you for the same things Golem does. Under **Agent team** you can add agents of your own.
 
 A project is a conversation. Write in it whenever you like, also after it is finished: the team knows what it did and carries on. Start a message with @ and a name to write to one agent.
 
@@ -90,7 +97,7 @@ To bring another agent into a chat, press **Loop in** at the top or just say it 
 
 **Group Chat** on the far left shows every message between your agents: tasks, questions, results, approvals, start and stop. Each project has its own chat. Above each message stands who wrote to whom, and each agent has its own color.
 
-- Write in the box at the bottom. Pick an agent or type @ and a name. Without a name it goes to the Orchestrator.
+- Write in the box at the bottom. Pick an agent or type @ and a name. Without a name it goes to Chronos.
 - When a project is finished or cancelled, its chat is saved in the list. You can read, search and delete it. **Follow up** starts a new chat that links to it.
 - **Not part of a project** holds messages that belong to none, such as those with Hermes, update requests and the Classroom.
 - Private chats never appear. Showing messages costs no AI requests.
@@ -102,7 +109,7 @@ Press the name of an agent in the Group Chat, or **Agents** there, to open its l
 ### Chronos, Eshu and Gid Bot
 
 - **Chronos**: ask "Is it possible to ...?". It looks at your projects and at Golem's code. When the team can do it, a **Start project** button appears. Nothing starts before you press it.
-- **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Orchestrator: how far are you?", and it passes your words on.
+- **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Titan: how far are you?", and it passes your words on.
 - **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
 
 ### Text High John

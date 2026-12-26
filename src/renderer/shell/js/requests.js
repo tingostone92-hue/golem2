@@ -1,4 +1,4 @@
-// Update Requests, a tab in Email: changes to Golem itself. CodeBot writes the prompt, the Orchestrator emails it, ChatGPT
+// Update Requests, a tab in Email: changes to Golem itself. CodeBot writes the prompt, Titan emails it, ChatGPT
 // changes the code on GitHub, CodeBot checks it, the owner approves, and GitHub merges and publishes it.
 import { h, fill, icon, call, run, toast, dialog, confirmBox, promptBox, iconBtn, badge, empty, ago, stamp, plural, row, toggle } from './lib.js';
 import { state, nav, scope } from './state.js';
@@ -32,15 +32,15 @@ let cardOpen = false;
 // Which inbox sends, and the one address it sends to.
 function mailBox({ mail, inboxes, hasMail }) {
   if (!hasMail) return h('section.group', h('h2', 'Email to ChatGPT'), row('AgentMail is not connected', 'Without it you copy each prompt into ChatGPT yourself.', h('button.btn.sm', { onclick: () => nav.go('settings/accounts') }, 'Connect')));
-  const from = h('select.input', { 'aria-label': 'Orchestrator\'s inbox' }, inboxes.map(a => h('option', { value: a.id, selected: a.id === mail.inbox }, a.email))), to = h('input.input', { type: 'email', value: mail.to, placeholder: 'you@gmail.com', autocomplete: 'off', maxLength: 254, 'aria-label': 'ChatGPT email address' });
+  const from = h('select.input', { 'aria-label': 'Titan\'s inbox' }, inboxes.map(a => h('option', { value: a.id, selected: a.id === mail.inbox }, a.email))), to = h('input.input', { type: 'email', value: mail.to, placeholder: 'you@gmail.com', autocomplete: 'off', maxLength: 254, 'aria-label': 'ChatGPT email address' });
   const save = async on => { const r = await call('requests:mail', { on, inbox: from.value || '', to: to.value.trim() }); document.activeElement?.blur(); return r; };
   const flip = run(async on => {
     if (!on) { await save(false); toast('Off. Use Copy prompt instead.'); return; } if (!from.value) { redraw(); toast('Make an inbox first.', { bad: true }); return; } const addr = to.value.trim(), box = from.selectedOptions[0].textContent;
-    const yes = await dialog({ title: 'Let Orchestrator send update requests?', body: [h('p', 'From now on Orchestrator emails the prompt of each update request by itself, without asking again.'), row('From', '', box), row('To', '', addr || 'no address yet'), h('p.muted.small', 'Only update requests, and only to this address. You can switch it off at any time.')], actions: [{ label: 'Cancel', value: false }, { label: 'Allow', value: true, primary: true }] });
+    const yes = await dialog({ title: 'Let Titan send update requests?', body: [h('p', 'From now on Titan emails the prompt of each update request by itself, without asking again.'), row('From', '', box), row('To', '', addr || 'no address yet'), h('p.muted.small', 'Only update requests, and only to this address. You can switch it off at any time.')], actions: [{ label: 'Cancel', value: false }, { label: 'Allow', value: true, primary: true }] });
     if (!yes) { redraw(); return; } try { await save(true); toast('On.'); } catch (e) { redraw(); throw e; }
   }), redraw = () => { document.activeElement?.blur(); call('requests:get').then(d => box.replaceWith(mailBox({ ...d, mail: { ...d.mail, to: to.value } }))).catch(() => {}); };
   const changed = run(async () => { if (mail.on) { await save(false); toast('Changed, so sending is off. Switch it on again to allow it.'); } });
-  const box = h('section.group.rq-mail', h('h2', 'Email to ChatGPT'), row('Orchestrator\'s inbox', 'The AgentMail inbox that sends the prompts.', h('div.row', inboxes.length > 0 && from, h('button.btn.sm', { onclick: run(async () => { const name = await promptBox('New inbox for Orchestrator', { placeholder: 'golem-orchestrator', label: 'Create', note: 'The part before @agentmail.to. Leave it empty for a random one.' }); if (name === null) return; await call('agentmail:create', { username: name.trim(), name: 'Golem Orchestrator' }); toast('The inbox is ready.'); }) }, 'New inbox'))),
+  const box = h('section.group.rq-mail', h('h2', 'Email to ChatGPT'), row('Titan\'s inbox', 'The AgentMail inbox that sends the prompts.', h('div.row', inboxes.length > 0 && from, h('button.btn.sm', { onclick: run(async () => { const name = await promptBox('New inbox for Titan', { placeholder: 'golem-titan', label: 'Create', note: 'The part before @agentmail.to. Leave it empty for a random one.' }); if (name === null) return; await call('agentmail:create', { username: name.trim(), name: 'Golem Titan' }); toast('The inbox is ready.'); }) }, 'New inbox'))),
     row('ChatGPT email address', 'An inbox that your ChatGPT can read, such as your own Gmail. ChatGPT has no address of its own.', to), row('Send requests by email', 'Switching this on is your permission for these emails, and only these.', toggle(mail.on, flip, 'Send requests by email')));
   from.addEventListener('change', changed); to.addEventListener('change', changed); return box;
 }

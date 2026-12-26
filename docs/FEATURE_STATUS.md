@@ -7,7 +7,7 @@
 | Capability | Status | Notes |
 | --- | --- | --- |
 | Inbox | Works | Email of all accounts and Golem's own updates in one list. |
-| Agent team and projects | Works, needs an AI key | Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
+| Agent team and projects | Works, needs an AI key | Two teams: Apollo leads Productivity, Titan leads Development. High John can ask either lead. Tested with a pretend AI. How good the plan and the result are depends on your AI, and a project uses several requests of its limit. |
 | Group Chat | Works, needs an AI key | Every message between agents that passes through Golem, by project. Tested with a pretend AI, Hermes and AgentMail, and with 5,000 messages. Emails that AgentMail sends later on a schedule do not show. |
 | Lockers | Works | For every agent. Tested with a pretend AI. |
 | Chronos | Works, needs an AI key | Tested with a pretend AI. How good its answers are depends on your AI. The Start project button on a real phone was not tried. |

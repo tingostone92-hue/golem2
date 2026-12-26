@@ -9,7 +9,7 @@ const tokenLabel = n => `~${Number(n || 0).toLocaleString()} tokens`;
 // Where a chat lives: a project's conversation is on the page of the project.
 const home = c => c?.talk && c.project ? 'projects/' + c.project : c?.id ? 'chat/' + c.id : 'chat';
 // "@Writer make it shorter" goes to the Writer.
-export const mentioned = (text, staff = false) => { const t = text.toLowerCase(); return [...state.team.agents, ...(staff && state.team.staff || [])].sort((a, b) => b.name.length - a.name.length).find(a => t.startsWith('@' + a.name.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t[a.name.length + 1] || ' ')); };
+export const mentioned = (text, staff = false) => { const t = text.toLowerCase(); return [...state.team.agents, ...(staff && state.team.staff || [])].sort((a, b) => b.name.length - a.name.length).find(a => [a.name, a.was].some(n => n && t.startsWith('@' + n.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t[n.length + 1] || ' '))); };
 const drafts = new Map();
 const STATUS = { done: ['check', 'Done'], running: ['', 'Working'], waiting: ['shield', 'Needs your OK'], failed: ['warning', 'Did not work'], blocked: ['shield', 'Blocked'], denied: ['close', 'You said no'], expired: ['clock', 'No answer in time'], stopped: ['stop', 'Stopped'] };
 

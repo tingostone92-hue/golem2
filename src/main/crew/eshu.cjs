@@ -4,9 +4,9 @@ const { clip } = require('../core/util.cjs');
 class Eshu {
   constructor({ groupchat, team, lockers, notices, post }) { Object.assign(this, { chat: groupchat, team, lockers, notices, post }); }
   get on() { return !this.lockers.off('eshu'); }
-  // "Orchestrator: how far are you?" goes to the Orchestrator. Without a name at the start it goes to Chronos.
+  // "Titan: how far are you?" goes to Titan. Without a name at the start it goes to Chronos.
   target(text) {
-    const m = /^\s*@?([\p{L}\p{N}][\p{L}\p{N} ._()-]{0,40}?)\s*[:,]\s*([\s\S]+)$/u.exec(text), all = [{ id: 'golem', name: 'Golem' }, ...this.team.list()], name = m?.[1].toLowerCase().replace(/\s+/g, ''), a = name && all.find(x => x.id !== 'eshu' && [x.id, x.name.toLowerCase().replace(/\s+/g, '')].includes(name));
+    const m = /^\s*@?([\p{L}\p{N}][\p{L}\p{N} ._()-]{0,40}?)\s*[:,]\s*([\s\S]+)$/u.exec(text), all = [{ id: 'golem', name: 'Golem' }, ...this.team.list()], name = m?.[1].toLowerCase().replace(/\s+/g, ''), a = name && all.find(x => x.id !== 'eshu' && [x.id, ...[x.name, x.was || x.name].map(n => n.toLowerCase().replace(/\s+/g, ''))].includes(name));
     return a ? { id: a.id, name: a.name, words: m[2].trim() } : { id: 'chronos', name: 'Chronos', words: text.trim() };
   }
   // Returns the answer as a promise, so that an email can wait for it. Throws at once when it cannot be passed on.

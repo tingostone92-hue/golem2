@@ -27,7 +27,7 @@ test('saved chats open after a restart, can be searched and deleted, and Follow 
 test('two projects at once never mix', async () => {
   let open; const gate = new Promise(r => { open = r; }), w = build(async q => { if (/Your task: /.test(q)) await gate; const goal = /goal: (\w+)/.exec(q)?.[1]; return { text: `Done for ${goal || /project "(\w+)/.exec(q)?.[1]}` }; }); w.core.ai.json = plan('writer', 'planner');
   const a = await w.call('team:start', { title: 'Alpha', goal: 'Alpha is the word' }), b = await w.call('team:start', { title: 'Beta', goal: 'Beta is the word' }); await until(() => w.core.team.running.size === 2); w.core.workshop.heard({ id: 'j1', request: 'uabc' }, ['CodeBot', 'looked']); open(); await w.idle();
-  for (const [p, mine, other] of [[a, 'Alpha', 'Beta'], [b, 'Beta', 'Alpha']]) { const l = (await w.lines(w.room(p.id).id)).join('\n'); assert.ok(l.includes(mine) && !l.includes(other), l); } assert.deepEqual(await w.lines('other'), ['codebot > orchestrator [status] Update request uabc: looked']);
+  for (const [p, mine, other] of [[a, 'Alpha', 'Beta'], [b, 'Beta', 'Alpha']]) { const l = (await w.lines(w.room(p.id).id)).join('\n'); assert.ok(l.includes(mine) && !l.includes(other), l); } assert.deepEqual(await w.lines('other'), ['codebot > titan [status] Update request uabc: looked']);
 });
 test('talk before a project is in the open chat, and that chat becomes the chat of the project', async () => {
   const w = build((q, talk) => talk.at(-1).role === 'tool' ? { text: 'The team has it.' } : /go for it/.test(q) ? use('start_project', { title: 'Camp', goal: 'Plan a lacrosse camp' }) : work(q)); w.core.permissions.setLevel('golem', 3); w.core.ai.json = plan('planner');

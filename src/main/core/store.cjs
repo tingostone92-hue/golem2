@@ -34,7 +34,8 @@ class Store extends EventEmitter {
   load(name) {
     if (this.cache.has(name)) return this.cache.get(name);
     const file = this.file(name);
-    let value;
+    let value = this.waiting(name, file);
+    if (value !== undefined) { this.problems.push({ name, note: 'Finished a save that was interrupted' }); this.mark(name); this.cache.set(name, value); return value; }
     // Killed between the two moves in write(): the newest copy is complete, but still has its temporary name.
     for (const candidate of [file, ...(fs.existsSync(file) ? [] : [file + '.tmp']), file + '.prev']) {
       if (!fs.existsSync(candidate)) continue;
@@ -51,6 +52,12 @@ class Store extends EventEmitter {
     }
     this.cache.set(name, value);
     return value;
+  }
+  // Golem was killed while Windows still held the old file, so the new one could not take its place. It is complete and newer, so it counts.
+  // One that was cut off while it was written cannot be opened, and then the old file is right.
+  waiting(name, file) {
+    if (!fs.existsSync(file) || !fs.existsSync(file + '.tmp')) return undefined; const saved = f => JSON.parse(open(this.key, 'store:' + name, fs.readFileSync(f)).toString('utf8')).saved || '';
+    try { if (saved(file + '.tmp') > saved(file)) return this.read(name, file + '.tmp'); } catch (e) { if (e.code === 'newer') throw e; } return undefined;
   }
   has(name) { return this.load(name) !== undefined; }
   get(name, fallback) { const v = this.load(name); return v === undefined ? structuredClone(fallback) : structuredClone(v); }

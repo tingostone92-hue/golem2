@@ -1,3 +1,14 @@
+## New in 5.11
+- **Two teams with a lead each.** Apollo leads **Productivity** (school, grades, calendar). **Titan** is new and leads **Development** (research, writing, planning, code). Chronos, Eshu and Gid Bot work around them.
+- **Ask High John how something is going.** He asks Apollo or Titan and tells you what they say. He can also search what your agents said to each other in every project.
+- **Every agent is back on the team page**, sorted by team. **New project** lets you choose who leads it.
+- **Study coach is now Tutor bot.** Its lockers and lessons came along. Your old projects still open, with Apollo as their lead.
+- Fixed: a change could be lost when Golem was closed by force at the moment Windows still held the file.
+
+Tested with a pretend AI. GradeBot, RubricChaser and your progress targets are still mostly instructions. Their real tools come in later updates.
+
+Installing by hand: run `Golem-Setup-5.11.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.10
 - **Video call High John or Tutor bot.** They hear you, see what your camera sees, and answer out loud. Ask High John what is around you, or show Tutor bot a math problem.
 - **Set it up once** in **Systems, Texting and calls**: a free Cloudflare account and the Gemini key that Golem already uses. For calls alone, leave the Sendblue fields empty. If you set up texting in 5.9, press **Set up again**.
@@ -6,8 +17,6 @@
 - The page shows in red when the camera is on, and leaving it ends the call. Golem saves the words of a call, never the sound or the pictures. On Gemini's free plan Google may use what it gets to improve its products.
 
 Tested with a pretend Gemini, camera and microphone, and in Cloudflare's own test runtime. No real call was made, so try a short one first. They can misread or miss things.
-
-Installing by hand: run `Golem-Setup-5.10.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.9
 - **Text High John**, also with your computer off. Set it up once in **Systems, Texting**. You need your two Sendblue keys, a free Cloudflare account and the Gemini key that Golem already uses.

@@ -22,17 +22,17 @@ class GidBot {
   projectOf(row) { if (row.ref?.project) return row.ref.project; const c = row.ref?.chatId && this.store.get('chat-' + row.ref.chatId); return c?.project || ''; }
   closeOwn(id) { for (const a of this.permissions.pending()) if (a.actionId === 'carry_on_project' && a.input.id === id) this.permissions.close(a.id, 'denied', 'Stopped'); }
 
-  // The work is finished. Reads the real results; what failed or did not run goes back to the Orchestrator, at most twice.
+  // The work is finished. Reads the real results; what failed or did not run goes back to the lead, at most twice.
   async verify(id, signal) {
-    const { on } = this, room = this.room(id), p = this.team.settings(id); if (on) this.tell(room, 'orchestrator', 'gidbot', 'The work is finished. Please make sure that the checks went through.');
-    const r = await results(this.core, id, signal); if (!r.failed.length) { if (on) this.tell(room, 'gidbot', 'orchestrator', r.text, { kind: 'result' }); return { ok: true, text: r.text }; }
-    const why = r.failed.map(f => `- "${f.title}": ${clip(f.why, 600)}`).join('\n'), again = p.sentBack || 0; if (!on || again >= ROUNDS) { if (on) this.tell(room, 'gidbot', 'orchestrator', `The checks still do not pass${again ? ', and I sent it back twice already' : ''}. This project is not done.\n${why}`, { kind: 'result' }); return { stuck: 'The checks did not pass. ' + r.failed.map(f => `"${f.title}": ${clip(f.why, 200)}`).join(' ') }; }
-    this.tell(room, 'gidbot', 'orchestrator', `This is not done yet, because these checks failed or did not run. Please have it fixed (${again + 1} of ${ROUNDS}).\n${why}`, { kind: 'question' }); const can = a => { try { return !this.team.worker(a).outside && !this.team.off(a); } catch { return false; } };
+    const { on } = this, room = this.room(id), p = this.team.settings(id), lead = this.team.lead(id); if (on) this.tell(room, lead, 'gidbot', 'The work is finished. Please make sure that the checks went through.');
+    const r = await results(this.core, id, signal); if (!r.failed.length) { if (on) this.tell(room, 'gidbot', lead, r.text, { kind: 'result' }); return { ok: true, text: r.text }; }
+    const why = r.failed.map(f => `- "${f.title}": ${clip(f.why, 600)}`).join('\n'), again = p.sentBack || 0; if (!on || again >= ROUNDS) { if (on) this.tell(room, 'gidbot', lead, `The checks still do not pass${again ? ', and I sent it back twice already' : ''}. This project is not done.\n${why}`, { kind: 'result' }); return { stuck: 'The checks did not pass. ' + r.failed.map(f => `"${f.title}": ${clip(f.why, 200)}`).join(' ') }; }
+    this.tell(room, 'gidbot', lead, `This is not done yet, because these checks failed or did not run. Please have it fixed (${again + 1} of ${ROUNDS}).\n${why}`, { kind: 'question' }); const can = a => { try { return !this.team.worker(a).outside && !this.team.off(a); } catch { return false; } };
     return { again: r.failed.slice(0, 5).map(f => ({ title: `Fix "${f.title}"`, agent: can(f.agent) ? f.agent : 'operator', outside: f.outside, brief: `The creation "${f.title}" (${f.id}) did not pass its test:\n${clip(f.why, 1500)}\n\nRead it with read_creation, find the cause and fix it with change_creation. Keep everything else as it is. Golem tests it again afterwards.` })) };
   }
-  // The Orchestrator cannot go on. Gid Bot asks the owner, with a real request that says yes or no to one thing.
+  // The lead cannot go on. Gid Bot asks the owner, with a real request that says yes or no to one thing.
   stuck(id, note) {
-    if (!this.on) return false; const room = this.room(id), p = this.team.project(id); this.tell(room, 'orchestrator', 'gidbot', 'We are stuck: ' + note); this.closeOwn(id);
+    if (!this.on) return false; const room = this.room(id), p = this.team.project(id); this.tell(room, this.team.lead(id), 'gidbot', 'We are stuck: ' + note); this.closeOwn(id);
     const action = this.core.actions.get('carry_on_project'), input = { id }; this.permissions.request(action, input, { actor: 'golem', who: 'gidbot', summary: action.summary(input), reason: 'The project is stuck and nobody works on it now', ref: { chatId: p.talkId, project: id }, ttl: this.patience() }); return true;
   }
 

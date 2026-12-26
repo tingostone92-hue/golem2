@@ -1,6 +1,7 @@
 // Productivity brings assignment chats and the work already recorded by the agent team together.
 import { h, fill, icon, badge, empty, ago, page } from './lib.js';
 import { state, nav, scope } from './state.js';
+import { inDept } from './team.js';
 import { groupOf, groupRooms, groupView } from './groupchat.js';
 
 const when = task => task.ended || task.started || task.projectUpdated;
@@ -18,15 +19,16 @@ const status = task => {
 };
 const tasks = () => state.team.projects.flatMap(project => project.tasks.map(task => ({
   ...task, projectId: project.id, projectTitle: project.title, projectStatus: project.status, projectUpdated: project.updated
-}))).filter(task => PRODUCTIVITY_TEAM.has(task.agent)).sort((a, b) => time(b) - time(a));
-const PRODUCTIVITY_TEAM = new Set(['orchestrator', 'assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot']);
-const agents = () => [...state.team.agents, ...(state.team.staff || [])].filter(agent => PRODUCTIVITY_TEAM.has(agent.id));
+}))).filter(task => mine(task.agent)).sort((a, b) => time(b) - time(a));
+const agents = () => inDept('productivity'), mine = id => agents().some(agent => agent.id === id);
+// Its own projects, and any other one in which somebody of this team has a task.
+const ours = project => project.lead === 'orchestrator' || project.tasks.some(task => mine(task.agent));
 const activeProject = task => ['planning', 'working'].includes(task.projectStatus);
 const projectRoom = id => groupOf(id);
 
 export function productivityList(link, heading) {
   const projects = [...state.team.projects].sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
-  const chats = projects.map(p => ({ project: p, room: projectRoom(p.id) })).filter(x => x.room && x.project.tasks.some(task => PRODUCTIVITY_TEAM.has(task.agent)));
+  const chats = projects.map(p => ({ project: p, room: projectRoom(p.id) })).filter(x => x.room && ours(x.project));
   const rows = chats.slice(0, 30).map(({ project, room }) => link(`productivity/chat/${room.id}`, project.title, 'projects', {
     on: nav.current() === `productivity/chat/${room.id}`
   }));
@@ -48,7 +50,7 @@ function chatsPage(root) {
   const draw = () => {
     const rooms = new Map(groupRooms().map(room => [room.project, room]));
     const projects = [...state.team.projects].sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
-    const rows = projects.map(project => ({ project, room: rooms.get(project.id) })).filter(x => x.room && x.project.tasks.some(task => PRODUCTIVITY_TEAM.has(task.agent)));
+    const rows = projects.map(project => ({ project, room: rooms.get(project.id) })).filter(x => x.room && ours(x.project));
     fill(out, rows.length ? rows.map(({ project, room }) => {
       const active = ['planning', 'working'].includes(project.status);
       return h('button.card.pick', { onclick: () => nav.go(`productivity/chat/${room.id}`) },
@@ -92,8 +94,8 @@ function missionsPage(root) {
       h('section.group', h('h2', 'In progress'), active.length ? h('div.cards', active.map(missionCard)) : empty('No agent missions are active right now.')),
       h('section.group', h('h2', 'Recent missions'), recent.length ? h('div.cards', recent.slice(0, 30).map(missionCard)) : empty('Completed missions and their results will appear here.')),
       h('section.callout.mission-note',
-        h('b', 'Assignment tools are not connected yet'),
-        h('p', 'This view shows work recorded by Golem projects. Apollo and the assignment-specific bots are not configured in this app yet. Canvas monitoring, rubric retrieval and grading, assignment-warning emails, and the planned feedback widget are not active here.')));
+        h('b', 'What works by itself, and what not yet'),
+        h('p', 'Golem checks whether work is turned in, and tells you about new assignments and grades. You see that in School. Finding rubrics, grading against them and your own progress targets are not built yet. This page shows the work your agents did in projects.')));
   };
   root.append(page('Missions', 'A read-only view of the work your agents have actually been assigned.', out));
   draw(); sc.on('team', draw); sc.on('groupchat', draw);

@@ -123,6 +123,12 @@ test('ipc: only the shell page may call, errors are cleaned', async () => {
   for (const url of ['https://evil.test/shell/index.html', 'golem://app/legacy/index.html', 'file:///x']) assert.equal(trustedSender({ senderFrame: { url, parent: null } }), false);
   assert.equal(trustedSender({ senderFrame: { url: ok.senderFrame.url, parent: {} } }), false); await assert.rejects(h.a({ senderFrame: null }, {}), /unknown sender/);
 });
+test('store: killed while Windows held the old file: the finished newer copy counts, a cut-off or older one does not', () => {
+  const fs = require('node:fs'), path = require('node:path'), { Store } = require('../../src/main/core/store.cjs'), dir = tmp(), key = Buffer.alloc(32, 7), at = n => path.join(dir, 'data', n), make = () => new Store({ dir, key });
+  let s = make(); s.set('app', { n: 1 }); s.flush(); const real = fs.renameSync; s.set('app', { n: 2 }); fs.renameSync = () => { throw Object.assign(new Error('held'), { code: 'EBUSY' }); }; try { s.flush(); } finally { fs.renameSync = real; clearTimeout(s.timer); } assert.ok(fs.existsSync(at('app.gdb.tmp')) && fs.existsSync(at('app.gdb')));
+  const cut = fs.readFileSync(at('app.gdb.tmp')), old = fs.readFileSync(at('app.gdb')); s = make(); assert.equal(s.get('app').n, 2, 'nothing is lost'); s.flush(); assert.equal(fs.existsSync(at('app.gdb.tmp')), false); assert.equal(make().get('app').n, 2);
+  fs.writeFileSync(at('app.gdb.tmp'), cut.subarray(0, cut.length - 9)); assert.equal(make().get('app').n, 2, 'a copy that was cut off is left alone'); assert.ok(!fs.readdirSync(path.join(dir, 'data')).some(f => f.includes('damaged'))); fs.writeFileSync(at('app.gdb.tmp'), old); assert.equal(make().get('app').n, 2, 'an older copy never wins');
+});
 test('only data from the first seconds is put aside without asking', () => {
   const { onlyFirstSeconds, putAside } = require('../../src/main/core/aside.cjs'), fs = require('node:fs'), path = require('node:path'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'golem-aside-')), t = Date.now() / 1000;
   assert.equal(onlyFirstSeconds(dir), false); fs.mkdirSync(path.join(dir, 'data')); const f = path.join(dir, 'data', 'a.gdb'); fs.writeFileSync(f, 'x'); fs.writeFileSync(path.join(dir, 'keyring.json'), JSON.stringify({ created: new Date().toISOString() }));

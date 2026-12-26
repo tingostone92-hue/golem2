@@ -1,5 +1,22 @@
 # Change log
 
+## 5.11.0
+
+New
+- Two departments with a lead each. Apollo leads Productivity: Assignment bot, Calendar bot, GradeBot, RubricChaser, Progress report bot and Tutor bot. Titan, who is new, leads Development: Researcher, Writer, Planner, Operator, Reviewer and CodeBot. Chronos, Eshu and Gid Bot are the staff.
+- A project belongs to one lead, who plans it with the own team. High John picks the lead when he starts one, a project offered by Chronos goes to Titan, and under New project the owner chooses.
+- High John can ask Apollo or Titan something and answers with what they say. The lead only looks things up for it. The question and the answer are in the Group Chat.
+- High John can search the group chats of every project, on this PC.
+- The team page shows every agent again, by team. The side menus of Productivity and Develop and the lockers do too.
+
+Changed
+- Study coach is now Tutor bot, with its lockers and lessons. Apollo keeps everything from the Orchestrator. The old names still work after an @ and in an email to Eshu.
+- Projects from before keep Apollo as their lead and may still use everybody.
+- Update requests go through Titan.
+
+Fixed
+- When Golem was ended at the moment Windows still held a data file, the newest change could be lost. It was saved next to the old file, and Golem now takes it from there.
+
 ## 5.10.0
 
 New

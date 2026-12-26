@@ -1,5 +1,5 @@
 'use strict';
-// Update requests: changes to Golem that ChatGPT writes and the owner approves. The Orchestrator takes a request in and sends
+// Update requests: changes to Golem that ChatGPT writes and the owner approves. Titan takes a request in and sends
 // the prompt, CodeBot writes the prompt, watches the branch and checks the change. The steps are plain code; the AI only
 // writes the words of a prompt and of a summary. ChatGPT works in the workshop, a separate copy of the code. On GitHub Golem
 // can read, and start the Publish job for one exact approved commit. It never writes to a repository itself.
@@ -35,8 +35,8 @@ class Workshop {
   start(wish, { by = 'owner' } = {}) {
     if (this.lockers?.()?.off('codebot')) throw new Error('CodeBot is switched off. Switch it on in its locker, in the Group Chat.'); if (!this.ai.ready()) throw new Error('Choose an AI provider first, in Systems.'); if (!this.vault.has(KEY)) throw new Error('Golem needs its GitHub key first. Add it in Systems, Updates.'); if (this.data().jobs.filter(j => !CLOSED.includes(j.status)).length >= 10) throw new Error('Ten open requests is the most. Finish or cancel one first.');
     wish = redact(wish).trim(); let request; do request = 'u' + Array.from(crypto.getRandomValues(new Uint8Array(5)), n => LETTERS[n % LETTERS.length]).join(''); while (this.data().jobs.some(j => j.request === request)); const t = this.stamp();
-    const job = { id: newId('ws'), request, wish, title: clip(wish.replace(/\s+/g, ' '), 60), goal: '', status: 'writing', created: t, updated: t, by, hold: by !== 'owner', branch: `chatgpt/${request}-${slug(wish)}`, start: '', files: [], prompt: '', message: '', round: 0, tries: 0, sha: '', found: [], mails: [], log: [{ at: t, who: by === 'owner' ? 'You' : 'Golem', what: by === 'owner' ? 'typed the request' : 'wrote down your request from a chat' }, { at: t, who: 'Orchestrator', what: 'gave it to CodeBot' }] };
-    const old = this.data().jobs, drop = old.filter(j => CLOSED.includes(j.status)).slice(Math.max(0, KEEP - 11)); this.save({ jobs: [job, ...old.filter(j => !drop.includes(j))] }); this.audit.add({ actor: by, action: 'Update request', target: job.title }); this.speak(job.id, [[job.log[0].who, job.log[0].what, { text: wish }], ['Orchestrator', job.log[1].what]]); this.write(job.id); return this.get(job.id);
+    const job = { id: newId('ws'), request, wish, title: clip(wish.replace(/\s+/g, ' '), 60), goal: '', status: 'writing', created: t, updated: t, by, hold: by !== 'owner', branch: `chatgpt/${request}-${slug(wish)}`, start: '', files: [], prompt: '', message: '', round: 0, tries: 0, sha: '', found: [], mails: [], log: [{ at: t, who: by === 'owner' ? 'You' : 'Golem', what: by === 'owner' ? 'typed the request' : 'wrote down your request from a chat' }, { at: t, who: 'Titan', what: 'gave it to CodeBot' }] };
+    const old = this.data().jobs, drop = old.filter(j => CLOSED.includes(j.status)).slice(Math.max(0, KEEP - 11)); this.save({ jobs: [job, ...old.filter(j => !drop.includes(j))] }); this.audit.add({ actor: by, action: 'Update request', target: job.title }); this.speak(job.id, [[job.log[0].who, job.log[0].what, { text: wish }], ['Titan', job.log[1].what]]); this.write(job.id); return this.get(job.id);
   }
   // Both repositories have to be at the same commit, or ChatGPT would start from something that is not Golem.
   async base() { const main = (await this.read(this.home, '/commits/main')).sha, there = (await this.read(this.copy, '/commits/main')).sha; if (!SHA.test(main) || main !== there) throw problem('ChatGPT-Workspace is not the same as golem2 right now. Run Publish once on GitHub, it brings the copy up to date.', 'sync'); return main; }
@@ -44,7 +44,7 @@ class Workshop {
     if (this.running.has(id)) return this.running.get(id); const j = this.get(id), who = this.coder(); this.change(id, { status: 'writing', note: '', kind: '' });
     const ask = m => this.ai.json(m, { from: 'CodeBot, update requests', send: (a, o) => { const own = this.lockers?.()?.get('codebot').ai; return own || this.boost.settings().on ? this.boost.chat(a, o, own || null) : this.ai.chat(a, o); } });
     const work = (async () => { const base = await this.base(), map = await this.map.at(base), p = await plan(j.wish, { ask, persona: who?.instructions || '', request: j.request, branch: j.branch, base, map, source: f => this.map.source(map, f), lessons: this.lessons.texts() }); return p.possible ? { status: 'waiting', title: p.title, goal: p.goal, files: p.files, outdated: p.outdated, prompt: p.prompt, message: p.prompt, start: base, since: this.stamp() } : { status: 'failed', kind: 'prompt', note: p.why }; })()
-      .catch(e => ({ status: 'failed', kind: 'prompt', note: e.message })).then(async p => { this.running.delete(id); if (!this.has(id) || this.get(id).status !== 'writing') return; this.change(id, p, ['CodeBot', p.prompt ? 'wrote the prompt and gave it back to Orchestrator' : 'could not write the prompt: ' + p.note, { text: p.prompt }]); if (p.prompt) await this.deliver(id); });
+      .catch(e => ({ status: 'failed', kind: 'prompt', note: e.message })).then(async p => { this.running.delete(id); if (!this.has(id) || this.get(id).status !== 'writing') return; this.change(id, p, ['CodeBot', p.prompt ? 'wrote the prompt and gave it back to Titan' : 'could not write the prompt: ' + p.note, { text: p.prompt }]); if (p.prompt) await this.deliver(id); });
     this.running.set(id, work); return work;
   }
 
@@ -64,9 +64,9 @@ class Workshop {
     // Written to the disk before it goes out, so a crash can never lead to the same email twice.
     this.change(id, { hold: false, note: '', mails: [...j.mails, { n, round: j.round, to: m.to, at: this.stamp(), state: 'sending' }].slice(-20) }); this.store.flush();
     try {
-      await this.agentMail.send(m.inbox, { to: [m.to], subject: `Golem update request ${j.request}: ${line(j.title, 80)}${j.round ? ` (message ${j.round + 1})` : ''}`, text: redact(j.message) + `\n\n--\nSent by Golem's Orchestrator for its owner. Request ID ${j.request}.`, once: `golem-${j.id}-${j.round}-${n}` });
-      mark('sent', { ...(this.get(id).status === 'waiting' && !this.get(id).moving ? { status: 'sent' } : {}), since: this.stamp(), reminded: false }); this.change(id, {}, ['Orchestrator', `emailed the prompt to ${m.to}`, { to: 'chatgpt', text: j.message }]); this.audit.add({ actor: 'golem', action: 'Update request emailed', target: m.to, detail: j.request });
-    } catch (e) { const unsure = e.code === 'unsure'; mark(unsure ? 'unsure' : 'failed', { note: e.message }); this.change(id, {}, ['Orchestrator', unsure ? 'could not tell whether the email was sent' : 'could not send the email: ' + e.message, { to: 'you' }]); if (again) throw e; }
+      await this.agentMail.send(m.inbox, { to: [m.to], subject: `Golem update request ${j.request}: ${line(j.title, 80)}${j.round ? ` (message ${j.round + 1})` : ''}`, text: redact(j.message) + `\n\n--\nSent by Golem's Titan for its owner. Request ID ${j.request}.`, once: `golem-${j.id}-${j.round}-${n}` });
+      mark('sent', { ...(this.get(id).status === 'waiting' && !this.get(id).moving ? { status: 'sent' } : {}), since: this.stamp(), reminded: false }); this.change(id, {}, ['Titan', `emailed the prompt to ${m.to}`, { to: 'chatgpt', text: j.message }]); this.audit.add({ actor: 'golem', action: 'Update request emailed', target: m.to, detail: j.request });
+    } catch (e) { const unsure = e.code === 'unsure'; mark(unsure ? 'unsure' : 'failed', { note: e.message }); this.change(id, {}, ['Titan', unsure ? 'could not tell whether the email was sent' : 'could not send the email: ' + e.message, { to: 'you' }]); if (again) throw e; }
     finally { this.sending.delete(id); }
   }
 
@@ -120,7 +120,7 @@ class Workshop {
     if (run?.status !== 'completed') return { ...out, status: 'checking', tests: { state: run ? 'running' : 'soon', url: run?.html_url || '' } }; if (run.conclusion === 'cancelled') return { ...out, status: 'checking', tests: { state: 'cancelled', url: run.html_url } };
     if (run.conclusion !== 'success') return this.bad(j, { ...out, tests: { state: 'failed', url: run.html_url, ...(same && j.tests?.failed ? { failed: j.tests.failed, names: j.tests.names || [], places: j.tests.places || [], lines: j.tests.lines } : await this.why(this.copy, run.id)) } });
     if (same && j.explained === sha) return { ...out, status: 'ready', tests: { state: 'passed', url: run.html_url } }; const x = await this.explain(j, files);
-    return { ...out, status: 'ready', explained: sha, tests: { state: 'passed', url: run.html_url }, summary: x.summary, changed: out.changed.map(f => ({ ...f, what: x.what[f.file] || '' })), found: [...found, ...(x.beyond ? [{ file: '', why: 'CodeBot thinks it goes beyond the request: ' + x.beyond, level: 'flag', ai: true }] : [])], log: [['CodeBot', 'told Orchestrator that it is ready for your yes']] };
+    return { ...out, status: 'ready', explained: sha, tests: { state: 'passed', url: run.html_url }, summary: x.summary, changed: out.changed.map(f => ({ ...f, what: x.what[f.file] || '' })), found: [...found, ...(x.beyond ? [{ file: '', why: 'CodeBot thinks it goes beyond the request: ' + x.beyond, level: 'flag', ai: true }] : [])], log: [['CodeBot', 'told Titan that it is ready for your yes']] };
   }
   // The rules or the tests said no. CodeBot asks ChatGPT to fix it on the same branch, twice at most, then the owner decides.
   async bad(j, out) {
@@ -167,8 +167,8 @@ class Workshop {
     const before = this.get(id); if (this.paused()) throw new Error('Golem is paused. Resume it first.'); if (before.status !== 'ready') throw new Error('This request is not ready to approve.'); if (before.sha !== seen) throw new Error('The change is not the one you looked at any more. Look at it again first.');
     const j = await this.look(id); if (j.problem) throw new Error(j.problem); if (j.status !== 'ready' || j.sha !== seen) throw new Error('ChatGPT changed something in the meantime. CodeBot checks it again, then you decide again.'); if (JSON.stringify(j.found) !== JSON.stringify(before.found)) throw new Error('The list of things to look at changed. Look at it again first.'); if (flags(j.found).length && !sure) throw new Error('Confirm the points in red first.');
     this.change(id, { status: 'merging', pressed: this.stamp(), approved: seen, note: '' }, ['You', `approved ${seen.slice(0, 7)}`]); this.store.flush(); this.audit.add({ actor: 'owner', action: 'Update approved', target: j.title, detail: seen });
-    try { await this.press(JOB + '/dispatches', { ref: 'main', inputs: { what: UPDATE, code: seen } }); this.change(id, {}, ['Orchestrator', 'started the merge']); }
-    catch (e) { if (e.code === 'network') return this.get(id); this.change(id, { status: 'ready', pressed: '', approved: '' }, ['Orchestrator', 'could not start the merge']); throw e; } // after a cut connection GitHub may have started it, so the next look decides
+    try { await this.press(JOB + '/dispatches', { ref: 'main', inputs: { what: UPDATE, code: seen } }); this.change(id, {}, ['Titan', 'started the merge']); }
+    catch (e) { if (e.code === 'network') return this.get(id); this.change(id, { status: 'ready', pressed: '', approved: '' }, ['Titan', 'could not start the merge']); throw e; } // after a cut connection GitHub may have started it, so the next look decides
     return this.get(id);
   }
   // The owner wants something different, or gives ChatGPT another chance after two failed tries.
@@ -184,13 +184,13 @@ class Workshop {
   }
   async published(j) {
     const r = (await this.read(this.home, '/releases?per_page=20')).find(x => !x.draft && String(x.body || '').includes(`Workshop change: \`${j.approved}\``)), version = r?.tag_name?.replace(/^v/, ''), file = r?.assets?.find(a => a.name === `Golem-Setup-${version}.exe` && a.state === 'uploaded' && /^sha256:/.test(a.digest || ''));
-    if (file) return { ...this.finish(j, version), log: [['Orchestrator', `Update done: Golem ${version} can be installed`]] };
+    if (file) return { ...this.finish(j, version), log: [['Titan', `Update done: Golem ${version} can be installed`]] };
     const run = ((await this.read(this.home, JOB + '/runs?per_page=20')).workflow_runs || []).filter(x => String(x.display_title || '').includes(j.approved) && x.id > (j.oldRun || 0)).sort((a, b) => b.id - a.id)[0], late = this.now() - Date.parse(j.pressed) > START;
     if (!run) return late ? { status: 'failed', kind: 'publish', merged: false, note: 'GitHub did not start the job. Nothing was changed.' } : { status: 'merging' }; if (run.status === 'completed' && run.conclusion === 'success') return { status: 'publishing', runUrl: run.html_url };
     if (run.status === 'completed' && j.runId === run.id && run.run_attempt <= j.attempt && !late) return {}; // the second attempt has not begun yet
     const last = (await this.jobs(this.home, run.id)).find(x => x.name === 'publish'), merged = !!last?.steps?.some(s => /^Put the tested commit/.test(s.name) && s.conclusion === 'success'), more = { runUrl: run.html_url, runId: run.id, merged };
-    if (run.status !== 'completed') return { ...more, status: merged ? 'publishing' : 'merging', ...(merged && j.status !== 'publishing' ? { log: [['Orchestrator', 'merged it. The new version is being published']] } : {}) };
-    const w = await this.why(this.home, run.id); return { ...more, attempt: run.run_attempt || 1, status: 'failed', kind: 'publish', note: merged ? 'It is merged, but the new version is not out yet.' : `Your Golem was not changed. ${w.failed[0] ? 'It stopped at "' + w.failed[0] + '".' : ''}`.trim(), log: [['Orchestrator', 'publishing did not work']] };
+    if (run.status !== 'completed') return { ...more, status: merged ? 'publishing' : 'merging', ...(merged && j.status !== 'publishing' ? { log: [['Titan', 'merged it. The new version is being published']] } : {}) };
+    const w = await this.why(this.home, run.id); return { ...more, attempt: run.run_attempt || 1, status: 'failed', kind: 'publish', note: merged ? 'It is merged, but the new version is not out yet.' : `Your Golem was not changed. ${w.failed[0] ? 'It stopped at "' + w.failed[0] + '".' : ''}`.trim(), log: [['Titan', 'publishing did not work']] };
   }
   finish(j, version) { this.save({ done: [{ version, request: j.request, wish: j.wish, title: j.title, summary: j.summary || '', files: (j.changed || []).map(f => f.file), at: this.stamp() }, ...this.data().done.filter(d => d.version !== version)].slice(0, 100) }); this.map.stale = true; return { status: 'done', release: version, pressed: '' }; }
   async versions() { return (await this.read(this.home, '/releases?per_page=30')).filter(r => !r.draft && /^v\d+\.\d+\.\d+$/.test(r.tag_name) && !newer(FIRST, r.tag_name) && newer(this.version, r.tag_name)).map(r => ({ version: r.tag_name.slice(1), at: r.published_at || '' })); }

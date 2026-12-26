@@ -6,7 +6,7 @@ import { callButtons } from './texts.js';
 
 let stream = null, overlay = null, selected = 'orchestrator', startingCall = false;
 const visibleAgents = () => [...state.team.agents, ...(state.team.staff || [])]
-  .filter(a => ['orchestrator', 'assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot', 'chronos'].includes(a.id) && a.runs !== 'scripts');
+  .filter(a => (a.dept === 'productivity' || a.leads || a.id === 'chronos') && a.runs !== 'scripts');
 
 function stopCamera() {
   stream?.getTracks().forEach(track => track.stop());
@@ -65,7 +65,7 @@ function callView(root) {
         h('div.row', h('button.btn', { onclick: async () => { try { await startCamera(); draw(); } catch (e) { toast(e.message || 'Golem could not open the camera.', { bad: true }); } } }, stream ? 'Camera is on' : 'Start camera preview'),
           stream && h('button.btn.sm', { onclick: () => { stopCamera(); draw(); } }, 'Turn off camera'))));
   };
-  root.append(page('Call', 'A voice conversation with Apollo or another productivity agent.', out));
+  root.append(page('Call', 'A voice conversation with a lead or an agent, or a video call.', out));
   draw(); const look = st => { if (live !== !!st.calls) { live = !!st.calls; draw(); } }; call('texts:state').then(look).catch(() => {}); sc.on('texts', look);
   sc.on('team', draw);
   sc.add(() => { if (!startingCall && !voiceState.talk) stopCamera(); });
