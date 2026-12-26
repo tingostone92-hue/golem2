@@ -1,9 +1,17 @@
+## New in 6.4
+- **Tutor bot no longer guesses at algebra.** Before he says that a step is right or wrong, Golem works it out exactly, with real fractions. This works on calls and in the chat.
+- **Start right away.** On the call page, press **Math** or **French** under Tutor bot.
+- **An asteroid shower when you unlock Golem.** It takes two seconds and you can already click. Switch it off, or press **See it**, in **Systems**, under how Golem looks. It stays off with **Less movement**.
+- **Press Set up again once** in **Systems, Texting and calls** after this update, so the calls get Tutor bot's new skills and High John's memory too.
+
+Installing by hand: run `Golem-Setup-6.4.7.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Checked with 4,000 random problems of five kinds, and with a pretend Gemini. A real call has not been tried. To test it, show him three algebra problems and get one step wrong on purpose.
+
 ## New in 5.18
 - **From an idea to a project.** Tell **Chronos** your idea in the Group Chat. Press **Start project** and CodeBot writes the code, or **Start, ChatGPT writes the code** and you get a prompt to copy.
 - **Paste the answer back** in the same chat. Reviewer tests it first, and Gid Bot asks for your yes. If it does not work, copy what is wrong and give that to ChatGPT.
 - **Research with Chronos.** Open **Productivity, Research notes**, type a topic, and Chronos sits beside the page in the browser. Press **Save to notes** under an answer to keep it with its sources.
-
-Installing by hand: run `Golem-Setup-5.18.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 Tested the whole way with a pretend AI and the real test window: code that breaks, code that works, a yes and a no. To try it, take one small idea through once each way.
 

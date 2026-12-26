@@ -2,7 +2,7 @@
 // It answers one phone only, the owner's, and only what Sendblue really sent. Golem on the PC tells it what is due and what is planned,
 // and fetches the conversation. It can change nothing: what the owner wants saved waits here until Golem is open.
 import { DurableObject } from 'cloudflare:workers';
-const VERSION = 4, MAX = 200_000, MEMO = 600_000, KEEP = 400, DAYS = 30 * 864e5, TALK = 24, MOST = 200, LONG = 1500, OLD = 300;
+const VERSION = 5, MAX = 200_000, MEMO = 600_000, KEEP = 400, DAYS = 30 * 864e5, TALK = 24, MOST = 200, LONG = 1500, OLD = 300;
 const say = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }), bytes = t => new TextEncoder().encode(t);
 // Sendblue signs the time and the exact text of each call with a secret that only it and this worker have.
 async function signed(req, raw, secret) {

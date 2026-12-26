@@ -15,6 +15,7 @@
 | Eshu and Gid Bot | Works | Inside Golem. Scripts, no AI needed. |
 | Texting with High John | Needs you | Two Sendblue keys, a Cloudflare token and a Gemini key. Tested against a pretend Sendblue and Gemini, and in Cloudflare's local runtime. **No real text was sent.** Phone calls are not possible yet. |
 | High John's memory | Works | Searches everything Golem keeps on this PC. In texts and calls it is off at first and needs the helper of 5.14 or newer. Supermemory is optional. Tested with pretend services. |
+| Tutor bot's exact algebra | Works | Plus, minus, times, divided by, brackets and whole powers. No roots of letters, angles or geometry; there he says that he worked it out himself. On calls it needs Set up again once. |
 | Video calls with High John and Tutor bot | Needs you | A Cloudflare token and a Gemini key. Tested against a pretend Gemini Live with a pretend camera and microphone, and in Cloudflare's local runtime. **No real call was made.** Not Apple FaceTime. High John's ring follows things in filmed tests; it was not tried on a real phone. |
 | List of calls and token counter | Works | Voice calls in Golem and video calls. The tokens are what the AI provider reports. Only the words are kept. |
 | Email from Eshu | Needs you | The key of the AgentMail account that has Eshu's inbox, your address and the switch, all in Eshu's locker. Tested against two pretend AgentMail accounts. No real email was sent. |

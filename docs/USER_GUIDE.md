@@ -165,7 +165,7 @@ The number above the buttons is what Gemini counted for this call so far. It goe
 
 **Your calls** are on the **Call** page, with their length, tokens and words. Press one to read it or to delete it. A video call shows up there once Golem on your computer is open.
 
-Hold a page still and press **Look closely** for small print or handwriting. Tutor bot reads the problem back first, so tell it when it read something wrong. For French, ask Tutor bot to speak French with you.
+Hold a page still and press **Look closely** for small print or handwriting. Tutor bot reads the problem back first, so tell it when it read something wrong. For algebra he works each step out exactly before he says that it is right. Under **Tutor bot** on the call page, press **Math** or **French** to start with that right away.
 
 The red sign means that the camera is on. Leaving the page ends the call. A call can last 30 minutes, and there are two hours a day. How many calls Gemini's free plan allows in a day is up to Google.
 
@@ -273,7 +273,7 @@ If you run Hermes Agent, open **Systems**, **Accounts**, **Connect Hermes** and 
 | Ctrl + Shift + Space | Talk to Golem |
 | Ctrl + Alt + S | Stop everything Golem is doing on the computer |
 | Ctrl + K | Find a page, chat or setting |
-| Ctrl + Shift + L | Lock Golem with your PIN |
+| Ctrl + Shift + L | Lock Golem with your PIN. After unlocking, a short asteroid shower plays. Its switch is in Systems, with the colours and text |
 
 **Search:** click the bar at the top or press Ctrl+K. It finds settings, tools, plugins, tabs, chats and Windows' own settings pages.
 

@@ -1,5 +1,17 @@
 # Change log
 
+## 6.4.7
+
+New
+- Tutor bot checks algebra exactly, on calls and in Golem: steps, answers, equations, inequalities and two equations with two letters. Code works it out, not the AI's guess.
+- On the call page, Tutor bot can start right away with math or with French.
+- A two-second asteroid shower after unlocking Golem with the PIN, with its own switch and a See it button in Systems.
+
+Changed
+- Tutor bot says when he worked something out himself and may be wrong. Before, he sounded equally sure about everything.
+- In language practice he helps with two or three words when the owner is stuck, and names the new words worth keeping at the end.
+- The version goes from 5.18.0 to 6.4.7, the number the owner chose for the last update of the plan.
+
 ## 5.18.0
 
 New

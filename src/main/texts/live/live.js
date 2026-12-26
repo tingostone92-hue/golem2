@@ -4,13 +4,13 @@ import { Track, gray, SIDE } from '/live/track.js';
 const app = document.getElementById('app'), $ = (tag, props = {}, ...kids) => { const [t, ...c] = tag.split('.'), e = document.createElement(t); if (c.length) e.className = c.join(' '); for (const [k, v] of Object.entries(props)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && !k.startsWith('aria')) e[k] = v; else e.setAttribute(k, v); } e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const NAME = { john: 'High John', tutor: 'Tutor bot' }, ABOUT = { john: 'Ask about anything around you.', tutor: 'Show a math problem, or practice a language out loud.' };
 const ask = async (path, body) => { const r = await fetch('/live/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.e || 'no'); return d; };
-let me = null, who = 'john', call = null, wantCam = true, note = '';
+let me = null, about = '', who = 'john', call = null, wantCam = true, note = '';
 
 function closed(text) { app.replaceChildren($('div.start', {}, $('h1', {}, 'This link does not work any more'), $('p.muted', {}, text))); }
 function start() {
-  app.className = ''; const cam = $('input', { type: 'checkbox', checked: wantCam, onchange: () => { wantCam = cam.checked; } }), pick = w => $('button', { type: 'button', onclick: () => begin(w) }, $('b', {}, 'Call ' + NAME[w]), $('span.muted.small', {}, ABOUT[w]));
+  app.className = ''; const cam = $('input', { type: 'checkbox', checked: wantCam, onchange: () => { wantCam = cam.checked; } }), topic = (t, label) => $('button.chip', { type: 'button', onclick: () => begin('tutor', t) }, label), pick = w => $('button', { type: 'button', onclick: () => begin(w) }, $('b', {}, 'Call ' + NAME[w]), $('span.muted.small', {}, ABOUT[w]));
   const keep = $('button.link', { type: 'button', onclick: async () => { try { me = { ...me, ...await ask('keep', {}) }; note = 'This device stays signed in for 90 days. Save this page as a bookmark to call again.'; } catch { note = 'That did not work. Open a new link.'; } start(); } }, 'Keep this device signed in, so I can call without a new link'), leave = $('button.link', { type: 'button', onclick: async () => { await ask('leave', {}).catch(() => {}); closed('This device is signed out. Get a new link from High John or from Golem on your computer.'); } }, 'Sign this device out');
-  app.replaceChildren($('div.start', {}, $('h1', {}, me.name ? `Hi ${me.name}, who do you want to call?` : 'Who do you want to call?'), note && $('p', { role: 'status' }, note), $('div.who', {}, pick('john'), pick('tutor')), $('label.check', {}, cam, 'Start with the camera on'), $('p.muted.small', {}, 'Your voice and one picture a second go to Google\'s Gemini through your own helper. Sound and pictures are not saved there. The words of the call are, so you can read them in Golem. On Gemini\'s free plan Google may use what it gets to improve its products, so keep private things and other people out of the picture.'), me.kept ? null : keep, leave));
+  app.replaceChildren($('div.start', {}, $('h1', {}, me.name ? `Hi ${me.name}, who do you want to call?` : 'Who do you want to call?'), note && $('p', { role: 'status' }, note), $('div.who', {}, pick('john'), pick('tutor'), $('div.topics', {}, $('span.muted.small', {}, 'Tutor bot, right away with:'), topic('math', 'Math'), topic('french', 'French'))), $('label.check', {}, cam, 'Start with the camera on'), $('p.muted.small', {}, 'Your voice and one picture a second go to Google\'s Gemini through your own helper. Sound and pictures are not saved there. The words of the call are, so you can read them in Golem. On Gemini\'s free plan Google may use what it gets to improve its products, so keep private things and other people out of the picture.'), me.kept ? null : keep, leave));
 }
 
 // ---- sound out: pieces of 24 kHz sound, one after the other, dropped at once when the owner starts to talk ----
@@ -28,7 +28,7 @@ class LiveCall {
     if (wantCam) await this.camera(true); this.wake = await navigator.wakeLock?.request('screen').catch(() => null); if (this.over) return undefined; this.connect(); this.eye = setInterval(() => this.look(), 1000); this.beat = setInterval(() => this.send(JSON.stringify({ t: 'here' })), 8000); return undefined;
   }
   connect(again) {
-    const ws = this.ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/live/ws?who=${this.who}${again ? '&again=1' : ''}`); ws.binaryType = 'arraybuffer';
+    const ws = this.ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/live/ws?who=${this.who}${about ? '&about=' + about : ''}${again ? '&again=1' : ''}`); ws.binaryType = 'arraybuffer';
     ws.onmessage = e => {
       if (this.ws !== ws) return; if (typeof e.data !== 'string') { this.voice.play(e.data); return; } const m = JSON.parse(e.data);
       if (m.t === 'ready') { this.tries = 0; this.live = true; this.state = ''; this.last = null; this.draw(); } if (m.t === 'hush') this.voice.hush(); if (m.t === 'find') this.snap(m.n); if (m.t === 'mark') this.mark(m); if (m.t === 'unmark') this.unmark(); if (m.t === 'use') { this.tokens = (m.in || 0) + (m.out || 0); this.count(); } if (m.t === 'end') this.end(m.why || ''); if (m.t === 'words') { if (m.who === 'owner') { if (!this.mine) this.lines.them = ''; this.mine = true; this.lines.you = m.text; } else { this.mine = false; this.lines.them = m.text; } this.words(); }
@@ -85,7 +85,7 @@ class LiveCall {
   }
   end(why) { if (this.over) return; this.over = true; this.unmark(); clearInterval(this.eye); clearInterval(this.beat); this.voice?.hush(); for (const s of [this.mic, this.cam]) s?.getTracks().forEach(t => t.stop()); this.video.srcObject = null; try { this.ws?.close(); } catch { /* closed already */ } this.ctx?.close().catch(() => {}); this.wake?.release().catch(() => {}); call = null; note = why || 'The call has ended.'; start(); }
 }
-function begin(w) { note = ''; who = w; call = new LiveCall(w); call.begin().catch(() => call?.end('The call could not start. Try again.')); }
+function begin(w, t = '') { note = ''; who = w; about = t; call = new LiveCall(w); call.begin().catch(() => call?.end('The call could not start. Try again.')); }
 const gone = why => { if (call) { call.send(JSON.stringify({ t: 'stop' })); call.end(why); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) gone('The call ended when you left this page, so the camera is off.'); }); addEventListener('pagehide', () => gone(''));
 (async () => {

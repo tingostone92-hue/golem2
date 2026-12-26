@@ -2,7 +2,7 @@
 // Texting with High John, and live video calls with High John or Tutor bot. Both come from a small worker in the owner's own Cloudflare account
 // (john-worker.js and live-worker.js, with the call page in live/), so they also work while this PC is off. Golem sets it up, tells it what is due and planned, and fetches the conversation. The keys are kept in the vault.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { upload, undeploy } = require('../phone/link.cjs'), { nowIso, clip, localDate, addDays, newId } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { openTasks } = require('../core/golem-actions.cjs'), { noticeFacts } = require('../knowledge/memory.cjs');
-const SENDBLUE = 'https://api.sendblue.com', GEMINI = 'https://generativelanguage.googleapis.com/v1beta', SECRET = 'high-john-texts', BOOK = 'texts', MODEL = 'gemini-3.5-flash-lite', LIVE = 'gemini-3.8-live', HELPER = 4, KEEP = 300, FRESH = 36e5, MOST = 20;
+const SENDBLUE = 'https://api.sendblue.com', GEMINI = 'https://generativelanguage.googleapis.com/v1beta', SECRET = 'high-john-texts', BOOK = 'texts', MODEL = 'gemini-3.5-flash-lite', LIVE = 'gemini-3.8-live', HELPER = 5, KEEP = 300, FRESH = 36e5, MOST = 20;
 const SHARES = { school: ['Schoolwork', 'What is due in the next two weeks and whether it is turned in. No grades'], calendar: ['Calendar', 'The next seven days: title, time and place'], tasks: ['Tasks', 'What is open in your planner for the next two weeks'] };
 // The male voices that Gemini has, for Tutor bot, the calm ones first. Google gives each a word; the rest says the same in plain words.
 const VOICES = [['Schedar', 'Calm and even'], ['Umbriel', 'Easy-going'], ['Algieba', 'Smooth'], ['Enceladus', 'Soft and breathy'], ['Iapetus', 'Clear'], ['Achird', 'Friendly'], ['Zubenelgenubi', 'Casual'], ['Sadaltager', 'Knowing'], ['Rasalgethi', 'Informative'], ['Charon', 'Informative, the voice of High John'], ['Alnilam', 'Firm'], ['Orus', 'Firm'], ['Algenib', 'Gravelly'], ['Puck', 'Upbeat'], ['Sadachbia', 'Lively'], ['Fenrir', 'Excitable']];
@@ -14,7 +14,7 @@ const PRICE = { 'in:audio': 3, 'in:video': 1, 'in:text': 0.75, 'out:audio': 12, 
 // The helper as one file: the texts, the calls, and the call page with its files inside.
 function helper() {
   const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), js = 'text/javascript; charset=utf-8', page = { '/live': ['text/html; charset=utf-8', read('live/index.html')], '/live/live.css': ['text/css; charset=utf-8', read('live/live.css')], '/live/live.js': [js, read('live/live.js')], '/live/track.js': [js, read('live/track.js')], '/live/mic.js': [js, read('../../renderer/shell/js/recorder.js')] };
-  return read('john-worker.js').replace(/^\/\/ LIVE: .*$/m, () => read('live-worker.js').replace('PAGE = {};', () => `PAGE = ${JSON.stringify(page)};`));
+  return read('john-worker.js').replace(/^\/\/ LIVE: .*$/m, () => read('../school/algebra.cjs').replace(/^'use strict';$/m, '').replace(/^module\.exports = .*$/m, '') + read('live-worker.js').replace('PAGE = {};', () => `PAGE = ${JSON.stringify(page)};`));
 }
 const hosts = rows => [...new Set(rows.map(x => { try { return new URL(x).host; } catch { return ''; } }).filter(Boolean))];
 

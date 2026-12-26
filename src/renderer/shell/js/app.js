@@ -13,6 +13,7 @@ import { compose as email, FOLDERS, HELD } from './mail.js';
 import { groupList, loadGroups } from './groupchat.js';
 import { productivityList } from './productivity.js';
 import { startSky } from './sky.js';
+import { arm, armed, shower } from './shower.js';
 import { startGlass, setGlass, refreshGlass } from './glass.js';
 
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
@@ -108,7 +109,7 @@ matchMedia('(max-width: 820px)').addEventListener('change', e => { if (e.matches
 function lockScreen() {
   const box = $('#lock'), msg = h('p.badtext', { role: 'alert' }), pin = h('input.input', { type: 'password', autocomplete: 'off', placeholder: 'PIN', 'aria-label': 'PIN', maxLength: 24 });
   document.querySelectorAll('dialog').forEach(d => d.close()); $('#app').hidden = true; fill($('#main')); fill($('#sidebar')); box.hidden = false;
-  fill(box, h('form', { onsubmit: async e => { e.preventDefault(); try { if (await call('sentry:unlock', { pin: pin.value })) { location.reload(); return; } msg.textContent = 'That is not the PIN.'; } catch (x) { msg.textContent = x.message; } pin.value = ''; pin.focus(); } }, h('span.mark', icon('lock', 30)), h('h1', 'Golem is locked'), pin, h('button.btn.primary', { type: 'submit' }, 'Unlock'), msg)); setTimeout(() => pin.focus(), 50);
+  fill(box, h('form', { onsubmit: async e => { e.preventDefault(); try { if (await call('sentry:unlock', { pin: pin.value })) { arm(); location.reload(); return; } msg.textContent = 'That is not the PIN.'; } catch (x) { msg.textContent = x.message; } pin.value = ''; pin.focus(); } }, h('span.mark', icon('lock', 30)), h('h1', 'Golem is locked'), pin, h('button.btn.primary', { type: 'submit' }, 'Unlock'), msg)); setTimeout(() => pin.focus(), 50);
 }
 function look(p) { const r = document.documentElement, light = p.theme === 'light' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches); r.dataset.theme = light ? 'light' : 'dark'; r.dataset.accent = p.accent; r.style.fontSize = (p.textSize || 1) * 100 + '%'; r.classList.toggle('still', !!p.reduceMotion); setGlass(p.glass); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => look(state.prefs));
@@ -132,10 +133,10 @@ on('prefs', p => { look(p); sides(); }); for (const t of ['chats', 'memory', 'te
 on('notices', () => { const n = state.notices[0]; if (n && !n.read && n.open?.startsWith('projects/') && n.open === route && document.hasFocus()) { call('notices:read', { id: n.id }).catch(() => {}); return; } if (n && !n.read && Date.now() - Date.parse(n.t) < 3000 && n.important && document.hasFocus()) toast(n.title, { action: 'Open', onaction: () => nav.go(n.open || 'inbox'), ms: 9000 }); });
 async function start() {
   Object.assign(state, await call('app:state')); look(state.locked ? state.look : state.prefs); startSky($('#sky'), () => refreshGlass({ sky: true })); startGlass($('#sky'));
-  if (state.locked) { lockScreen(); return; }
+  if (state.locked) { lockScreen(); return; } const show = armed() && state.prefs.unlockShow !== false && state.prefs.setupDone;
   state.team = await call('team:get'); await loadGroups(); installFeatures(addView); tabsFrom(() => [['chat', 'New chat', 'plus', 'chat'], ['inbox', 'Email inbox', 'inbox', 'inbox'], ...MODULES.map(([id, label, ic]) => [id, label, ic, id]), ...MORE]);
   if (innerWidth <= 820) $('#app').classList.add('side-off'); $('#app').hidden = false; const open = () => { nav.go(state.prefs.startPage); if (state.meta.oldCopies === 'waiting' && !sessionStorage.getItem('later')) oldBanner(); };
-  if (!state.prefs.setupDone) setupView(open); else open();
+  if (!state.prefs.setupDone) setupView(open); else open(); if (show) requestAnimationFrame(() => shower()); // after everything is there, so it holds nothing up
 }
 function oldBanner() { const el = h('div.banner', icon('shield', 18), h('span.grow', 'Your Golem 2.2 data is now encrypted. The old unencrypted copies are still on this PC.'), h('button.btn.primary.sm', { onclick: async () => { await removeOld(); if (state.meta.oldCopies !== 'waiting') el.remove(); } }, 'Remove old copies'), h('button.btn.sm', { onclick: () => { sessionStorage.setItem('later', '1'); el.remove(); } }, 'Later')); $('#head').after(el); }
 start().catch(e => { document.body.append(h('p.badtext.pad', 'Golem could not start: ' + e.message)); });
