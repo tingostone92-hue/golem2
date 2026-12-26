@@ -111,10 +111,23 @@ You can text High John and get an answer while your computer is off.
 
 1. In [Sendblue](https://dashboard.sendblue.com), copy your API key and API secret. On the free plan, also add your own phone as a contact and text the number once.
 2. On [API Tokens](https://dash.cloudflare.com/profile/api-tokens) in a free Cloudflare account, create a token from the template **Edit Cloudflare Workers**. It is used once and not saved.
-3. Open **Systems, Texting, Set up**. Paste the keys and the token, and type the Sendblue number and your own phone number. Never paste a key in a chat.
+3. Open **Systems, Texting and calls, Set up**. Paste the keys and the token, and type the Sendblue number and your own phone number. Never paste a key in a chat.
 4. Press **Send test**, then text back.
 
 High John works from a copy of your schoolwork, calendar and tasks, which stays as it was while the computer is off. From there nothing can be changed. What you ask High John to save shows up in your inbox in Golem with **Add to planner**.
+
+### Video call High John or Tutor bot
+
+They hear you, see what your camera sees, and answer out loud. It is a private web page and not Apple's FaceTime.
+
+1. Set it up in **Systems, Texting and calls, Set up**. For calls alone, leave the Sendblue fields and your phone number empty and paste only the Cloudflare token.
+2. On your computer: open **Call** and press **High John** or **Tutor bot**. The page opens in your web browser and uses your webcam.
+3. On your phone: scan the code from **Call from your phone**, or text High John "video call" and open the link. To call again without a new link, press **Keep this device signed in** and save the page as a bookmark.
+4. Allow the microphone and the camera when the browser asks.
+
+Hold a page still and press **Look closely** for small print or handwriting. Tutor bot reads the problem back first, so tell it when it read something wrong. For French, ask Tutor bot to speak French with you.
+
+The red sign means that the camera is on. Leaving the page ends the call. A call can last 30 minutes, and there are two hours a day. How many calls Gemini's free plan allows in a day is up to Google.
 
 If your own texts get no answer, open Settings, Apps, Messages, Send & Receive on your iPhone and start new conversations from your phone number, not from an email address.
 

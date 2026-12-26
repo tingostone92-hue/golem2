@@ -1,3 +1,14 @@
+## New in 5.10
+- **Video call High John or Tutor bot.** They hear you, see what your camera sees, and answer out loud. Ask High John what is around you, or show Tutor bot a math problem.
+- **Set it up once** in **Systems, Texting and calls**: a free Cloudflare account and the Gemini key that Golem already uses. For calls alone, leave the Sendblue fields empty. If you set up texting in 5.9, press **Set up again**.
+- **To call:** open **Call** on your computer, scan the code with your phone, or text High John "video call". It works while your computer is off.
+- It is a private web page, not Apple's FaceTime, because Apple has no way for an app like Golem to answer FaceTime.
+- The page shows in red when the camera is on, and leaving it ends the call. Golem saves the words of a call, never the sound or the pictures. On Gemini's free plan Google may use what it gets to improve its products.
+
+Tested with a pretend Gemini, camera and microphone, and in Cloudflare's own test runtime. No real call was made, so try a short one first. They can misread or miss things.
+
+Installing by hand: run `Golem-Setup-5.10.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.9
 - **Text High John**, also with your computer off. Set it up once in **Systems, Texting**. You need your two Sendblue keys, a free Cloudflare account and the Gemini key that Golem already uses.
 - **Only your own phone** gets an answer.
@@ -6,8 +17,6 @@
 - Phone calls are not part of this yet.
 
 Tested with a pretend Sendblue and Gemini, and in Cloudflare's own test runtime. No real text was sent, so press **Send test** first.
-
-Installing by hand: run `Golem-Setup-5.9.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.8
 - **One sender.** Everything Golem emails you now comes from Eshu, and each email says which agent it is from, like "GradeBot: Test from Golem".

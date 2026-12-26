@@ -50,7 +50,8 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Search service | Search words | Search and research |
 | Websites | A normal page request that says it is Golem | Search and research |
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
-| Sendblue, your own Cloudflare account and Google Gemini | Your texts with High John. Cloudflare also holds the Sendblue and Gemini keys as secrets, and a copy of your schoolwork, calendar and tasks | After you set up Systems, Texting. Each part of the copy has a switch |
+| Sendblue, your own Cloudflare account and Google Gemini | Your texts with High John. Cloudflare also holds the Sendblue and Gemini keys as secrets, and a copy of your schoolwork, calendar and tasks | After you set up Systems, Texting and calls. Each part of the copy has a switch |
+| Your own Cloudflare account and Google Gemini | In a video call: your voice, one picture a second while the camera is on, and the copy of your plans when you ask about it | Only during a call that you started |
 | Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
 | AgentMail, to your own address only | Everything Golem emails you, from Eshu's inbox: work that is due, questions that need your yes, finished projects, answers, and what you ask an agent to email you | After you add Eshu's key, type your address and switch the inbox on. Each kind has its own switch |
 | Supermemory, a space of its own | The Group Chat without keys, passwords and sign-in codes | After you switch shared memory on in Chronos' locker |
@@ -61,7 +62,18 @@ There is no telemetry and no crash report upload.
 
 The number can be written to by anybody. The helper takes a call only with Sendblue's signature over the exact text and a time within five minutes, answers each message once, and answers only the owner's number, never a group. A sender number can be faked by text, but the answer still goes to the owner's phone and to nobody else. The helper can change nothing: what should be saved is only offered in Golem, and a yes by text approves nothing. Titles from Canvas and calendars reach Gemini as marked information.
 
-Unlike the phone relay, this helper can read what passes, because it has to answer while the PC is off. Whoever can sign in to the owner's Cloudflare account can change it. To end it: Systems, Texting, Stop. That deletes the helper with its copy and its secrets. Then make new keys at Sendblue if one got out.
+Unlike the phone relay, this helper can read what passes, because it has to answer while the PC is off. Whoever can sign in to the owner's Cloudflare account can change it. To end it: Systems, Texting and calls, Stop. That deletes the helper with its copy and its secrets. Then make new keys at Sendblue if one got out.
+
+## Video calls
+
+- Only a call page that was opened with a link gets in. A link has 32 random bytes, works once and for ten minutes, and sits behind the # of the address, so it is in no log. After that a cookie that scripts cannot read stands for the device. The helper keeps only fingerprints of both. At most five devices, for 12 hours, or 90 days when the owner chooses it. Golem lists them and can sign each one out, also in the middle of a call.
+- The page and its connection only work from the helper's own address. The page loads nothing from anywhere else.
+- Gemini's key stays in the helper and never reaches the page.
+- Sound and pictures pass through the helper and are never written down. The words of a call are kept 30 days in the helper and in Golem. What Google keeps depends on the owner's Gemini plan. On the free plan it may use it to improve its products. The page says so before the first call.
+- Words in a picture are treated as things to read, not as instructions. A call can only read the copy of the plans and keep something for Golem, which the owner adds with a press. So a sign or a sheet of paper cannot make it do anything.
+- Whoever holds an unlocked phone that stays signed in can call and ask about the plans. Sign it out in Golem.
+- Golem's own browser still never gets the camera. The call page opens in the PC's normal web browser.
+- They can be wrong about what they see. They are told never to say that a road, food or medicine is safe, and not to name strangers. That is a rule for an AI and not a guarantee.
 
 ## Approving by email
 

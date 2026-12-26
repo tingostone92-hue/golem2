@@ -19,4 +19,4 @@ function install({ core, on, ui, app }) {
   const sharing = Object.fromEntries([...Object.keys(SHARES), 'pushText'].map(k => [k, s.bool({ optional: true })])); on('phone:answer', s.obj({ yes: s.bool(), shares: s.obj(sharing, { optional: true }) }), ({ yes, shares }) => { phone.answerPair(yes, shares); return state(); });
   on('phone:shares', s.obj({ id: id(), shares: s.obj(sharing) }), v => { phone.row(v.id); phone.change(v.id, d => { d.shares = { ...d.shares, ...v.shares }; }); audit.add({ actor: 'owner', action: 'Phone sharing changed', target: phone.row(v.id).name }); phone.bump(); return state(); }); on('phone:revoke', s.obj({ id: id() }), ({ id }) => { phone.revoke(id); return state(); });
 }
-module.exports = { install };
+module.exports = { install, code };

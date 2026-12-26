@@ -1,7 +1,8 @@
-import { h, fill, icon, toast, page } from './lib.js';
-import { state, scope, on } from './state.js';
+import { h, fill, icon, toast, page, call } from './lib.js';
+import { state, scope, on, nav } from './state.js';
 import { contact } from './team.js';
 import { converse, cancel, voiceState } from './voice.js';
+import { callButtons } from './texts.js';
 
 let stream = null, overlay = null, selected = 'orchestrator', startingCall = false;
 const visibleAgents = () => [...state.team.agents, ...(state.team.staff || [])]
@@ -47,7 +48,7 @@ function startCall() {
 on('voice-state', v => { if (!v.talk && !v.on && overlay) stopCamera(); });
 
 function callView(root) {
-  const sc = scope(), out = h('div.cards'), selectAgent = h('select.input', { 'aria-label': 'Agent to call', onchange: e => { selected = e.target.value; } });
+  let live = false; const sc = scope(), out = h('div.cards'), selectAgent = h('select.input', { 'aria-label': 'Agent to call', onchange: e => { selected = e.target.value; } });
   const draw = () => {
     const agents = visibleAgents();
     if (!agents.some(a => a.id === selected)) selected = agents[0]?.id || '';
@@ -56,13 +57,16 @@ function callView(root) {
       h('section.card', h('div.row', h('span.node-ic', icon('mic', 20)), h('div.grow', h('b', 'Talk to an agent'),
         h('p.muted.small', 'Uses Golem’s spoken-conversation feature and the selected agent chat.'))),
         h('div.row', h('button.btn.primary', { disabled: !agents.length, onclick: startCall }, icon('speaker', 16), 'Start voice call'), selectAgent)),
-      h('section.card', h('div.row', h('span.node-ic', icon('eye', 20)), h('div.grow', h('b', 'Camera access'),
-        h('p.muted.small', 'The camera preview stays on this PC and is not sent to an agent. The future tutor can use this camera surface after its vision connection is built.'))),
+      h('section.card', h('div.row', h('span.node-ic', icon('eye', 20)), h('div.grow', h('b', 'Video call with High John or Tutor bot'),
+        h('p.muted.small', live ? 'They hear you, see what your camera sees, and answer out loud. The call opens in your web browser. Pick who to call.' : 'They hear you, see what your camera sees, and answer out loud. Set it up once in Systems, Texting and calls.'))),
+        live ? callButtons('here') : h('div.row', h('button.btn', { onclick: () => nav.go('settings/texts') }, 'Set it up'))),
+      h('section.card', h('div.row', h('span.node-ic', icon('eye', 20)), h('div.grow', h('b', 'Try your camera'),
+        h('p.muted.small', 'This preview stays on this PC and is not sent to an agent.'))),
         h('div.row', h('button.btn', { onclick: async () => { try { await startCamera(); draw(); } catch (e) { toast(e.message || 'Golem could not open the camera.', { bad: true }); } } }, stream ? 'Camera is on' : 'Start camera preview'),
           stream && h('button.btn.sm', { onclick: () => { stopCamera(); draw(); } }, 'Turn off camera'))));
   };
   root.append(page('Call', 'A voice conversation with Apollo or another productivity agent.', out));
-  draw();
+  draw(); const look = st => { if (live !== !!st.calls) { live = !!st.calls; draw(); } }; call('texts:state').then(look).catch(() => {}); sc.on('texts', look);
   sc.on('team', draw);
   sc.add(() => { if (!startingCall && !voiceState.talk) stopCamera(); });
   return () => sc.end();

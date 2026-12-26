@@ -71,6 +71,8 @@ const ui = {
   openLink, send, reload: () => { if (win) win.webContents.reload(); },
   // Only pages from the fixed list in core/windows-pages.cjs get here.
   ...(process.platform === 'win32' || (!app.isPackaged && process.env.GOLEM_TEST_KEY) ? { windowsPages: id => shell.openExternal('ms-settings:' + id) } : {}),
+  // The page of a video call opens in the PC's own browser. Golem's browser never gets the camera or the microphone.
+  callPage: url => { if (/^https:\/\/golem-john-\w+\.[\w-]+\.workers\.dev\/live#[\w-]{43}\.(john|tutor)$/.test(url)) shell.openExternal(url); },
   openFolder: () => shell.openPath(core.dir),
   async chooseAnansi() { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Anansi application', extensions: ['exe'] }] }); return r.canceled ? '' : r.filePaths[0]; },
   launchAnansi: executable => shell.openPath(executable),

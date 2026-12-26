@@ -1,5 +1,20 @@
 # Change log
 
+## 5.10.0
+
+New
+- Video calls with High John or Tutor bot. They hear the owner, get one picture a second from the camera, and answer out loud, through Gemini Live. The call runs in the same helper as the texts, so it works while the PC is off.
+- A private call page, opened with a link that works once and for ten minutes. Golem opens it in the PC's web browser, shows a code for the phone, or High John sends it when asked by text. A device can stay signed in for 90 days, and Golem can sign it out at any time.
+- The page shows in red when the camera is on. Mute, camera off, turn camera, and Look closely for one sharp picture. Leaving the page ends the call.
+- Tutor bot reads a problem back before it helps, goes one step at a time, does not hand over graded work, and practices languages out loud.
+- The call goes on when the phone changes its connection, and when Google ends a connection after ten minutes.
+- 30 minutes a call and two hours a day at most. Golem shows the minutes and what they would cost on Google's paid plan.
+- Video calls can be set up without Sendblue.
+
+Changed
+- Systems, Texting is now Systems, Texting and calls. Whoever set up texting in 5.9 presses Set up again once to get the calls.
+- What the owner asked High John to save now says "You asked High John".
+
 ## 5.9.0
 
 New
