@@ -17,7 +17,7 @@ class News {
   save(fn) { const b = this.book(), out = fn(b); this.store.set(BOOK, b); return out; }
   add(row) { if (this.post.ready('eshu')) this.save(b => { if (!b.rows.some(x => x.id === row.id)) b.rows = [...b.rows, { t: this.now(), ...row }].slice(-50); }); }
   // News that the background checks just told in Golem.
-  told(list) { for (const n of list) { const [id, g] = Object.entries(GROUPS).find(([, x]) => x.kinds?.includes(n.kind)) || []; if (id && this.wants(id)) this.add({ id: n.id, group: id, who: g.who, title: n.title, body: clip(n.body, 400) }); } }
+  told(list) { for (const n of list) { const [id, g] = Object.entries(GROUPS).find(([, x]) => x.kinds?.includes(n.kind)) || []; if (id && this.wants(id)) this.add({ id: n.id, group: id, who: n.who || g.who, title: n.title, body: clip(n.body, 400) }); } }
   asked(row) { if (this.wants('asks')) this.add({ id: row.id, group: 'asks', who: row.who || 'golem', title: row.title, body: clip(row.summary, 600), until: row.expires }); }
   // At most so many a day. True while there is room.
   count(what, most) { const day = localDate(new Date(this.now())); return this.save(b => { const c = b.counts?.day === day ? b.counts : { day }; if ((c[what] || 0) >= most) return false; b.counts = { ...c, [what]: (c[what] || 0) + 1 }; return true; }); }

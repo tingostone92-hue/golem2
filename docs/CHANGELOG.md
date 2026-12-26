@@ -1,5 +1,20 @@
 # Change log
 
+## 5.16.0
+
+New
+- Every open assignment has How far are you? with five steps, on its page under School.
+- Targets: how far an assignment should be by when. Golem suggests days, spread out until it is due, and asks at each one. It stays silent when the work is already there, in quiet times and once the work is turned in.
+- A Google Doc can be linked to an assignment. Golem reads how long it is, without AI, and compares it with the length the teacher asks for.
+- A switch per assignment lets GradeBot check that document by itself right before it is due. It is off until the owner switches it on.
+- A Finished button next to Turned in and Not yet, in Golem, in the notification and on the phone.
+- The agents can look at progress and note it, for example after "I'm half done with my essay".
+
+Changed
+- The turned-in check now says more about work that is missing: not finished yet, which parts of the rubric are not there, finished but not turned in, or ready to turn in. Before, it only said that it was not turned in.
+- These messages carry the name of the agent they are from, in the emails from Eshu too.
+- A new assignment opens its own page.
+
 ## 5.15.0
 
 New

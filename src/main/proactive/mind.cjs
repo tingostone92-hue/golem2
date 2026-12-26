@@ -4,7 +4,7 @@
 const { newId, localDate, addDays, clip, nice } = require('../core/util.cjs'), R = require('./rules.cjs');
 const DEFAULTS = { budget: 4, school: { on: true, from: '08:15', to: '15:00' }, extra: [], travel: 30, sort: false, wording: true };
 const FLOOR = { missing: 30, due: 30, game: 30, test: 25 }; // never quieter than this, however often they are waved away
-const HOUR = 36e5, ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = 7 * 864e5, FIELDS = ['key', 'kind', 'title', 'body', 'open', 'source', 'why', 'due', 'news', 'act', 'confidence', 'proposal', 'topic', 'asked', 'floor', 'actions', 'ref'];
+const HOUR = 36e5, ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = 7 * 864e5, FIELDS = ['key', 'kind', 'title', 'body', 'open', 'source', 'why', 'due', 'news', 'act', 'confidence', 'proposal', 'topic', 'asked', 'floor', 'actions', 'ref', 'who'];
 const MANY = 6, LEFT = { settled: 'Settled', yours: 'You are on it', waiting: 'Waiting for someone', dropped: 'Dropped', asked_only: 'Only asked about' };
 const topicOf = a => 'a:' + String(a.title).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 80);
 
@@ -81,7 +81,7 @@ class Mind {
   }
   asleep(at = this.now()) { return R.quietNow(this.windows().filter(w => w.id === 'sleep'), at); }
   // In the Golem part of the inbox. The mark says which kind it was, so a reaction can teach something.
-  file(c, more = {}) { return this.notices.add({ key: c.key, title: c.title, body: c.body, open: c.open, proposal: c.proposal || null, actions: c.actions || [], ref: c.ref || null, why: c.why, source: c.source, mind: c.kind, ...more }); }
+  file(c, more = {}) { return this.notices.add({ key: c.key, title: c.title, body: c.body, open: c.open, proposal: c.proposal || null, actions: c.actions || [], ref: c.ref || null, why: c.why, source: c.source, mind: c.kind, ...(c.who ? { who: c.who } : {}), ...more }); }
 
   // ---- good moments ----
   // Looks at everything that waits and says what is worth it, as one message.

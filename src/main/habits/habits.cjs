@@ -4,7 +4,7 @@
 // The text always comes from this PC. The copy in Supermemory only helps to find the habit that fits a question.
 const fs = require('node:fs'), path = require('node:path'), { sha256 } = require('../core/util.cjs'), { readPackage, front } = require('../plugins/package.cjs'), { tokens } = require('../knowledge/search.cjs');
 // The release these habits were last looked through for. A test fails when package.json is ahead of it. See docs/HABITS.md.
-const VERSION = '5.15.0', FOLDER = path.join(__dirname, 'skills'), SOURCE = { kind: 'golem', from: 'habits' }, MOST = 3;
+const VERSION = '5.16.0', FOLDER = path.join(__dirname, 'skills'), SOURCE = { kind: 'golem', from: 'habits' }, MOST = 3;
 const CODE = /\b(code|coding|codes|program(s|ming|mer)?|scripts?|software|apps?|web ?(site|page|app)s?|functions?|bugs?|debug\w*|crash\w*|exceptions?|html|css|javascript|typescript|python|java|lua|sql|json|node|api|git|github|commits?|branch(es)?|repo(s|sitory)?|pull requests?|database|ui|interface|buttons?|refactor\w*|unit tests?|golem)\b/i;
 
 // The files as a plugin package. They are .txt here because the installer leaves .md files out.

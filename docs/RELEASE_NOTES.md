@@ -1,11 +1,19 @@
+## New in 5.16
+- **Before work is due, Golem now tells you what is missing.** Evening before and one hour before: not finished, which part of the rubric is not there yet, or ready to turn in. You always turn it in yourself.
+- **Tell it how far you are.** Open **School**, press **Rubric** or **Progress** next to an assignment, and pick a step. **Set targets** suggests when to be started, half done and finished, and asks you at each one.
+- **Link your Google Doc** and Golem sees how long it is, without AI. This needs Google Docs connected in **Plugins**. Some schools do not allow that.
+- **GradeBot can check that Doc by itself** right before it is due. This is off until you switch it on for an assignment, because the Doc goes to your AI then.
+
+Installing by hand: run `Golem-Setup-5.16.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Tested with a pretend Canvas, a pretend Google and a pretend AI. To try it, add an assignment that is due in two hours and leave it half done.
+
 ## New in 5.15
 - **Check your work against the rubric.** Open **School** and press **Rubric** next to an assignment. Paste your work, or add a file or a photo, and press **Check it**.
 - **GradeBot goes line by line.** Each part says **Meets**, **Not yet** or **Cannot tell**, with a reason and a hint. It never tells you a grade, because only your teacher decides that, and it never writes the work for you.
 - **RubricChaser saves rubrics by itself** when your teacher posts them in Canvas. This needs the Canvas access token. Is the rubric on paper? Paste it.
 - **It saves AI use.** Rubrics are kept without AI, lengths are counted by code, and the same work is never sent twice.
 - **GradeBot's AI** can be a different one: choose it in its locker.
-
-Installing by hand: run `Golem-Setup-5.15.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 Tested with a pretend Canvas and a pretend AI. To see how far you can trust it, run it on something your teacher already graded and compare.
 

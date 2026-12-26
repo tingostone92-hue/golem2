@@ -44,7 +44,8 @@ function createCore({ dir, protector, fetcher, showNotice = () => {}, now = () =
     if (act === 'do') { if (!n.proposal || n.taken) throw new Error('That suggestion is gone.'); const r = await actions.execute(n.proposal.action, n.proposal.input, { actor: by }); if (r.status !== 'done') throw new Error(r.message); store.update('notices', [], rows => { const x = rows.find(y => y.id === id); if (x) x.taken = true; }); notices.read(id); core.mind?.react(n, 'acted'); return { note: r.result.note, undo: r.result.undo }; }
     if (act === 'open') { notices.read(id); core.mind?.react(n, 'acted'); return undefined; } if (act === 'dismiss') { notices.read(id); core.mind?.react(n, 'dismissed'); return undefined; }
     if (n.ref?.loop) { const r = core.follow.change(n.ref.loop, act); notices.read(id); core.mind.react(n, 'acted'); return r; } if (['push', 'drop'].includes(act)) return undefined;
-    if (['turned_in', 'not_yet'].includes(act)) return n.ref?.work ? core.turnedIn.answer(n, act) : undefined;
+    if (['on_track', 'behind'].includes(act)) return n.ref?.target ? core.progress.answer(n, act) : undefined;
+    if (['turned_in', 'not_yet', 'finished'].includes(act)) return n.ref?.work ? core.turnedIn.answer(n, act) : undefined;
     if (n.ref?.task) reminders.answer(n.ref, act); notices.read(id); return undefined;
   };
   return core;

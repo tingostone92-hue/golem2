@@ -2,7 +2,7 @@
 // GradeBot: checks the owner's own work against the rubric, one line at a time. It says "meets", "not yet" or "cannot tell", with a reason and
 // the words it looked at. It never says a grade or points, because it can be wrong and the teacher decides. The AI is asked once for each
 // check that is really new. What can be counted, code counts.
-const { clip, nowIso, sha256 } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { fence } = require('../ai/policy.cjs');
+const { clip, sha256 } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { fence } = require('../ai/policy.cjs');
 const BOOK = 'grader', LONGEST = 40000, KEEP = 12, VERDICTS = ['meets', 'not_yet', 'cannot_tell'];
 const words = t => (String(t).match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length, squash = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const N = '(\\d{1,2},\\d{3}|\\d{1,5})', int = x => +String(x).replace(/,/g, ''), SMALL = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -11,6 +11,8 @@ function limits(text) {
   const t = String(text), out = []; let m = new RegExp(`${N}\\s*(?:-|–|to)\\s*${N}\\s*words?\\b`, 'i').exec(t); if (m) out.push({ what: 'words', min: int(m[1]), max: int(m[2]) }); else { m = new RegExp(`(?:at least|minimum(?: of)?|no (?:less|fewer) than|min\\.?)\\s*${N}\\s*words?\\b|${N}\\s*words?\\s*(?:minimum|or more)\\b`, 'i').exec(t); if (m) out.push({ what: 'words', min: int(m[1] || m[2]) }); m = new RegExp(`(?:at most|maximum(?: of)?|no more than|up to|max\\.?)\\s*${N}\\s*words?\\b|${N}\\s*words?\\s*(?:maximum|or (?:less|fewer))\\b`, 'i').exec(t); if (m) out.push({ what: 'words', max: int(m[1] || m[2]) }); }
   m = /(?:at least|minimum(?: of)?)\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*paragraphs?\b/i.exec(t); if (m) out.push({ what: 'paragraphs', min: SMALL[m[1].toLowerCase()] || int(m[1]) }); return out;
 }
+// The lengths that this rubric or the teacher's instructions ask for.
+const wants = r => limits([r.instructions, ...(r.criteria || []).flatMap(c => [c.name, c.about, ...c.levels.slice(0, 1).flatMap(l => [l.name, l.about])])].join('\n'));
 function count(work, asked) {
   const have = { words: words(work), paragraphs: work.split(/\n\s*\n|\n(?=\S.{80})/).filter(p => words(p) > 8).length };
   return asked.map(a => { const n = have[a.what], ok = (a.min === undefined || n >= a.min) && (a.max === undefined || n <= a.max), want = a.min !== undefined && a.max !== undefined ? `${a.min} to ${a.max}` : a.min !== undefined ? `at least ${a.min}` : `at most ${a.max}`; return { name: `Length: ${want} ${a.what}`, ok, why: `It has ${n.toLocaleString('en-US')} ${a.what}.` }; });
@@ -36,15 +38,15 @@ class Grader {
     const print = sha256(JSON.stringify([work, images.map(i => sha256(i))])).slice(0, 16), same = this.history(id).find(h => h.work === print && h.rubric === r.print); if (same) return { ...same, again: true }; // nothing changed, so nothing is asked and nothing is used
     const ctl = new AbortController(); signal?.addEventListener('abort', () => ctl.abort(signal.reason), { once: true }); this.running.set(id, ctl);
     try {
-      const criteria = r.criteria.length ? r.criteria : [{ id: 'c1', name: 'What the instructions ask for', about: 'Everything the teacher asks for in the instructions', points: null, levels: [] }], counts = work ? count(work, limits([r.instructions, ...criteria.flatMap(c => [c.name, c.about, ...c.levels.slice(0, 1).flatMap(l => [l.name, l.about])])].join('\n'))) : [];
+      const criteria = r.criteria.length ? r.criteria : [{ id: 'c1', name: 'What the instructions ask for', about: 'Everything the teacher asks for in the instructions', points: null, levels: [] }], counts = work ? count(work, wants({ ...r, criteria })) : [];
       const ask = `${fence('Rubric for ' + r.title, this.rubrics.words({ ...r, criteria }))}\n\n${counts.length ? 'Counted by the app: ' + counts.map(c => `${c.name}. ${c.why}`).join(' ') + '\n\n' : ''}${work ? fence('The work of the student', work) : 'The work is in the pictures.'}${text.length > LONGEST ? '\n(Only the beginning of the work fits here.)' : ''}`;
       const got = await this.send([{ role: 'system', content: RULES }, { role: 'user', content: ask, ...(images.length ? { images } : {}) }], { signal: ctl.signal, timeout: 120000 }), rows = Array.isArray(got?.criteria) ? got.criteria : [], hay = squash(work);
       const out = criteria.map(c => { const x = rows.find(y => y?.id === c.id) || {}, verdict = VERDICTS.includes(x.verdict) ? x.verdict : 'cannot_tell', quote = clip(String(x.quote || '').trim(), 240), real = quote && work && hay.includes(squash(quote)); return { id: c.id, name: c.name, points: c.points, verdict, why: clip(calm(x.why), 500) || (verdict === 'cannot_tell' ? 'GradeBot could not tell from what it got.' : ''), quote: real || (quote && !work) ? quote : '', next: verdict === 'not_yet' ? clip(calm(x.next), 400) : '' }; });
-      if (!rows.length) throw new Error('GradeBot got no usable answer from your AI. Try again.'); const row = { at: nowIso(), rubric: r.print, work: print, words: words(work), pictures: images.length, from: clip(from, 80), criteria: out, counts, first: clip(calm(got.first), 300) };
+      if (!rows.length) throw new Error('GradeBot got no usable answer from your AI. Try again.'); const row = { at: this.now().toISOString(), rubric: r.print, work: print, words: words(work), pictures: images.length, from: clip(from, 80), criteria: out, counts, first: clip(calm(got.first), 300) };
       this.store.update(BOOK, {}, b => { b[id] = [row, ...(b[id] || [])].slice(0, KEEP); const ids = Object.keys(b); if (ids.length > 200) for (const old of ids.sort((x, y) => b[x][0].at.localeCompare(b[y][0].at)).slice(0, ids.length - 200)) delete b[old]; }); this.audit.add({ actor: 'agent', action: 'Work checked against its rubric', target: r.title, who: 'gradebot' }); for (const fn of this.listeners) fn(id); return row;
     } finally { this.running.delete(id); }
   }
   stop(id) { this.running.get(id)?.abort(Object.assign(new Error('Stopped.'), { name: 'AbortError' })); }
   forget(id) { this.store.update(BOOK, {}, b => { delete b[id]; }); }
 }
-module.exports = { Grader, limits, count, calm };
+module.exports = { Grader, limits, count, calm, words, wants };

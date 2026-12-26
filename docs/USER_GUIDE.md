@@ -376,6 +376,15 @@ Golem only reads. It cannot hand in work, post or message a teacher.
 - Golem has to be running. **School** offers to start it with Windows.
 - For work due before school ends it may speak during school. It never speaks in your sleep hours.
 
+## How far are you?
+
+1. Open **School** and press **Rubric** or **Progress** next to an assignment. Pick **Not started**, **Started**, **Half done**, **Almost done** or **Finished**. You can also tell Golem "I'm half done with my essay".
+2. Press **Set targets** to say how far you want to be by when. Golem suggests days, and asks you at each one unless you are already there.
+3. Do you write in Google Docs? Connect **Google Docs** in **Plugins** with **Read files**, then link the document here. Golem reads how long it is, without AI. Some school accounts do not allow this.
+4. **Let GradeBot check it before it is due** is off. With it on, the document goes to your AI right before the due time, and you hear which part of the rubric is missing.
+
+In the evening before and one hour before, Golem looks whether it is turned in. When it is not, you hear where it stands: not finished, which parts are not there yet, or ready to turn in. It never turns anything in.
+
 ## Check your work against the rubric
 
 1. Open **School** and press **Rubric** next to an assignment. With a Canvas access token, RubricChaser has kept the rubric since your teacher posted it.
