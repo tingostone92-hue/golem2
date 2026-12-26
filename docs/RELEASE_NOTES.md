@@ -1,3 +1,14 @@
+## New in 5.9
+- **Text High John**, also with your computer off. Set it up once in **Systems, Texting**. You need your two Sendblue keys, a free Cloudflare account and the Gemini key that Golem already uses.
+- **Only your own phone** gets an answer.
+- High John knows a copy of your schoolwork, calendar and tasks, and says how old it is. You choose which of them with switches.
+- Ask High John to remember something, and Golem offers it to you with **Add to planner** the next time it is open.
+- Phone calls are not part of this yet.
+
+Tested with a pretend Sendblue and Gemini, and in Cloudflare's own test runtime. No real text was sent, so press **Send test** first.
+
+Installing by hand: run `Golem-Setup-5.9.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.8
 - **One sender.** Everything Golem emails you now comes from Eshu, and each email says which agent it is from, like "GradeBot: Test from Golem".
 - **Set it up once:** open **Develop, Agents and lockers, Eshu**. Paste the AgentMail key of the account that has Eshu's inbox and press **Connect**, save your own email address, and switch on **Use this inbox**. Until then nothing is emailed, and everything stays in Golem as before.
@@ -6,8 +17,6 @@
 - Chronos and Gid Bot can still have an inbox to receive mail. Their answers come from Eshu.
 
 Tested with a pretend AgentMail. No real email was sent, so send yourself a test first.
-
-Installing by hand: run `Golem-Setup-5.8.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.7
 - **Is it turned in?** Golem looks in the evening and one hour before work is due, and tells you what Canvas does not have yet. Also when you had ticked it off.

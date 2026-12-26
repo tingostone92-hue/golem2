@@ -1,5 +1,15 @@
 # Change log
 
+## 5.9.0
+
+New
+- Text High John, and get an answer while the PC is off. The answers come from a small helper in the owner's own free Cloudflare account, through the owner's Sendblue number and Gemini key. It is set up in Systems, Texting.
+- Only the owner's own phone gets an answer. The helper checks that each text really came from Sendblue, and answers each one once.
+- Golem gives the helper a copy of the schoolwork, the calendar and the tasks. Each of the three has a switch. Grades, email, notes, files and memories never go there.
+- What the owner wants saved by text waits until Golem is open, and is offered in the inbox with a button.
+- "Text me ..." works in the chat. It goes only to the owner's own phone, 20 a day at most.
+- The conversation can be read in Golem. Stopping deletes the helper and its copy.
+
 ## 5.8.0
 
 New

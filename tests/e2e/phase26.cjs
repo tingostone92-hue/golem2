@@ -1,0 +1,15 @@
+'use strict';
+// Texting with High John: set up on its page, a text answered by the helper, the conversation in Golem, and stopping again.
+const assert = require('node:assert/strict'), H = require('./harness.cjs'), { fakeTexts } = require('../fake-texts.cjs');
+const shot = async (page, name) => { if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+module.exports = {
+  async 'Texting: set up High John, send a text, read it in Golem, choose what is shared, stop'() {
+    const ai = await H.fakeAI(() => ({ text: 'Hi.' })), S = await fakeTexts({ answer: () => ({ text: 'Your essay is due Friday.' }) }), g = await H.launch({ env: { GOLEM_TEST_TEXTS: JSON.stringify(S.config) } }), { page } = g; await H.ready(g, ai);
+    await H.open(g, 'settings/texts'); await page.waitForSelector('text=/needs your Gemini key first/'); await shot(page, 'texts-start'); await g.call('ai:key', { provider: 'gemini', key: S.ai });
+    await H.step('setup'); await page.click('text="Set up"'); await page.fill('[aria-label="Sendblue API key"]', S.id); await page.fill('[aria-label="Sendblue API secret"]', 'wrong'); await page.fill('[aria-label="Sendblue number"]', '(555) 010-0100'); await page.fill('[aria-label="Your own phone number"]', '555 010 0199'); await page.fill('[aria-label="Cloudflare token"]', S.token); await shot(page, 'texts-setup'); await page.click('.modal >> text="Set up"'); await page.waitForSelector('.toast >> text=/did not accept the keys|Gemini key/');
+    await page.fill('[aria-label="Sendblue API secret"]', S.secret); await page.click('.modal >> text="Set up"'); await page.waitForSelector('.badge >> text="Online"'); await page.waitForSelector('text=/Online at \\(555\\) 010-0100/');
+    await H.step('text'); await S.text('When is my essay due?'); for (let i = 0; !S.sent.length && i < 60; i++) await page.waitForTimeout(50); assert.equal(S.sent.length, 1); await page.click('text="Send test"'); await page.waitForSelector('.toast >> text=/Look at your phone/'); assert.equal(S.sent.length, 2); await page.click('text="Look now"'); await page.waitForSelector('.texts-log >> text="When is my essay due?"'); await page.waitForSelector('.texts-log >> text="Your essay is due Friday."'); await shot(page, 'texts-on');
+    await page.click('[aria-label="Calendar"]'); await page.waitForFunction(() => !document.querySelector('[aria-label="Calendar"]').checked); assert.equal((await g.call('texts:state')).shares.find(x => x.id === 'calendar').on, false); await page.setViewportSize({ width: 760, height: 700 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await H.step('stop'); await page.click('text="Stop"'); await page.fill('.modal [aria-label="Cloudflare token"]', S.token); await page.click('.modal >> text="Stop texting"'); await page.waitForSelector('text="Not set up yet"'); assert.equal(S.hooks.length, 0); assert.equal(S.worker, null); assert.deepEqual(g.errors.filter(e => !/did not accept the keys/.test(e)), []); await g.close(); ai.close(); S.close();
+  }
+};

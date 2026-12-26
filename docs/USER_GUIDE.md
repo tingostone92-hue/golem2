@@ -105,6 +105,19 @@ Press the name of an agent in the Group Chat, or **Agents** there, to open its l
 - **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Orchestrator: how far are you?", and it passes your words on.
 - **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
 
+### Text High John
+
+You can text High John and get an answer while your computer is off.
+
+1. In [Sendblue](https://dashboard.sendblue.com), copy your API key and API secret. On the free plan, also add your own phone as a contact and text the number once.
+2. On [API Tokens](https://dash.cloudflare.com/profile/api-tokens) in a free Cloudflare account, create a token from the template **Edit Cloudflare Workers**. It is used once and not saved.
+3. Open **Systems, Texting, Set up**. Paste the keys and the token, and type the Sendblue number and your own phone number. Never paste a key in a chat.
+4. Press **Send test**, then text back.
+
+High John works from a copy of your schoolwork, calendar and tasks, which stays as it was while the computer is off. From there nothing can be changed. What you ask High John to save shows up in your inbox in Golem with **Add to planner**.
+
+If your own texts get no answer, open Settings, Apps, Messages, Send & Receive on your iPhone and start new conversations from your phone number, not from an email address.
+
 ### Email from Golem
 
 Everything that Golem emails you comes from Eshu, and each email says which agent it is from.

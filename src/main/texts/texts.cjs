@@ -1,0 +1,74 @@
+'use strict';
+// Texting with High John. The answers come from a small worker in the owner's own Cloudflare account (john-worker.js), so they also come
+// while this PC is off. Golem sets it up, tells it what is due and planned, and fetches the conversation. The keys are kept in the vault.
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { upload, undeploy } = require('../phone/link.cjs'), { nowIso, clip, localDate, addDays, newId } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { openTasks } = require('../core/golem-actions.cjs');
+const SENDBLUE = 'https://api.sendblue.com', GEMINI = 'https://generativelanguage.googleapis.com/v1beta', SECRET = 'high-john-texts', BOOK = 'texts', MODEL = 'gemini-3.5-flash-lite', KEEP = 300, FRESH = 36e5, MOST = 20;
+const SHARES = { school: ['Schoolwork', 'What is due in the next two weeks and whether it is turned in. No grades'], calendar: ['Calendar', 'The next seven days: title, time and place'], tasks: ['Tasks', 'What is open in your planner for the next two weeks'] };
+// American numbers may be typed any way. Everything else needs the + and the country.
+function number(text, what) { const t = String(text || '').trim(), d = t.replace(/\D/g, ''), n = t.startsWith('+') ? '+' + d : d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : ''; if (!/^\+[1-9]\d{9,14}$/.test(n)) throw new Error(`${what} does not look right. Write it like (555) 123-4567, or with + and the country.`); return n; }
+const hosts = rows => [...new Set(rows.map(x => { try { return new URL(x).host; } catch { return ''; } }).filter(Boolean))];
+
+class Texts {
+  constructor({ store, vault, audit, notices, records, prefs, permissions, school, calendar, fetcher = (...a) => fetch(...a), base = {}, now = () => new Date(), wait = ms => new Promise(r => setTimeout(r, ms)) }) { Object.assign(this, { store, vault, audit, notices, records, prefs, permissions, school, calendar, fetcher, base: { sendblue: SENDBLUE, gemini: GEMINI, ...base }, now, wait }); this.listeners = new Set(); this.busy = null; }
+  emit() { for (const fn of this.listeners) fn(); }
+  book() { return { shares: { school: true, calendar: true, tasks: true }, log: [], got: 0, checked: '', sent: '', error: '', bad: '', others: { n: 0 }, ...this.store.get(BOOK, {}) }; }
+  save(v) { this.store.set(BOOK, { ...this.book(), ...v }); this.emit(); }
+  secret() { try { return JSON.parse(this.vault.get(SECRET)); } catch { return null; } }
+  get on() { return this.vault.has(SECRET); }
+  describe() { const b = this.book(), s = this.secret(); return { on: !!s, line: s?.line || '', owner: s?.owner || '', hasKeys: !!s?.sbId, gemini: this.vault.has('gemini'), live: !!b.checked && !b.error, checked: b.checked, sent: b.sent, error: b.error, bad: b.bad, others: b.others, elsewhere: b.elsewhere || [], shares: Object.entries(SHARES).map(([id, [label, about]]) => ({ id, label, about, on: b.shares[id] !== false })), log: b.log.slice(-100) }; }
+
+  // ---- Sendblue ----
+  async blue(what, { method = 'GET', body, keys = this.secret() } = {}) {
+    let r, d; try { r = await this.fetcher(`${this.base.sendblue}/api/${what}`, { method, redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'sb-api-key-id': keys.sbId, 'sb-api-secret-key': keys.sbSecret, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); d = await r.json().catch(() => ({})); } catch { throw new Error('Sendblue could not be reached.'); }
+    if (!r.ok || ['ERROR', 'DECLINED'].includes(d.status)) throw new Error(r.status === 401 || r.status === 403 ? 'Sendblue did not accept the keys. Copy both again from its dashboard.' : 'Sendblue said: ' + clip(String(d.error_reason || d.error_message || d.message || r.status), 200)); return d;
+  }
+  // Where Sendblue already passes incoming texts on to.
+  async hooks(keys) { const d = await this.blue('account/webhooks', { keys }), l = d.webhooks?.receive || d.data?.receive || d.receive || []; return [].concat(l).map(x => typeof x === 'string' ? x : x?.url).filter(Boolean); }
+
+  // ---- setting up ----
+  // The Cloudflare token is used here once and never kept. Left empty, the Sendblue keys stay the ones from before.
+  async setup({ token, id = '', secret = '', line, owner }) {
+    const old = this.secret(), keys = { sbId: id.trim() || old?.sbId, sbSecret: secret.trim() || old?.sbSecret }; if (!keys.sbId || !keys.sbSecret) throw new Error('Paste both Sendblue keys.'); const mine = number(owner, 'Your own number'), its = number(line, 'The Sendblue number'); if (mine === its) throw new Error('Your own number and the Sendblue number cannot be the same.');
+    if (!this.vault.has('gemini')) throw new Error('High John answers with Gemini. Add your Gemini key in Systems, AI first.'); const had = await this.hooks(keys);
+    const name = old?.name || 'golem-john-' + crypto.randomBytes(5).toString('hex'), pc = crypto.randomBytes(32).toString('base64url'), hook = crypto.randomBytes(32).toString('base64url'), hide = (n, text) => ({ type: 'secret_text', name: n, text });
+    const url = await upload(token, { name, first: !old, code: fs.readFileSync(path.join(__dirname, 'john-worker.js'), 'utf8'), room: 'John', bindings: [{ type: 'plain_text', name: 'MODEL', text: MODEL }, { type: 'plain_text', name: 'SENDBLUE', text: this.base.sendblue }, { type: 'plain_text', name: 'GEMINI', text: this.base.gemini }, hide('PC', crypto.createHash('sha256').update(pc).digest('hex')), hide('HOOK', hook), hide('OWNER', mine), hide('LINE', its), hide('SB_ID', keys.sbId), hide('SB_SECRET', keys.sbSecret), hide('AI_KEY', this.vault.get('gemini'))] }, this.fetcher);
+    this.vault.set(SECRET, JSON.stringify({ name, url, token: pc, line: its, owner: mine, ...keys }), { label: 'Texting with High John' }); const to = url + '/text';
+    if (had.includes(to)) await this.blue('account/webhooks', { method: 'DELETE', body: { webhooks: [to], type: 'receive' } }); await this.blue('account/webhooks', { method: 'POST', body: { webhooks: [{ url: to, secret: hook }], type: 'receive' } });
+    this.audit.add({ actor: 'owner', action: 'Texting with High John set up' }); this.save({ error: '', bad: '', sent: '', stamp: '', elsewhere: hosts(had.filter(x => x !== to)) });
+    for (let i = 0; i < 12; i++) { if (await this.sync().catch(() => false)) break; await this.wait(5000); } return this.describe(); // a new address at Cloudflare can take a minute
+  }
+  // Everything that Golem put online goes away again: the worker with its copy, and the way from Sendblue to it.
+  async remove(token) {
+    const s = this.secret(); if (!s) return this.describe(); await undeploy(token, s.name, this.fetcher).catch(e => { if (e.status !== 404) throw e; }); let left = ''; try { await this.blue('account/webhooks', { method: 'DELETE', body: { webhooks: [s.url + '/text'], type: 'receive' } }); } catch (e) { left = e.message; }
+    this.vault.delete(SECRET); this.save({ got: 0, checked: '', sent: '', stamp: '', error: '', bad: '', elsewhere: [], others: { n: 0 } }); this.audit.add({ actor: 'owner', action: 'Texting with High John removed' }); if (left) throw new Error(`High John is offline now. Sendblue still has the old address: ${left} You can remove it in Sendblue's dashboard.`); return this.describe();
+  }
+  share(id, on) { if (!Object.hasOwn(SHARES, id)) throw new Error('There is no such choice.'); this.save({ shares: { ...this.book().shares, [id]: on }, stamp: '' }); this.audit.add({ actor: 'owner', action: 'What High John knows by text changed', target: SHARES[id][0], detail: on ? 'On' : 'Off' }); }
+
+  // ---- what High John knows while the PC is off ----
+  plans() {
+    const { shares } = this.book(), now = this.now(), today = localDate(now), end = localDate(addDays(now, 14)), week = localDate(addDays(now, 7)), out = [], add = (title, rows) => out.push(`${title}:\n${rows.length ? rows.map(r => '- ' + clip(r.filter(Boolean).join(', ').replace(/\s+/g, ' '), 300)).join('\n') : '- Nothing'}`), from = localDate(addDays(now, -7)), how = a => ({ in: 'turned in', graded: 'turned in and graded', excused: 'excused', said: 'ticked off by the owner, but Canvas does not say that it is turned in' })[a.turned?.state] || (a.done ? 'done' : a.turned?.by === 'Canvas' ? 'Canvas shows nothing turned in' : 'not ticked off') + (a.late ? ', past due' : '');
+    if (shares.school !== false) add('Schoolwork', this.school().assignments().filter(a => a.due && a.due.slice(0, 10) >= from && a.due.slice(0, 10) <= end).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 60).map(a => [a.title, a.course, 'due ' + a.due.replace('T23:59', '').replace('T', ' '), how(a)]));
+    if (shares.calendar !== false) add('Calendar', (this.calendar()?.saved().events || []).filter(e => e.day >= today && e.day <= week).sort((a, b) => (a.day + (a.time || '')).localeCompare(b.day + (b.time || ''))).slice(0, 80).map(e => [e.title, e.day, e.allDay || !e.time ? 'all day' : e.time + (e.end ? ' to ' + e.end : ''), e.place]));
+    if (shares.tasks !== false) add('Planner', openTasks(this.records, 14, now).slice(0, 60).map(t => [t.title, t.date, t.time, t.overdue && 'overdue'])); return scrub(out.join('\n\n')).slice(0, 50000);
+  }
+  // Sends what changed and fetches what was said. True when the worker answered.
+  sync() { return this.busy ||= this.talk().finally(() => { this.busy = null; }); }
+  async talk() {
+    const s = this.secret(); if (!s || this.permissions.settings().paused) return false; const b = this.book(), text = this.plans(), name = this.prefs.get().nick || '', tz = Intl.DateTimeFormat().resolvedOptions().timeZone, stamp = crypto.createHash('sha256').update(JSON.stringify([text, name, tz])).digest('hex'), fresh = stamp !== b.stamp || +this.now() - Date.parse(b.sent || 0) > FRESH;
+    let d; const ask = async body => { let r; try { r = await this.fetcher(s.url + '/pc', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { throw new Error('High John\'s helper online could not be reached.'); } if (!r.ok) throw new Error(r.status === 403 ? 'High John\'s helper online does not know this PC. Set it up again.' : 'High John\'s helper online does not answer right now.'); return r.json(); };
+    try { d = await ask({ got: b.got, ...(fresh ? { state: { text, name, tz } } : {}) }); } catch (e) { if (this.on) this.save({ error: e.message }); throw e; } if (!this.on) return false;
+    const log = [...b.log, ...d.log.map(m => ({ t: new Date(m.t).toISOString(), who: m.who === 'owner' ? 'owner' : 'john', text: clip(String(m.text || ''), 6000), ...(m.failed ? { failed: clip(String(m.failed), 200) } : {}) }))].sort((x, y) => x.t.localeCompare(y.t)).slice(-KEEP); this.save({ log, got: d.log.at(-1)?.n ?? b.got, checked: nowIso(), error: '', bad: d.bad || '', others: d.others || { n: 0 }, ...(fresh ? { sent: nowIso(), stamp } : {}) });
+    // What the owner wanted saved. It came by text, so it is offered here with a button and nothing is added by itself.
+    for (const x of d.saved || []) this.notices.add({ key: 'john-' + x.id, title: 'From your text: ' + clip(x.title, 120), body: [x.date, x.time].filter(Boolean).join(' at ') || 'You asked High John to keep this.', open: 'planner', source: 'High John', why: 'You asked for it by text', proposal: { action: 'add_task', input: { title: clip(x.title, 200), date: /^\d{4}-\d\d-\d\d$/.test(x.date) && !isNaN(new Date(x.date)) ? x.date : localDate(this.now()), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? { time: x.time, remind: 'at time' } : {}) }, label: 'Add to planner' } });
+    if (d.saved?.length) { this.store.flush?.(); await ask({ got: this.book().got, done: d.saved.map(x => x.id) }).catch(() => {}); } return true;
+  }
+
+  // ---- High John writes first ----
+  // Straight from this PC, only to the owner's own phone.
+  async text(words, { tainted = false } = {}) {
+    const s = this.secret(); if (!s) throw new Error('Texting is not set up yet. The owner does that in Systems, Texting.'); if (this.permissions.settings().paused) throw new Error('Golem is paused.'); const day = localDate(this.now()), b = this.book(), n = b.day === day ? b.texts || 0 : 0; if (n >= MOST) throw new Error('Golem sent enough texts today. Say it in Golem instead.');
+    let t = scrub(String(words)).trim().slice(0, 1500); if (tainted) t = 'This has text from outside Golem in it, so its links are taken out.\n' + t.replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[link]');
+    await this.blue('send-message', { method: 'POST', body: { number: s.owner, from_number: s.line, content: t } }); this.save({ day, texts: n + 1, log: [...this.book().log, { t: nowIso(), who: 'john', text: t, id: newId('tx') }].slice(-KEEP) }); this.audit.add({ actor: 'golem', action: 'Text sent to you', target: clip(t, 80), who: 'golem' });
+  }
+}
+module.exports = { Texts, SHARES, number };

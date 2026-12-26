@@ -16,6 +16,7 @@ import { installUsage } from './usage.js';
 import { installKeys } from './keys.js';
 import { installAutomations } from './automations.js';
 import { installPhone } from './phone.js';
+import { installTexts } from './texts.js';
 import { installUpdates } from './updates.js';
 import { installBackground } from './background.js';
 import { installMind } from './mind.js';
@@ -28,7 +29,7 @@ import { installCall } from './call.js';
 import { installBrowserPage } from './browser-page.js';
 import { installAnansiPage } from './anansi-page.js';
 export function installFeatures(addView) {
-  installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installUpdates(); installKeys();
+  installVoice(); installSlash(); installLibrary(); installAccounts(); installPhone(); installTexts(); installUpdates(); installKeys();
   for (const install of [installInbox, installMail, installTeam, installSchool, installPlanner, installUsage, installResearch, installRecruiting, installComputer, installAutomations, installPlugins, installBackground, installMind, installCreations, installClassroom, installRequests, installGroupChat, installProductivity, installCall, installBrowserPage, installAnansiPage]) install(addView);
   loadAccounts();
 }

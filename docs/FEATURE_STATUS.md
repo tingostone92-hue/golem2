@@ -13,6 +13,7 @@
 | Chronos | Works, needs an AI key | Tested with a pretend AI. How good its answers are depends on your AI. The Start project button on a real phone was not tried. |
 | Shared memory of Chronos and Gid Bot | Needs you | Your Supermemory key and the switch in Chronos' locker. Tested against a pretend Supermemory. |
 | Eshu and Gid Bot | Works | Inside Golem. Scripts, no AI needed. |
+| Texting with High John | Needs you | Two Sendblue keys, a Cloudflare token and a Gemini key. Tested against a pretend Sendblue and Gemini, and in Cloudflare's local runtime. **No real text was sent.** Phone calls are not possible yet. |
 | Email from Eshu | Needs you | The key of the AgentMail account that has Eshu's inbox, your address and the switch, all in Eshu's locker. Tested against two pretend AgentMail accounts. No real email was sent. |
 | Writing to Chronos, approving by email | Needs you | Their inboxes in your AgentMail, and a password for Gid Bot. Eshu has to be set up. Tested against a pretend AgentMail, with faked, old, repeated and wrong answers. No real email was sent. |
 | Gid Bot approves alone | Works, off | Six kinds of changes to your own lists. |

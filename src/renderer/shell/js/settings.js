@@ -8,7 +8,7 @@ export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look', 'e
 // The big groups. An entry with a slash in front is a page of its own instead of a settings page.
 export const SYSTEMS = [
   { label: 'Connections', about: 'Keys, sign-ins, plugins and how much you use', icon: 'link', pages: ['keys', '/plugins', '/usage', 'accounts', 'browser', 'ai', 'research'] },
-  { label: 'How Golem works', about: 'Name, look, voice, phone and this computer', icon: 'settings', pages: ['general', 'alerts', 'look', 'voice', 'phone', 'computer'] },
+  { label: 'How Golem works', about: 'Name, look, voice, phone, texting and this computer', icon: 'settings', pages: ['general', 'alerts', 'look', 'voice', 'phone', 'texts', 'computer'] },
   { label: 'Safety', about: 'What Golem may do, and what it did', icon: 'shield', pages: ['permissions', 'privacy', 'activity'] },
   { label: 'Data and updates', about: 'Backups, new versions and details', icon: 'download', pages: ['backups', 'updates', 'about'] }
 ];

@@ -50,11 +50,18 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Search service | Search words | Search and research |
 | Websites | A normal page request that says it is Golem | Search and research |
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
+| Sendblue, your own Cloudflare account and Google Gemini | Your texts with High John. Cloudflare also holds the Sendblue and Gemini keys as secrets, and a copy of your schoolwork, calendar and tasks | After you set up Systems, Texting. Each part of the copy has a switch |
 | Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
 | AgentMail, to your own address only | Everything Golem emails you, from Eshu's inbox: work that is due, questions that need your yes, finished projects, answers, and what you ask an agent to email you | After you add Eshu's key, type your address and switch the inbox on. Each kind has its own switch |
 | Supermemory, a space of its own | The Group Chat without keys, passwords and sign-in codes | After you switch shared memory on in Chronos' locker |
 
 There is no telemetry and no crash report upload.
+
+## Texting with High John
+
+The number can be written to by anybody. The helper takes a call only with Sendblue's signature over the exact text and a time within five minutes, answers each message once, and answers only the owner's number, never a group. A sender number can be faked by text, but the answer still goes to the owner's phone and to nobody else. The helper can change nothing: what should be saved is only offered in Golem, and a yes by text approves nothing. Titles from Canvas and calendars reach Gemini as marked information.
+
+Unlike the phone relay, this helper can read what passes, because it has to answer while the PC is off. Whoever can sign in to the owner's Cloudflare account can change it. To end it: Systems, Texting, Stop. That deletes the helper with its copy and its secrets. Then make new keys at Sendblue if one got out.
 
 ## Approving by email
 
