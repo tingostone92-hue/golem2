@@ -11,10 +11,11 @@ class Eshu {
   }
   // Returns the answer as a promise, so that an email can wait for it. Throws at once when it cannot be passed on.
   pass(room, text, { mail = false } = {}) {
-    const to = this.target(text); if (this.team.list().find(a => a.id === to.id)?.runs === 'scripts') { const say = this.scripts?.(to.id) || `${to.name} works with scripts and does not answer questions.`; this.chat.tell(room, { from: 'eshu', to: to.id, kind: 'question', text: to.words }); this.chat.tell(room, { from: to.id, to: 'eshu', kind: 'result', text: say }); return Promise.resolve(this.back(room, to.name, say)); }
-    const sent = this.chat.send(room, to.words, to.id, { via: 'eshu', mail, outside: mail }); return sent.done.then(r => this.back(room, to.name, r.text || (r.error ? 'No answer: ' + r.error : 'No answer.')));
+    const to = this.target(text); if (this.team.list().find(a => a.id === to.id)?.runs === 'scripts') { const say = this.scripts?.(to.id) || `${to.name} works with scripts and does not answer questions.`; this.chat.tell(room, { from: 'eshu', to: to.id, kind: 'question', text: to.words }); this.chat.tell(room, { from: to.id, to: 'eshu', kind: 'result', text: say }); return Promise.resolve(this.back(room, to, say, mail)); }
+    const sent = this.chat.send(room, to.words, to.id, { via: 'eshu', mail, outside: mail }); return sent.done.then(r => this.back(room, to, r.text || (r.error ? 'No answer: ' + r.error : 'No answer.'), mail));
   }
-  back(room, name, text) { const said = `${name} says:\n\n${text}`; this.chat.tell(room, { from: 'eshu', to: 'you', text: said }); return said; }
+  // In an email the label already says who it is from.
+  back(room, to, text, mail) { const said = `${to.name} says:\n\n${text}`; this.chat.tell(room, { from: 'eshu', to: 'you', text: said }); return mail ? { from: to.id, text } : said; }
   asked(room, text) { this.chat.tell(room, { from: 'you', to: 'eshu', text }); let p; try { p = this.pass(room, text); } catch (e) { this.sorry(room, e.message); return; } p.catch(e => this.sorry(room, e.message)); }
   sorry(room, why) { this.chat.tell(room, { from: 'eshu', to: 'you', kind: 'status', text: 'I could not pass this on: ' + clip(why, 300) }); }
 }

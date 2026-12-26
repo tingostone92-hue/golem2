@@ -51,7 +51,7 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Websites | A normal page request that says it is Golem | Search and research |
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
 | Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
-| AgentMail, to your own address only | Questions of Gid Bot, news of Eshu, answers of Chronos | After you type your address and switch each inbox on |
+| AgentMail, to your own address only | Everything Golem emails you, from Eshu's inbox: work that is due, questions that need your yes, finished projects, answers, and what you ask an agent to email you | After you add Eshu's key, type your address and switch the inbox on. Each kind has its own switch |
 | Supermemory, a space of its own | The Group Chat without keys, passwords and sign-in codes | After you switch shared memory on in Chronos' locker |
 
 There is no telemetry and no crash report upload.
@@ -59,6 +59,8 @@ There is no telemetry and no crash report upload.
 ## Approving by email
 
 A yes counts only when all of this holds: AgentMail says DMARC passed for the domain of the owner's address, there is one sender and no forwarding, it answers the newest email about a question that is still open and has not changed, the newly typed text is only "yes" and the password, and that kind of step is allowed by email. The password is kept as a scrypt hash in the vault, which no backup contains. The answer never leaves the one function that reads it, and is deleted at AgentMail.
+
+The question comes from Eshu, and the answer goes to Gid Bot's own inbox, which only Gid Bot's code opens. Without that inbox nothing can be approved by email. An answer that lands in Eshu's inbox instead approves nothing, is given to no agent and is deleted.
 
 What this does not protect against: somebody who can read the owner's mailbox finds the password in the Sent folder. AgentMail itself sees the answer. While Golem uses the computer or a browser for the owner, a page that shows this mailbox can be seen. That is why security, permissions, keys and deleting start switched off, and why the password should be used nowhere else.
 
@@ -111,7 +113,7 @@ Left as it is on purpose: Electron's extra rights for `file://` pages stay on, b
 - Google: Settings, Accounts, Disconnect. Golem also withdraws the access at Google. Check at [myaccount.google.com/connections](https://myaccount.google.com/connections).
 - Calendars by key or link: Settings, Accounts, Remove. Delete the key in Google Cloud, or press Reset at the secret address in Google Calendar's settings. The links and the key are stored like passwords, a link is only accepted for `calendar.google.com`, and neither appears in logs.
 - Plugins: Remove plugin. Golem asks the service to withdraw the access when it offers that. Otherwise remove Golem in that service's settings.
-- AgentMail: Systems, Accounts, Disconnect AgentMail, and delete the key in its console.
+- AgentMail: Systems, Accounts, Disconnect AgentMail, and delete the key in its console. Eshu has a key of its own: Remove in Eshu's locker, and delete it in the console of that account.
 - Supermemory: Knowledge, Supermemory, Disconnect. Choose whether the copy there is deleted, then delete the key in its console. While connected, that company stores and reads what is switched on there. The owner sees this before connecting.
 - Canvas: Disconnect, and reset the calendar feed in Canvas if the link got out.
 - AI and search keys: clear them in Settings and delete them at the provider.

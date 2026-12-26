@@ -1,3 +1,14 @@
+## New in 5.8
+- **One sender.** Everything Golem emails you now comes from Eshu, and each email says which agent it is from, like "GradeBot: Test from Golem".
+- **Set it up once:** open **Develop, Agents and lockers, Eshu**. Paste the AgentMail key of the account that has Eshu's inbox and press **Connect**, save your own email address, and switch on **Use this inbox**. Until then nothing is emailed, and everything stays in Golem as before.
+- **Try it:** press **Send test** there, or write "Send a test from GradeBot" in a chat.
+- **Only things to act on** are emailed: work that is due or not turned in, questions that need your yes, and finished projects. You choose with switches. What you already saw in Golem is not emailed.
+- Chronos and Gid Bot can still have an inbox to receive mail. Their answers come from Eshu.
+
+Tested with a pretend AgentMail. No real email was sent, so send yourself a test first.
+
+Installing by hand: run `Golem-Setup-5.8.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.7
 - **Is it turned in?** Golem looks in the evening and one hour before work is due, and tells you what Canvas does not have yet. Also when you had ticked it off.
 - This needs a Canvas access token: **Systems, Accounts, Canvas, Add an access token**. If your school does not allow one, Golem asks you instead, with **Turned in** and **Not yet**.
@@ -6,8 +17,6 @@
 - Your weekly training time is now a setting on your PC and no longer part of the program. Golem takes it over from your calendar, or asks you to add it once.
 
 Tested with a pretend Canvas. A real school was not part of the tests, so compare School with Canvas for a few assignments first. Golem only reads. It never turns anything in.
-
-Installing by hand: run `Golem-Setup-5.7.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.6
 - **The browser is a tab in Golem's own window**, laid out like Chrome: tabs on top, then the address bar, then the page. No second window opens any more. Links from other parts of Golem open there too.

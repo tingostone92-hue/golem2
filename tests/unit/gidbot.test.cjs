@@ -1,10 +1,10 @@
 'use strict';
 // Gid Bot: the whole chain, the approval rule, real test results, and approving by email.
 const test = require('node:test'), assert = require('node:assert/strict'), { build, until, use, work } = require('./crew-world.cjs'), { alone, kindOf, parse, tryOnCopy } = require('../../src/main/crew/rule.cjs'), { diskHas } = require('./helpers.cjs');
-const ME = 'gee@example.com', GID = 'gidbot@agentmail.to', PW = 'Violet-Otter 88 moon', TASK = { title: 'Pack', date: '2030-01-05' };
+const ME = 'gee@example.com', GID = 'gidbot@agentmail.to', ESHU = 'eshu-m@agentmail.to', PW = 'Violet-Otter 88 moon', TASK = { title: 'Pack', date: '2030-01-05' };
 const asks = (name, args, again = () => ({ text: 'Done with it.' })) => (q, talk) => talk.at(-1).role === 'tool' ? again(q, talk) : /Your task: /.test(q) ? use(name, args) : work(q);
 const waits = w => until(() => w.core.permissions.pending().length).then(() => w.core.permissions.pending()[0]);
-const mails = w => w.M.sent.filter(m => /Golem asks/.test(m.subject || '')), ids = w => w.M.messages.filter(m => m.inbox_id === GID && m.labels.includes('sent') && m.subject.startsWith('Golem asks'));
+const mails = w => w.M.sent.filter(m => /Golem asks/.test(m.subject || '')), ids = w => w.M.messages.filter(m => m.inbox_id === ESHU && m.labels.includes('sent') && m.subject.startsWith('Gid Bot: Golem asks'));
 // Answers the newest question by email.
 async function reply(w, text, more = {}) { const m = ids(w)[0]; w.M.own(GID, ME, text, { re: m.message_id, subject: 'Re: ' + m.subject, ...more }); await w.core.crewPost.poll(); }
 async function asking(o = {}) { const w = await build({ mail: true, agents: ['operator'], turn: asks('add_task', TASK), ...o }); await w.inbox('gidbot'); await w.core.gidbot.setPassword(PW); const p = await w.project('Camp', false), row = await waits(w); await until(() => ids(w).length); return { w, p, row, done: () => w.core.records.list('plan').length }; }
@@ -43,7 +43,7 @@ test('kinds, and what is a clear answer', () => {
   assert.deepEqual(parse('Yes ' + PW), { say: 'yes', pass: PW }); assert.deepEqual(parse('yes\n' + PW + '\n\nSent from my iPhone'), { say: 'yes', pass: PW }); assert.deepEqual(parse('No.'), { say: 'no', pass: '' }); for (const t of ['', PW, 'yesterday ' + PW, 'I think yes ' + PW, 'yes ' + PW + '\nbut wait', 'ok ' + PW]) assert.equal(parse(t).say, '', t);
 });
 test('a yes by email with the password allows exactly that one step, once, and the password is nowhere', async () => {
-  const { w, p, done } = await asking(); const m = mails(w)[0]; assert.deepEqual(m.to, [ME]); assert.match(m.subject, /^Golem asks \[[A-Z2-9]{6}\]: Add a task/); assert.match(m.text, /What could go wrong/); assert.ok(!m.text.includes(PW)); assert.equal(done(), 0);
+  const { w, p, done } = await asking(); const m = mails(w)[0]; assert.deepEqual(m.to, [ME]); assert.match(m.subject, /^Gid Bot: Golem asks \[[A-Z2-9]{6}\]: Add a task/); assert.match(m.text, /^From Gid Bot\n/); assert.equal(m.reply_to, GID); assert.match(m.path, /eshu-m/); assert.match(m.text, /What could go wrong/); assert.ok(!m.text.includes(PW)); assert.equal(done(), 0);
   const old = ids(w)[0]; await reply(w, `Yes ${PW}`, { quoted: '\n\nOn Tue, Dec 22, 2026 at 5:00 PM Gid Bot <gidbot@agentmail.to> wrote:\n> Golem' }); await w.idle(); assert.equal(done(), 1); assert.ok(w.core.notices.list().some(n => /^You approved by email: Add a task/.test(n.title))); assert.equal((await w.lines(w.room(p).id)).filter(l => l === 'you > gidbot [approval] Yes, do it once. (by email)').length, 1); assert.equal(w.M.gone, 1); assert.ok(!w.M.messages.some(x => x.text.includes(PW)));
   w.M.own(GID, ME, `Yes ${PW}`, { re: old.message_id, subject: 'Re: ' + old.subject }); await w.core.crewPost.poll(); assert.equal(done(), 1, 'used once'); w.core.store.flush(); const file = w.core.backups.auto('daily'); const { data } = w.core.backups.readAuto(file); const all = JSON.stringify([data, w.sent, w.talks, w.M.sent, w.core.store.names().map(n => w.core.store.get(n))]); assert.ok(!all.includes(PW)); assert.ok(!all.includes('Violet-Otter')); assert.ok(!data.vault && !JSON.stringify(data).includes(JSON.parse(w.core.vault.get('gidbot-password')).hash)); assert.equal(diskHas(w.dir, 'Violet-Otter'), false); w.close();
 });

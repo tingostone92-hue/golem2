@@ -102,13 +102,28 @@ Press the name of an agent in the Group Chat, or **Agents** there, to open its l
 ### Chronos, Eshu and Gid Bot
 
 - **Chronos**: ask "Is it possible to ...?". It looks at your projects and at Golem's code. When the team can do it, a **Start project** button appears. Nothing starts before you press it.
-- **Eshu** tells you when a project is done. Start a message with a name, such as "Orchestrator: how far are you?", and it passes your words on.
+- **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Orchestrator: how far are you?", and it passes your words on.
 - **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
 
-### Email from the three, and approving by email
+### Email from Golem
 
-1. In AgentMail, check that gidbot@agentmail.to, eshu-m@agentmail.to and chronos-t@agentmail.to exist. Golem never makes them. Then press Refresh in **Systems, Accounts**.
-2. Open the locker of Eshu, type your own email address and switch the inbox on. Do the same switch for Gid Bot and Chronos.
+Everything that Golem emails you comes from Eshu, and each email says which agent it is from.
+
+1. Open **Develop, Agents and lockers, Eshu**. Paste the AgentMail key of the account that has Eshu's inbox and press **Connect**. **Where to find it** shows how to get the key. Never paste a key in a chat.
+2. Check **Inbox of Eshu**. It has to exist in AgentMail already.
+3. Type your own email address, press **Save address**, and switch on **Use this inbox**.
+4. Press **Send test**. It should arrive once, from Eshu, with the name of the agent you chose. If it does not, look in your spam folder.
+
+Until this is done nothing is emailed, and everything stays in Golem.
+
+**What Eshu emails you** has a switch for each kind. Work that is due, missing or not turned in, questions that need your yes, and finished projects are on. Grades, new assignments and calendar changes are off. An email waits a few minutes, and what you saw in Golem by then is not sent. There are at most 8 of these a day, and none while you sleep.
+
+You can answer an email from Eshu, or write to that inbox. Start with a name, such as "Writer: how far are you?". Words in such an email never approve anything.
+
+### Writing to Chronos, and approving by email
+
+1. Set up Eshu first, because every answer comes from there. In AgentMail, check that chronos-t@agentmail.to and gidbot@agentmail.to exist, in Eshu's account or in the one from **Systems, Accounts**. Golem never makes them. Then press Refresh in **Systems, Accounts**.
+2. Open the lockers of Chronos and Gid Bot and switch on **Use this inbox**.
 3. In Gid Bot's locker set a password of at least 12 characters. Use one that you use nowhere else, and never type it in a chat.
 4. To allow something, answer Gid Bot's email with **yes** and the password on the same line. To refuse, answer only **no**.
 

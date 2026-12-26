@@ -15,21 +15,22 @@ function labelsOf(raw = []) {
   return [hidden, !hidden && has(raw, 'received') && !has(raw, 'archived') && 'INBOX', has(raw, 'sent') && 'SENT', has(raw, 'unread') && 'UNREAD', has(raw, 'starred') && 'STARRED'].filter(Boolean);
 }
 class AgentMail {
-  constructor({ store, vault, audit, fetcher, base = '', wait = sleep }) { Object.assign(this, { store, vault, audit, base, wait, fetcher: fetcher || ((...a) => fetch(...a)) }); this.listeners = new Set(); this.mids = new Map(); }
+  // slot: where the key and the list of inboxes are kept. A second account, such as Eshu's, gets a slot of its own and never shows in Email.
+  constructor({ store, vault, audit, fetcher, base = '', wait = sleep, slot = KEY, title = 'AgentMail', where = 'Systems, Accounts' }) { Object.assign(this, { store, vault, audit, base, wait, slot, title, where, fetcher: fetcher || ((...a) => fetch(...a)) }); this.listeners = new Set(); this.mids = new Map(); }
   emit() { for (const fn of this.listeners) fn(); }
-  state() { return this.store.get('agentmail', { region: 'us', inboxes: [] }); }
+  state() { return this.store.get(this.slot, { region: 'us', inboxes: [] }); }
   may(p) { const l = this.state().permissions; return !Array.isArray(l) || l.includes(p); }
-  accounts({ sealed = false } = {}) { if (!this.vault.has(KEY)) return []; const caps = [this.may('message_read') && 'mail.read', this.may('message_send') && 'mail.draft', this.may('message_update') && 'mail.label'].filter(Boolean); return this.state().inboxes.filter(a => sealed || a.email !== SEALED).map(a => ({ ...a, role: 'agentmail', kind: 'agentmail', caps: a.off ? caps.filter(c => c !== 'mail.draft') : caps, status: this.state().refused ? 'reconnect' : 'ok' })); }
+  accounts({ sealed = false } = {}) { if (!this.vault.has(this.slot)) return []; const caps = [this.may('message_read') && 'mail.read', this.may('message_send') && 'mail.draft', this.may('message_update') && 'mail.label'].filter(Boolean); return this.state().inboxes.filter(a => sealed || a.email !== SEALED).map(a => ({ ...a, role: 'agentmail', kind: 'agentmail', caps: a.off ? caps.filter(c => c !== 'mail.draft') : caps, status: this.state().refused ? 'reconnect' : 'ok' })); }
   sealed(id) { return this.state().inboxes.some(a => a.id === id && a.email === SEALED); }
   has(id) { return this.state().inboxes.some(a => a.id === id); }
   account(id) { const a = this.accounts({ sealed: true }).find(x => x.id === id); if (!a) throw new Error('That AgentMail inbox is not connected.'); return a; }
-  change(fn) { this.store.update('agentmail', { region: 'us', inboxes: [] }, v => { fn(v); }); this.emit(); }
+  change(fn) { this.store.update(this.slot, { region: 'us', inboxes: [] }, v => { fn(v); }); this.emit(); }
   patch(id, p) { this.change(v => { const a = v.inboxes.find(x => x.id === id); if (a) Object.assign(a, p); }); }
-  describe() { const { scope = '', limit = null, inboxes } = this.state(); return { on: this.vault.has(KEY), scope, limit, count: inboxes.length, link: CONSOLE, can: { create: scope !== 'inbox' && this.may('inbox_create'), change: this.may('inbox_update'), remove: scope !== 'inbox' && this.may('inbox_delete'), lists: this.may('list_entry_read') }, accounts: this.accounts({ sealed: true }).map(a => a.email === SEALED ? { ...a, sealed: true } : a) }; }
+  describe() { const { scope = '', limit = null, inboxes } = this.state(); return { on: this.vault.has(this.slot), scope, limit, count: inboxes.length, link: CONSOLE, can: { create: scope !== 'inbox' && this.may('inbox_create'), change: this.may('inbox_update'), remove: scope !== 'inbox' && this.may('inbox_delete'), lists: this.may('list_entry_read') }, accounts: this.accounts({ sealed: true }).map(a => a.email === SEALED ? { ...a, sealed: true } : a) }; }
 
   // ---- talking to AgentMail ----
-  async request(path, { method = 'GET', query = {}, body, signal, key = this.vault.get(KEY), region = this.state().region, once = '' } = {}) {
-    if (!key) throw new Error('AgentMail is not connected. Add its key in Systems, Accounts.');
+  async request(path, { method = 'GET', query = {}, body, signal, key = this.vault.get(this.slot), region = this.state().region, once = '' } = {}) {
+    if (!key) throw new Error(`AgentMail is not connected. Add its key in ${this.where}.`);
     const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])), url = `${this.base || HOSTS[region]}/v0${path}${q.size ? '?' + q : ''}`, sending = !!once;
     for (let turn = 0; ; turn++) {
       let r, data = {}; try {
@@ -43,7 +44,7 @@ class AgentMail {
       const said = clip(String(data.message || data.fix || ''), 200), fail = (text, code = data.code || String(r.status), status = r.status) => { throw Object.assign(new Error(text), { code, status }); };
       // Its front door answers a wrong or removed key with a bare 403 "Forbidden". The same can come from a filter on one request, so ask once whether the key still works.
       let refused = r.status === 401; if (r.status === 403 && !data.code && !data.name && said === 'Forbidden') refused = path === '/auth/me' || await this.request('/auth/me', { key, region }).then(() => false, e => e.status === 401);
-      if (refused) { if (key === this.vault.get(KEY) && !this.state().refused) this.change(v => { v.refused = true; }); fail('AgentMail did not accept the key. Make a new one in its console and paste it in Systems, Accounts.', '401', 401); }
+      if (refused) { if (key === this.vault.get(this.slot) && !this.state().refused) this.change(v => { v.refused = true; }); fail(`AgentMail did not accept the key. Make a new one in its console and paste it in ${this.where}.`, '401', 401); }
       if (data.code === 'missing_permission' || data.code === 'forbidden') fail('This AgentMail key is not allowed to do that.'); if (data.code === 'inbox_deactivated') fail('This inbox is switched off in AgentMail.'); if (/suspended$/.test(data.code || '')) fail('AgentMail has stopped this account from sending. Look in its console.'); if (data.code === 'message_rejected') fail('AgentMail did not send this' + (said ? ': ' + said : '. Look at the block and allow lists of this inbox.'));
       if (data.code === 'limit_exceeded') fail('Your AgentMail plan does not allow more' + (said ? ': ' + said : '.')); if (['resource_taken', 'already_exists'].includes(data.code)) fail('That name is already taken.'); if (r.status === 404) fail('AgentMail no longer has this.', '404'); if (r.status === 429) fail('AgentMail says to wait a little before trying again.'); if (r.status === 413) fail('This email is too big for AgentMail.');
       fail(`AgentMail could not do that (error ${r.status})${said ? ': ' + said : '.'}`);
@@ -52,22 +53,24 @@ class AgentMail {
   box(id, rest = '') { return '/inboxes/' + enc(this.account(id).inbox) + rest; }
 
   // ---- connecting ----
-  async setKey(text) {
+  // need: an address that has to be in this account. Without it nothing is saved.
+  async setKey(text, { need = '' } = {}) {
     const key = String(text || '').trim();
-    if (!key) { for (const a of this.state().inboxes) this.store.delete('mail-' + a.id); this.vault.delete(KEY); this.store.set('agentmail', { region: 'us', inboxes: [] }); this.audit.add({ actor: 'owner', action: 'AgentMail disconnected' }); this.emit(); return this.describe(); }
+    if (!key) { for (const a of this.state().inboxes) this.uncache(a.id); this.vault.delete(this.slot); this.store.set(this.slot, { region: 'us', inboxes: [] }); this.audit.add({ actor: 'owner', action: this.title + ' disconnected' }); this.emit(); return this.describe(); }
     if (/\s/.test(key) || key.length > 400 || key.length < 8) throw new Error('That does not look like an AgentMail key. It starts with am_.');
     let me, region = 'us'; try { me = await this.request('/auth/me', { key, region }); } catch (e) { if (e.status !== 401 || this.base) throw e.status === 401 ? new Error('AgentMail did not accept the key. Check that you copied all of it.') : e; region = 'eu'; try { me = await this.request('/auth/me', { key, region }); } catch (e2) { throw e2.status === 401 ? new Error('AgentMail did not accept the key. Check that you copied all of it.') : e2; } } // accounts in Europe live at their own address
     const next = { region, scope: String(me.scope_type || 'organization'), inbox: me.inbox_id || '', permissions: Array.isArray(me.permissions) ? me.permissions : null, refused: false }; if (next.permissions && !next.permissions.includes('message_read')) throw new Error('This key may not read messages. Make one with full access, or tick message_read.');
-    const rows = await this.fetchInboxes({ key, ...next }); this.vault.set(KEY, key, { label: 'AgentMail' }); this.change(v => { const keep = new Map(v.inboxes.map(a => [a.id, a])); Object.assign(v, next, { limit: rows.limit, inboxes: rows.list.map(a => ({ ...keep.get(a.id), ...a, error: '' })) }); for (const id of keep.keys()) if (!rows.list.some(a => a.id === id)) this.store.delete('mail-' + id); });
-    this.audit.add({ actor: 'owner', action: 'AgentMail connected', target: `${rows.list.length} inboxes` }); return this.describe();
+    const rows = await this.fetchInboxes({ key, ...next }); if (need && !rows.list.some(a => a.email === need)) throw new Error(`This key works, but ${need} is not in its account. Nothing was saved. Use the key of the account that has this inbox.`); this.vault.set(this.slot, key, { label: this.title }); this.change(v => { const keep = new Map(v.inboxes.map(a => [a.id, a])); Object.assign(v, next, { limit: rows.limit, inboxes: rows.list.map(a => ({ ...keep.get(a.id), ...a, error: '' })) }); for (const id of keep.keys()) if (!rows.list.some(a => a.id === id)) this.uncache(id); });
+    this.audit.add({ actor: 'owner', action: this.title + ' connected', target: `${rows.list.length} inboxes` }); return this.describe();
   }
+  uncache(id) { if (this.slot === KEY) this.store.delete('mail-' + id); }
   row(x) { return { id: 'am' + sha256(x.inbox_id).slice(0, 20), inbox: x.inbox_id, email: String(x.email || x.inbox_id).toLowerCase(), name: clip(x.display_name || '', 120), off: x.status === 'deactivated', signature: clip(x.signature?.text || '', 1000) }; }
   async fetchInboxes({ key, region, scope, inbox, permissions } = {}) {
     if (scope === 'inbox') return { list: [this.row(await this.request('/inboxes/' + enc(inbox), { key, region }))], limit: null };
     const list = []; let page = ''; for (let n = 0; n < 5; n++) { const d = await this.request('/inboxes', { key, region, query: { limit: 100, page_token: page } }); list.push(...(d.inboxes || []).map(x => this.row(x))); page = d.next_page_token; if (!page) break; }
     let limit = null; if (scope === 'organization' && (!permissions || permissions.length)) limit = await this.request('/organizations', { key, region }).then(o => o.inbox_limit ?? null, () => null); return { list, limit };
   }
-  async refresh() { const s = this.state(), rows = await this.fetchInboxes({ key: this.vault.get(KEY), ...s }); this.change(v => { const old = new Map(v.inboxes.map(a => [a.id, a])); v.refused = false; v.limit = rows.limit; v.inboxes = rows.list.map(a => ({ ...old.get(a.id), ...a })); for (const id of old.keys()) if (!rows.list.some(a => a.id === id)) this.store.delete('mail-' + id); }); return this.describe(); }
+  async refresh() { const s = this.state(), rows = await this.fetchInboxes({ key: this.vault.get(this.slot), ...s }); this.change(v => { const old = new Map(v.inboxes.map(a => [a.id, a])); v.refused = false; v.limit = rows.limit; v.inboxes = rows.list.map(a => ({ ...old.get(a.id), ...a })); for (const id of old.keys()) if (!rows.list.some(a => a.id === id)) this.uncache(id); }); return this.describe(); }
 
   // ---- inboxes ----
   async create({ username, name }) { const x = this.row(await this.request('/inboxes', { method: 'POST', body: { ...(username ? { username } : {}), ...(name ? { display_name: name } : {}) } })); this.change(v => { v.inboxes.unshift(x); }); this.audit.add({ actor: 'owner', action: 'AgentMail inbox made', target: x.email }); return x; }

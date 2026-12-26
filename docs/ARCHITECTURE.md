@@ -36,7 +36,7 @@ flowchart LR
 | `src/main/classroom` | Lessons (`lessons.cjs`), the group chat with the Teacher (`class.cjs`) and the test (`proof.cjs`). `team.brief()` adds an agent's lessons wherever it works |
 | `src/main/groupchat` | The Group Chat: every message between agents, written down by code hooks in the team, chats, approvals, Hermes, update requests, AgentMail and the Classroom. A chat is stored as parts of 200 messages (`gc-<chat>-<n>`) |
 | `src/main/lockers` | What the owner allows each agent. `Permissions.decide` asks here before every step |
-| `src/main/crew` | Chronos, Eshu and Gid Bot. `rule.cjs` is the fixed approval rule, `results.cjs` reads the real test results, `gidbot.cjs` watches and asks, `post.cjs` holds the three inboxes, `memory.cjs` the shared memory, `briefing.cjs` the text for Anansi. `install.cjs` ends a project in a fixed order |
+| `src/main/crew` | Chronos, Eshu and Gid Bot. `rule.cjs` is the fixed approval rule, `results.cjs` reads the real test results, `gidbot.cjs` watches and asks, `post.cjs` sends every email to the owner from Eshu's inbox and reads the three inboxes, `news.cjs` decides what is emailed without being asked for, `memory.cjs` the shared memory, `briefing.cjs` the text for Anansi. `install.cjs` ends a project in a fixed order |
 | `src/main/habits` | Working and coding skills that ship with the app. How they are kept up to date: [HABITS.md](HABITS.md) |
 | `src/main/browser.cjs` | The browser: one view per tab, drawn on top of the window where `browser-page.js` says there is room. One storage partition per account. The views have no preload, no permissions, and only http and https |
 | `src/main/computer`, `helper/` | Computer sessions; the C# helper |

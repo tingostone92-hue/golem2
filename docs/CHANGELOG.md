@@ -1,5 +1,21 @@
 # Change log
 
+## 5.8.0
+
+New
+- Eshu is the one sender. Every email from Golem to the owner comes from Eshu's inbox, with the name of the agent in the subject and in the first line. Golem sets the name itself, so no agent can write as another one.
+- Eshu's inbox can be in an AgentMail account of its own, with its own key. The key is entered in Eshu's locker, checked, and kept in the vault. That account does not show up in Email and no other agent can open it. Which inbox is Eshu's is a setting.
+- Eshu emails what the owner would act on: work that is due, missing or not turned in, questions that need a yes, and finished projects. Grades, new assignments and calendar changes are off at first. Each kind has a switch.
+- Such an email waits a few minutes. What was seen or answered in Golem by then is not sent, several things come as one email, nothing goes out during sleep, and there are at most 8 a day.
+- "Send a test" in Eshu's locker, from any agent. "Send a test from GradeBot" works in the chat too.
+- Agents can hand Eshu a short message for the owner when the owner asks for one. It goes only to the owner's own address, 10 a day at most. When text from outside played a part, it says so and its links are taken out.
+
+Changed
+- The inboxes of Chronos and Gid Bot only receive. Their answers come from Eshu.
+- Without an inbox of its own, Gid Bot's questions still come by email, and they are answered in Golem.
+- An answer with a password that lands in Eshu's inbox is not read by any agent and is deleted.
+- Golem no longer reminds the owner of inboxes that were never switched on.
+
 ## 5.7.0
 
 New

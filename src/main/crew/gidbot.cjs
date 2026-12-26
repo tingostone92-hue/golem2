@@ -2,8 +2,8 @@
 // Gid Bot watches the projects, reads their test results, and is the one who asks the owner for a yes, in Golem and by email.
 // Every decision here is fixed code. AI is only used to put things into words when the owner asks something.
 const crypto = require('node:crypto'), { promisify } = require('node:util'), scrypt = promisify(crypto.scrypt), { nowIso, clip, sha256 } = require('../core/util.cjs'), { fence } = require('../ai/policy.cjs');
-const { alone, kindOf, parse, KINDS } = require('./rule.cjs'), { results } = require('./results.cjs'), { fresh, senders } = require('./post.cjs');
-const BOOK = 'crew-gidbot', SECRET = 'gidbot-password', HASH = { N: 2 ** 16, r: 8, p: 2, maxmem: 2 ** 28 }, TRIES = 5, ROUNDS = 2, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', bare = id => String(id || '').trim().replace(/^<|>$/g, '');
+const { alone, kindOf, parse, KINDS } = require('./rule.cjs'), { results } = require('./results.cjs'), { INBOXES, fresh, senders, bare } = require('./post.cjs');
+const BOOK = 'crew-gidbot', SECRET = 'gidbot-password', HASH = { N: 2 ** 16, r: 8, p: 2, maxmem: 2 ** 28 }, TRIES = 5, ROUNDS = 2, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 class GidBot {
   constructor(core, post) { this.core = core; this.post = post; Object.assign(this, { store: core.store, vault: core.vault, permissions: core.permissions, team: core.team, chat: core.groupchat, lockers: core.lockers, notices: core.notices, audit: core.audit }); }
@@ -49,11 +49,12 @@ class GidBot {
   who(row) { return this.team.list().find(a => a.id === row.who)?.name || 'Golem'; }
   // What the owner was shown. When it is different at the time of the yes, the yes does not count.
   stamp(row) { let now = row.summary; try { const a = this.core.actions.get(row.actionId); now = a.summary ? a.summary(a.input.check(row.input)) : a.title; } catch (e) { now = 'gone: ' + e.message; } return sha256(row.hash + '\n' + now); }
-  canMail(row) { if (!this.vault.has(SECRET)) return 'There is no password for approving by email yet.'; if (!this.set.mailyes) return 'Approving by email is switched off.'; const k = kindOf(row); return this.set['kind_' + k] ? '' : `"${KINDS[k].label}" may not be approved by email.`; }
+  // The question comes from Eshu. An answer to it goes to Gid Bot's own sealed inbox, so without that one it is answered in Golem.
+  canMail(row) { if (!this.post.ready('gidbot')) return 'You cannot answer this by email.'; if (!this.vault.has(SECRET)) return 'There is no password for approving by email yet.'; if (!this.set.mailyes) return 'Approving by email is switched off.'; const k = kindOf(row); return this.set['kind_' + k] ? '' : `"${KINDS[k].label}" may not be approved by email.`; }
   mailAsk(row, note = '') {
     const ask = this.book().asks[row.id], n = (ask?.n || 0) + 1; if (!ask || n > 10) return; const code = [...crypto.randomBytes(6)].map(x => LETTERS[x % LETTERS.length]).join(''), no = this.canMail(row), k = KINDS[kindOf(row)], name = this.team.projects().find(p => p.id === this.projectOf(row))?.title, until = new Date(row.expires).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', month: 'long', day: 'numeric' });
     const text = [note, `${this.who(row)} asks for one thing${name ? ` in the project "${name}"` : ''}:`, `${row.title}\n${row.summary}`, `Why it asks: ${row.reason || 'It needs your yes'}.`, `What could go wrong: ${k.risk}`, no ? `${no} Please answer in Golem or in its phone app.` : 'To allow it, answer this email with the word yes and your password for approvals on the same line. To refuse it, answer with only the word no. You can also answer in Golem or in its phone app.', `This question stays open until ${until}.`, `Request ${code}`].filter(Boolean).join('\n\n');
-    const id = this.post.queue('gidbot', { subject: `Golem asks [${code}]: ${row.title}`, text, room: ask.room, key: `ask-${row.id}-${n}` }); this.save(b => { b.asks[row.id] = { ...ask, n, ...(id ? { code, mail: id, stamp: this.stamp(row) } : {}) }; });
+    const id = this.post.queue('gidbot', { subject: `Golem asks [${code}]: ${row.title}`, text, room: ask.room, key: `ask-${row.id}-${n}`, answerTo: no ? '' : INBOXES.gidbot }); this.save(b => { b.asks[row.id] = { ...ask, n, ...(id ? { code, mail: id, stamp: this.stamp(row) } : {}) }; });
   }
   closed(row) { if (!this.handles(row.id)) return; this.save(b => { delete b.asks[row.id]; }); const n = this.notices.list().find(x => x.key === 'gid-' + row.id); if (n && !n.read) this.notices.read(n.id); }
   // A step ran after a yes. late: nobody was waiting any more, because Golem was restarted in between.
@@ -75,9 +76,14 @@ class GidBot {
     if (senders(m.from).includes(this.post.address)) this.save(b => { b.trash.push(m.message_id); }); // may hold the password, so it is deleted for good, whatever comes of it
     try { await this.read(m, real); } finally { await this.sweep(); }
   }
+  // An answer to one of Gid Bot's questions that landed in Eshu's inbox. It may hold the password, so nobody reads it and it is deleted for good.
+  async stray(m, real) {
+    if (this.post.answers(m)?.who !== 'gidbot' && !/Golem asks \[[A-Z0-9]{6}\]/.test(`${m.subject || ''} ${m.text || ''}`)) return false; if (!senders(m.from).includes(this.post.address)) return !real.ok;
+    this.save(b => { b.trash.push({ in: 'eshu', mid: m.message_id }); }); if (real.ok && ![].concat(m.to || [], m.cc || []).some(x => senders(x).includes(INBOXES.gidbot))) this.post.queue('gidbot', { subject: 'About your answer', text: 'Nothing was approved, because this answer did not reach my own inbox. Please answer in Golem or in its phone app. I deleted your email without reading it.', key: 'stray-' + m.message_id }); await this.sweep(); return true;
+  }
   async read(m, real) {
     if (!real.ok) { this.chat.tell('other', { from: 'mailer', to: 'gidbot', kind: 'email', outside: true, text: `This email approves nothing. ${real.why}\nFrom: ${clip(String(m.from || ''), 200)}` }); return; }
-    const re = bare(m.in_reply_to), out = this.post.book().out, [id, ask] = Object.entries(this.book().asks).find(([, a]) => a.mail && re && bare(out.find(x => x.id === a.mail)?.sent) === re) || [], row = id && this.permissions.pending().find(a => a.id === id), back = (text, room = ask?.room) => this.post.queue('gidbot', { subject: 'About your answer', text, room, key: 'about-' + m.message_id, mid: m.message_id });
+    const was = this.post.answers(m)?.id, [id, ask] = Object.entries(this.book().asks).find(([, a]) => a.mail && a.mail === was) || [], row = id && this.permissions.pending().find(a => a.id === id), back = (text, room = ask?.room) => this.post.queue('gidbot', { subject: 'About your answer', text, room, key: 'about-' + m.message_id });
     if (!row || !`${m.subject || ''} ${m.text || ''}`.includes(ask.code)) { back('Nothing was approved. This does not answer a question that is still open. If I asked again, please answer my newest email.'); return; }
     if (this.stamp(row) !== ask.stamp) { this.mailAsk(row, 'What I asked about has changed since my last email, so your answer did not count. This is how it looks now.'); return; }
     const said = parse(fresh(m)), say = said.say === 'no' && said.pass && !await this.right(said.pass) ? '' : said.say; if (!say) { this.mailAsk(row, 'Your last answer was not a clear yes or no, so nothing happened. I ask again.'); return; }
@@ -90,8 +96,8 @@ class GidBot {
     this.save(b => { b.wrong = 0; }); if (this.permissions.settings().paused || !this.permissions.pending().some(a => a.id === id) || this.stamp(row) !== ask.stamp) { back('Nothing was approved, because Golem was paused or the question was closed in the meantime.'); return; }
     this.notices.add({ key: 'mail-yes-' + id, title: `You approved by email: ${row.title}`, body: row.summary, open: 'group/' + ask.room, source: 'Gid Bot', important: true }); const r = await this.core.answerApproval(id, true, { by: 'email', detail: 'By email, with the password' }); if (r.status === 'failed') this.tell(ask.room, 'gidbot', 'you', `This did not work: ${row.title}. ${r.message || ''}`);
   }
-  // Deletes the owner's answers in Gid Bot's inbox for good, again and again until it worked.
-  async sweep() { for (const mid of this.book().trash) try { await this.post.request('gidbot', '/messages/' + encodeURIComponent(mid), { method: 'DELETE' }); this.save(b => { b.trash = b.trash.filter(x => x !== mid); }); } catch (e) { if (e.status === 404) this.save(b => { b.trash = b.trash.filter(x => x !== mid); }); else this.notices.add({ key: 'gid-trash-' + mid, title: 'An answer to Gid Bot could not be deleted', body: 'It may have your password in it. Golem tries again. You can also delete it yourself in AgentMail.', source: 'Gid Bot', important: true }); } }
+  // Deletes the owner's answers for good, again and again until it worked.
+  async sweep() { for (const x of this.book().trash) { const mid = x.mid || x, box = x.in || 'gidbot', gone = () => this.save(b => { b.trash = b.trash.filter(y => (y.mid || y) !== mid); }); if (this.post.account(box)) try { await this.post.request(box, '/messages/' + encodeURIComponent(mid), { method: 'DELETE' }); gone(); } catch (e) { if (e.status === 404) gone(); else this.notices.add({ key: 'gid-trash-' + mid, title: 'An answer to Gid Bot could not be deleted', body: 'It may have your password in it. Golem tries again. You can also delete it yourself in AgentMail.', source: 'Gid Bot', important: true }); } } }
 
   // ---- when the owner asks something ----
   status(room) { const l = this.permissions.pending().filter(a => this.handles(a.id) && (!room || this.book().asks[a.id].room === room.id)); return l.length ? `I am waiting for your yes to ${l.length === 1 ? 'one thing' : l.length + ' things'}:\n${l.map(a => `- ${a.title}: ${a.summary}`).join('\n')}\n\nUse the buttons at the question. Words in a chat never approve anything.` : room?.project && this.watching(room.project) ? 'I am watching this project. Nothing needs your yes right now.' : 'Nothing needs your yes right now.'; }

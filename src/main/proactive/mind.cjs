@@ -70,9 +70,9 @@ class Mind {
   }
   // Says one thing, or several as one message. Never a burst.
   deliver(list, score, direct = false) {
-    const one = list.length === 1, loud = list.some(c => this.weigh(c).raw >= R.LIMIT.now), rows = list.map(c => this.file(c, { silent: !one, important: loud && one, direct })).filter(Boolean);
+    const one = list.length === 1, loud = list.some(c => this.weigh(c).raw >= R.LIMIT.now), filed = list.map(c => ({ c, row: this.file(c, { silent: !one, important: loud && one, direct }) })).filter(x => x.row), rows = filed.map(x => x.row);
     for (const c of list) this.write(c.key, { t: this.now().toISOString(), kind: c.kind, title: clip(c.title, 160), source: c.source, score: score ?? this.weigh(c).score, what: 'said', note: one ? 'Told you' : `Told you together with ${list.length - 1} more` });
-    if (!one && rows.length) this.notices.announce({ title: `${rows.length} things for you`, body: rows.map(r => r.title).join('. '), open: 'inbox', important: loud, direct }); if (list.some(c => !c.asked)) this.spend(); this.emit(); return rows.length;
+    if (!one && rows.length) this.notices.announce({ title: `${rows.length} things for you`, body: rows.map(r => r.title).join('. '), open: 'inbox', important: loud, direct }); if (list.some(c => !c.asked)) this.spend(); this.emit(); try { this.said?.(filed.map(({ c, row }) => ({ id: row.id, kind: c.kind, title: c.title, body: c.body || '' }))); } catch { /* it was said, which is what counts */ } return rows.length;
   }
   // Things that belong to one set moment, said together as one message. "through" names a quiet time that one may break; sleep is never broken.
   tell(items) {
