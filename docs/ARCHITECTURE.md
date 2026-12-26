@@ -50,6 +50,8 @@ flowchart LR
 | `src/main/automation`, `proactive` | Workflows; background checks |
 | `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
 | `src/main/phone`, `src/phone` | Pairing, sealed messages, links; the phone app |
+| `src/main/crew/orders.cjs` | Code from ChatGPT: CodeBot's prompt, the pasted answer, its test, Gid Bot's question. `team.waits` pauses the project between tasks until the code is there |
+| `src/main/research/topics.cjs` | Research notes: library notes with the source `research`, by topic |
 | `src/main/school/beside.cjs`, `browser.cjs` `work()` | Grade this: guesses the assignment of a page and hands the owner's own text on it to GradeBot |
 | `src/main/school/progress.cjs` | How far each assignment is, its targets and its linked Google Doc. `look(id)` gives one of four stages, and the turned-in check words its message from that. AI only through GradeBot, and by itself only with the switch of that assignment |
 | `src/main/school/rubrics.cjs`, `grader.cjs`, `work.cjs` | RubricChaser keeps rubrics from what the Canvas reader gets anyway. GradeBot's check is one request with one JSON answer, cleaned by code: every line exactly once, only quotes that are in the work, no grades. `send` takes any AI |

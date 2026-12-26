@@ -1,5 +1,19 @@
 # Change log
 
+## 5.18.0
+
+New
+- When Chronos offers a project that needs code, the owner chooses who writes it: CodeBot, or ChatGPT.
+- With ChatGPT, CodeBot writes the complete prompt. The owner copies it, pastes the answer back, and the project waits until then.
+- Pasted code is tested before it is used: Reviewer opens it in the closed-off test window, then Gid Bot asks for a yes. Code that does not work comes with a text that says what is wrong, ready to copy.
+- Research notes under Productivity: start a topic with Chronos, who opens beside the page in the browser, and keep answers with Save to notes. Each note has its sources.
+- Chronos can offer to research something together in the Group Chat.
+- The agents can look at the research notes.
+
+Changed
+- CodeBot writes the code of projects. Before, it only looked after changes to Golem itself.
+- Chronos writes the starting prompt that Titan gets word for word.
+
 ## 5.17.0
 
 New

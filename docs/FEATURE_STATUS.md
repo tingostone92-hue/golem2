@@ -34,6 +34,8 @@
 | Browser accounts | Works, one check open | Separate sign-ins were tested with a pretend website. Google's own page opened with the address filled in; signing in to a real account was not tried, and Google may refuse it. |
 | Email | Needs you | Your Google sign-in for each account. Reading, searching, folders, star, archive, drafts and sending were tested against a pretend Google with three accounts. A list shows the newest 200 emails; search reaches the rest. A school can block its account. |
 | Progress, targets and the check before work is due | Works | Needs the Canvas access token to know what is turned in. Linking a Google Doc needs Google Docs in Plugins, and is not tried with a school account. |
+| Idea to project, with CodeBot or ChatGPT | Works, needs an AI key | Golem does not talk to ChatGPT itself. You copy the prompt and paste the answer. |
+| Research notes | Works, needs an AI key | Kept in Knowledge, shown under Productivity. |
 | Grade this, beside a page in the Browser tab | Works, needs an AI key | Not tried with a real Google Doc or Canvas's own editor. A school can switch off downloads of a document; then it sees only a picture of the screen. |
 | Rubrics and GradeBot's check | Works, needs an AI key | Rubrics come from Canvas with an access token, or are pasted. How well it judges depends on your AI. Compare it with graded work first. Not tried with a real Canvas rubric. |
 | School, Grades, Planner | Works | Rebuilt from Golem 2 with the same data. |

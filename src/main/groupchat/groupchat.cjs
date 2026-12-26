@@ -84,10 +84,10 @@ class GroupChat {
   // Who is answering or working in it right now.
   busy(r) {
     const live = r.chatId && this.chats.live.has(r.chatId) && this.store.get('chat-' + r.chatId)?.messages.at(-1); const p = r.project && this.team.settings(r.project);
-    return { talking: live ? live.to || (r.project ? this.team.lead(r.project) : LEAD) : '', working: p?.tasks?.filter(t => t.status === 'working').map(t => t.agent) || [], status: p?.status || '' };
+    return { talking: live ? live.to || (r.project ? this.team.lead(r.project) : LEAD) : '', working: p?.tasks?.filter(t => t.status === 'working').map(t => t.agent) || [], status: p?.status === 'stopped' && this.team.waits?.(r.project) ? 'code' : p?.status || '' };
   }
   show({ parts, size, ...r }) { return { ...r, title: r.title || 'New chat', count: parts.reduce((a, n) => a + n, 0), ...(r.from ? { fromTitle: this.rooms().find(x => x.id === r.from)?.title || '' } : {}), busy: r.state === 'open' ? this.busy(r) : { talking: '', working: [], status: '' } }; }
-  view() { const { rooms, people } = this.book(); return { rooms: rooms.map(r => this.show(r)), people, offers: this.offers() }; }
+  view() { const { rooms, people } = this.book(); return { rooms: rooms.map(r => this.show(r)), people, offers: this.offers(), kinds: Object.fromEntries(this.offers().map(id => { const o = this.book().offers[id]; return [id, { code: !!o.code, research: !!o.research, title: o.title }]; })), orders: this.orders?.() || {} }; }
 
   // ---- the owner writes ----
   // An agent gets this message, what was said between the two of them here, and the results of the project. Never the whole chat.
@@ -105,13 +105,14 @@ class GroupChat {
   }
   // Chronos can only offer a project. What the owner sees here is word for word what Titan gets when they press the button.
   offers() { return Object.entries(this.book().offers || {}).filter(([, o]) => o.state === 'open' && this.rooms().some(r => r.id === o.room && r.state === 'open')).map(([id]) => id); }
-  offer(chatId, { title, goal, outside = false }) {
-    const r = this.place(chatId); if (!r || r.kind === 'side') throw new Error('The button only works in the Group Chat. Tell the owner to ask there.'); const id = newId('of'), o = { room: r.id, title: clip(redact(title), 80), goal: clip(redact(goal), 6000), outside, state: 'open', t: nowIso() };
-    this.change(b => { b.offers ||= {}; for (const x of Object.values(b.offers)) if (x.room === r.id && x.state === 'open') x.state = 'replaced'; b.offers[id] = o; for (const k of Object.keys(b.offers).slice(0, -100)) delete b.offers[k]; }); this.tell(r, { from: KNOWS, to: 'you', kind: 'offer', text: `The team can do this: ${o.title}\n\n${o.goal}`, ref: { offer: id }, outside }); return id;
+  offer(chatId, { title, goal, outside = false, code = false, research = false }) {
+    const r = this.place(chatId); if (!r || r.kind === 'side') throw new Error('The button only works in the Group Chat. Tell the owner to ask there.'); const id = newId('of'), o = { room: r.id, title: clip(redact(title), 80), goal: clip(redact(goal), 6000), outside, ...(code ? { code } : {}), ...(research ? { research } : {}), state: 'open', t: nowIso() };
+    this.change(b => { b.offers ||= {}; for (const x of Object.values(b.offers)) if (x.room === r.id && x.state === 'open') x.state = 'replaced'; b.offers[id] = o; for (const k of Object.keys(b.offers).slice(0, -100)) delete b.offers[k]; }); this.tell(r, { from: KNOWS, to: 'you', kind: 'offer', text: research ? `We can research this together: ${o.title}\n\n${o.goal}` : `The team can do this: ${o.title}\n\n${o.goal}`, ref: { offer: id }, outside }); return id;
   }
-  start(id) {
-    if (!this.offers().includes(id)) throw new Error('This offer is no longer open. Ask Chronos again.'); const o = this.book().offers[id], r = this.room(o.room); this.team.ready(DEV);
-    this.change(b => { b.offers[id].state = 'started'; }); const p = this.team.start({ title: o.title, goal: o.goal, outside: o.outside, via: KNOWS, lead: DEV, chatId: r.kind === 'open' && this.store.has('chat-' + r.chatId) ? r.chatId : '' }); this.emit({ type: 'rooms' }); return { room: this.ofProject(p.id).id, project: p.id };
+  // code: the owner's choice who writes the code of it.
+  start(id, code = '') {
+    if (!this.offers().includes(id)) throw new Error('This offer is no longer open. Ask Chronos again.'); const o = this.book().offers[id], r = this.room(o.room); if (o.research) { this.change(b => { b.offers[id].state = 'started'; }); this.emit({ type: 'rooms' }); return { room: r.id, research: o.title }; } this.team.ready(DEV);
+    this.change(b => { b.offers[id].state = 'started'; }); const p = this.team.start({ title: o.title, goal: o.goal, outside: o.outside, via: KNOWS, lead: DEV, code: o.code ? code || 'codebot' : '', chatId: r.kind === 'open' && this.store.has('chat-' + r.chatId) ? r.chatId : '' }); this.emit({ type: 'rooms' }); return { room: this.ofProject(p.id).id, project: p.id };
   }
   stop(id) { const r = this.room(id); if (r.chatId) this.chats.stop(r.chatId); }
   follow(id) { const r = this.room(id); if (r.state === 'open') throw new Error('This chat is still open.'); return this.show(this.fresh({ from: r.id })); }

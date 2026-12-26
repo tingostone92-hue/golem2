@@ -10,7 +10,7 @@ const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
 const tokenEstimate = text => Math.ceil(String(text || '').length / 4);
 
 // Tools that open what is kept in Golem. An answer that leaves by email never uses them.
-const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks', 'ask_lead', 'search_group_chats', 'look_back']);
+const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks', 'ask_lead', 'search_group_chats', 'look_back', 'look_at_research_notes', 'save_research_note', 'offer_research']);
 const topicOf = (...parts) => parts.filter(Boolean).join(' ').slice(0, 4000);
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question

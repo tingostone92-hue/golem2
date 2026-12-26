@@ -52,6 +52,7 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
 | Sendblue, your own Cloudflare account and Google Gemini | Your texts with High John. Cloudflare also holds the Sendblue and Gemini keys as secrets, and a copy of your schoolwork, calendar and tasks | After you set up Systems, Texting and calls. Each part of the copy has a switch |
 | Your AI provider | In the browser's side chat: the text of the open tab, or a picture of it when it has no text | Only when you press Send there with Use this page on. Never a Google sign-in page, and never a picture of a page with a password or card field |
+| ChatGPT, by your own hand | The prompt that CodeBot wrote, or the code and what is wrong with it | Only when you copy and paste it yourself |
 | Google | Asks for the one document that you linked to an assignment | When you link it, at your targets and before it is due |
 | Your AI provider | That linked document and the rubric | Before it is due, only for an assignment where you switched on Let GradeBot check it |
 | Your AI provider | In the Browser tab: your selected text, your Google Doc, the text in the editor or a picture of the page, with the rubric | Only when you press Grade this. No picture of a page with a password or card field |

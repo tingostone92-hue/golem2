@@ -114,6 +114,19 @@ Press the name of an agent in the Group Chat, or **Agents** there, to open its l
 - **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Titan: how far are you?", and it passes your words on.
 - **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
 
+### From an idea to a project
+
+1. In the **Group Chat**, tell **Chronos** your idea. He says if and how it is possible, and writes the starting prompt.
+2. Press **Start project**, and CodeBot writes the code. Or press **Start, ChatGPT writes the code**.
+3. With ChatGPT: press **Copy the prompt**, paste it into ChatGPT, copy the whole answer, and press **Paste the answer**. The project waits until then.
+4. Reviewer opens the code in a closed-off test window. When it breaks, press **Copy what is wrong** and give that to ChatGPT. When it works, Gid Bot asks for your yes. Nothing is used before that.
+
+Golem can test pages and pictures. Other code, such as Python, cannot run in Golem, and Gid Bot says so.
+
+### Research with Chronos
+
+Open **Productivity**, **Research notes**, and type a topic. The browser opens with Chronos beside the page. Ask, open the sources he names, and press **Save to notes** under an answer you want to keep. The notes are sorted by topic, with their sources, and are in Knowledge too.
+
 ### What High John remembers
 
 High John can use everything Golem keeps on your PC: saved memories, chats with every agent, projects, group chats, Classroom lessons, Knowledge, school, calls and texts. Ask him the way you would ask a person: "What did I say about the robotics fair?"

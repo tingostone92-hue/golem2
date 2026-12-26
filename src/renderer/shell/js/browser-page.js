@@ -6,6 +6,7 @@ import { addSection } from './settings.js';
 import { approvalCard } from './chat.js';
 import { loader } from './loaders.js';
 import { checkList, caution } from './work.js';
+import { research } from './research-with.js';
 
 const HELPERS = ['assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot'];
 const duration = ms => { const s = Math.floor(Math.max(0, ms) / 1000), hours = Math.floor(s / 3600), mins = Math.floor(s % 3600 / 60); return hours ? `${hours}h ${mins}m` : mins ? `${mins}m ${s % 60}s` : `${s}s`; };
@@ -36,6 +37,7 @@ function tabsPage(root) {
   const newTab = run(async ({ quiet } = {}) => { take(await call('browser:tab-new', {})); if (!quiet) address.focus(); });
   const go = run(async () => { const url = urlFor(address.value); if (!url) return; address.blur(); take(await call('browser:navigate', { url })); });
   root.append(h('div.bx', h('div.bx-strip', strip, plus), h('div.bx-bar', back, ahead, again, h('form.bx-pill', { onsubmit: e => { e.preventDefault(); void go(); } }, lock, address), ask, who, more), note, h('div.bx-body', area, side)));
+  if (research.start) { beside = true; asking = 'chronos'; side.hidden = false; ask.setAttribute('aria-pressed', 'true'); }
   sideChat(side, sc, () => now);
 
   function showAddress() { if (document.activeElement !== address) address.value = pretty(active()?.url || ''); }
@@ -109,14 +111,16 @@ function sideChat(side, sc, now) {
   const refresh = run(async () => {
     const id = chatId || now().chatId; if (over || !id) return; chatId = id; const chat = await call('chats:get', { id }); if (over) return; const low = out.scrollHeight - out.scrollTop - out.clientHeight < 60, by = m => name(m.agent || chat.agent);
     const saw = m => [...new Set((m.steps || []).flatMap(s => s.sources || []).map(s => s.url))].length > 0 && h('div.bx-from', (m.steps || []).flatMap(s => s.sources || []).filter((s, i, all) => all.findIndex(x => x.url === s.url) === i).slice(0, 5).map(s => safeLink(s.url, s.title || s.url)));
-    const rows = chat.messages.slice(-12).map(m => m.role === 'user' ? h('div.bx-me', h('div.plain', m.text), m.beside && h('span.muted.small', 'With the page of ' + m.beside)) : h('div.bx-it', h('b', by(m)), m.text ? markdown(m.text) : null, m.error && h('p.badtext.small', m.error), saw(m)));
+    const rows = chat.messages.slice(-12).map(m => m.role === 'user' ? h('div.bx-me', h('div.plain', m.text), m.beside && h('span.muted.small', 'With the page of ' + m.beside)) : h('div.bx-it', h('b', by(m)), m.text ? markdown(m.text) : null, m.error && h('p.badtext.small', m.error), saw(m), m.text && ['researcher', 'chronos'].includes(m.agent || chat.agent) && h('button.link.small', { onclick: () => keep(m) }, 'Save to notes')));
     const p = chat.partial, asks = p ? state.approvals.filter(a => p.steps?.some(s => s.approvalId === a.id)) : []; if (chat.running) rows.push(h('div.bx-it', h('b', by(p || {})), p?.text ? markdown(p.text) : null, asks.map(a => approvalCard(a, true)), h('p.muted.small', loader(p?.agent || chat.agent, { label: by(p || {}) + ' is working' }), ' ' + (p?.steps?.at(-1)?.title || 'Working'))));
     fill(out, rows, h('button.link.small', { onclick: () => nav.go('chat/' + id) }, 'Open the whole chat')); if (low || !busy) out.scrollTop = out.scrollHeight; wait(!!chat.running); if (chat.running) timer = setTimeout(refresh, 750);
   });
   const hand = async (channel, input) => { const words = text.value.trim(); if (!words || busy) return; text.value = ''; wait(true); try { const r = await call(channel, { text: words, ...input }); chatId = r.chatId; if (r.agentName) toast(`Mission started for ${r.agentName}.`); busy = false; await refresh(); } catch (e) { text.value = words; wait(false); toast(e.message, { bad: true }); } };
+  // The owner keeps an answer. The topic is the one of this research, or they name it once.
+  const keep = run(async m => { const topic = research.topic || await promptBox('Which topic is this for?', { value: '', note: 'You find it under Productivity, Research notes.' }); if (!topic) return; research.topic = topic; await call('topics:save', { chatId, message: m.id, topic: topic.trim().slice(0, 80) }); toast(`Saved under "${topic}".`); });
   const ask = () => hand('browser:ask', { agent: asking, page: usePage, ...(chatId ? { chatId } : {}) }), mission = () => hand('browser:deploy', { agent: agent.value });
   const buttons = h('div.row', send, stop); side.append(h('div.bx-side-head', tabs), about, grade.el, out, pageLine, text, buttons, team); pick(); page();
-  sc.on('browser-state', s => { page(); if (asking === 'gradebot') grade.look(); if (s.chatId && !chatId) void refresh(); }); setTimeout(() => { page(); void refresh(); }, 0);
+  sc.on('browser-state', s => { page(); if (asking === 'gradebot') grade.look(); if (s.chatId && !chatId) void refresh(); }); setTimeout(async () => { page(); await refresh(); if (research.start && !over) { const words = research.start; research.start = ''; text.value = words; const with_ = usePage; usePage = box.checked = false; await ask(); usePage = box.checked = with_; } }, 0);
 }
 
 // Grade this: GradeBot looks at the work in the open tab, against the rubric of the assignment that is picked.

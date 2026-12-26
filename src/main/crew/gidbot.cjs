@@ -61,7 +61,7 @@ class GidBot {
   ran(row, out, late) {
     const id = this.projectOf(row), room = this.room(id); if (!room) return; const ok = out.status === 'done', undo = out.result?.undo;
     if (row.by === 'gidbot') { this.tell(room, 'gidbot', 'you', `${ok ? 'I allowed this, and it is done' : 'I allowed this, but it did not work'}: ${row.title}\n${row.summary}\n\nWhy: ${row.said}`, { kind: 'approval', ...(undo ? { ref: { undo } } : {}), key: 'ran-' + row.id }); this.notices.add({ key: 'ran-' + row.id, title: `Gid Bot allowed: ${row.title}`, body: `${row.summary}${ok ? '. You can undo it in the Group Chat.' : '. It did not work.'}`, open: 'group/' + room.id, source: 'Gid Bot', important: true, who: 'gidbot' }); }
-    if (!late || row.actionId === 'carry_on_project') return; if (ok) this.team.change(id, p => { const t = p.tasks.find(x => x.chatId && x.chatId === row.ref?.chatId && x.status !== 'done'); if (t) t.brief = clip(`${t.brief}\n\nAlready done, with the owner's yes, so do not do it again: ${row.title}: ${row.summary}`, 6000); });
+    if (!late || ['carry_on_project', 'use_pasted_code'].includes(row.actionId)) return; if (ok) this.team.change(id, p => { const t = p.tasks.find(x => x.chatId && x.chatId === row.ref?.chatId && x.status !== 'done'); if (t) t.brief = clip(`${t.brief}\n\nAlready done, with the owner's yes, so do not do it again: ${row.title}: ${row.summary}`, 6000); });
     this.tell(room, 'gidbot', 'you', ok ? `Done: ${row.title}. Golem was closed in between, so the project itself is stopped. Press Continue when it should go on.` : `This did not work: ${row.title}. ${out.message || ''}`);
   }
 

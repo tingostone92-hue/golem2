@@ -1,9 +1,10 @@
 // Productivity brings assignment chats and the work already recorded by the agent team together.
-import { h, fill, icon, badge, empty, ago, page } from './lib.js';
+import { h, fill, icon, iconBtn, badge, empty, ago, page, call, run, plural } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { inDept } from './team.js';
 import { groupOf, groupRooms, groupView } from './groupchat.js';
 import { loader } from './loaders.js';
+import { researchWith } from './research-with.js';
 
 const when = task => task.ended || task.started || task.projectUpdated;
 const time = task => Date.parse(when(task) || '') || 0;
@@ -37,6 +38,7 @@ export function productivityList(link, heading) {
     heading('Productivity'),
     link('productivity', 'Assignment chats', 'team', { on: nav.current() === 'productivity' }),
     link('productivity/missions', 'Missions', 'planner'),
+    link('productivity/notes', 'Research notes', 'research'),
     heading('Assignments'),
     rows.length ? rows : h('p.none', 'Assignment chats show up here when a project starts.'),
     heading('Agents'),
@@ -96,7 +98,7 @@ function missionsPage(root) {
       h('section.group', h('h2', 'Recent missions'), recent.length ? h('div.cards', recent.slice(0, 30).map(missionCard)) : empty('Completed missions and their results will appear here.')),
       h('section.callout.mission-note',
         h('b', 'What works by itself, and what not yet'),
-        h('p', 'Golem checks whether work is turned in, and tells you about new assignments and grades. You see that in School. Finding rubrics, grading against them and your own progress targets are not built yet. This page shows the work your agents did in projects.')));
+        h('p', 'Golem checks whether work is turned in, and tells you about new assignments and grades. You see that in School. RubricChaser keeps rubrics, GradeBot checks your work against them, and your targets are on the page of each assignment there. This page shows the work your agents did in projects.')));
   };
   root.append(page('Missions', 'A read-only view of the work your agents have actually been assigned.', out));
   draw(); sc.on('team', draw); sc.on('groupchat', draw);
@@ -126,10 +128,18 @@ function agentPage(root, id) {
   return () => sc.end();
 }
 
+// What was kept while researching, by topic, and a way to start.
+function notesPage(root) {
+  const out = h('div'), box = h('input.input', { maxLength: 80, 'aria-label': 'Topic to research', placeholder: 'What do you want to find out about?' }), go = () => { const t = box.value.trim(); if (t) researchWith(t); };
+  const draw = run(async () => { const all = await call('topics:list'); fill(out, all.length ? all.map(({ topic, rows }) => h('section.group', h('div.row.between', h('h2', topic, ' ', badge(rows.length)), h('button.btn.sm', { onclick: () => researchWith(topic) }, 'Research more')), rows.map(n => h('div.item', h('button.grow', { onclick: () => nav.go('knowledge/library/' + n.id) }, h('b', n.title), h('div.muted.small', n.preview), h('div.muted.small', [ago(n.created), n.sources && plural(n.sources, 'source')].filter(Boolean).join(', '))), iconBtn('trash', 'Delete this note', run(async () => { await call('topics:remove', { id: n.id }); draw(); })))))) : empty('Nothing yet. Research a topic with Chronos, and press Save to notes under an answer you want to keep.')); });
+  root.append(page('Research notes', 'Chronos looks things up with you in the browser. What you keep is here, with its sources.', h('form.row', { onsubmit: e => { e.preventDefault(); go(); } }, box, h('button.btn.primary', { type: 'submit' }, icon('research', 15), 'Research with Chronos')), out)); draw(); return () => {};
+}
+
 function productivityView(root, where) {
   const parts = (where || '').split('/');
   if (parts[0] === 'chat' && parts[1]) return groupView(root, parts.slice(1).join('/'));
   if (parts[0] === 'missions') return missionsPage(root);
+  if (parts[0] === 'notes') return notesPage(root);
   if (parts[0] === 'agent' && parts[1]) return agentPage(root, parts[1]);
   return chatsPage(root);
 }

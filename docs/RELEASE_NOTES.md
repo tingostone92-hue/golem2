@@ -1,10 +1,17 @@
+## New in 5.18
+- **From an idea to a project.** Tell **Chronos** your idea in the Group Chat. Press **Start project** and CodeBot writes the code, or **Start, ChatGPT writes the code** and you get a prompt to copy.
+- **Paste the answer back** in the same chat. Reviewer tests it first, and Gid Bot asks for your yes. If it does not work, copy what is wrong and give that to ChatGPT.
+- **Research with Chronos.** Open **Productivity, Research notes**, type a topic, and Chronos sits beside the page in the browser. Press **Save to notes** under an answer to keep it with its sources.
+
+Installing by hand: run `Golem-Setup-5.18.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Tested the whole way with a pretend AI and the real test window: code that breaks, code that works, a yes and a no. To try it, take one small idea through once each way.
+
 ## New in 5.17
 - **Grade as you work.** In the **Browser** tab, press **Ask**, then **GradeBot**, then **Grade this**. It checks the page you have open against the rubric, part by part, with a hint for what is missing.
 - **It takes only your work:** what you selected, your Google Doc, or the text in the editor. Menus and small fields stay out. Nothing is sent until you press the button.
 - **Rubric on a page or in a handout?** Select it and press **Use what I selected as the rubric**.
 - Your work goes to your AI when you press the button. Golem keeps only what the check said.
-
-Installing by hand: run `Golem-Setup-5.17.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 Tested with pretend pages and a pretend AI. To try it, open an assignment and a draft in the Browser tab and press Grade this.
 
