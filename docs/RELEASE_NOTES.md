@@ -1,11 +1,20 @@
+## New in 5.15
+- **Check your work against the rubric.** Open **School** and press **Rubric** next to an assignment. Paste your work, or add a file or a photo, and press **Check it**.
+- **GradeBot goes line by line.** Each part says **Meets**, **Not yet** or **Cannot tell**, with a reason and a hint. It never tells you a grade, because only your teacher decides that, and it never writes the work for you.
+- **RubricChaser saves rubrics by itself** when your teacher posts them in Canvas. This needs the Canvas access token. Is the rubric on paper? Paste it.
+- **It saves AI use.** Rubrics are kept without AI, lengths are counted by code, and the same work is never sent twice.
+- **GradeBot's AI** can be a different one: choose it in its locker.
+
+Installing by hand: run `Golem-Setup-5.15.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Tested with a pretend Canvas and a pretend AI. To see how far you can trust it, run it on something your teacher already graded and compare.
+
 ## New in 5.14
 - **High John remembers everything.** Tell the Researcher something on Monday and ask High John on Friday. He finds it in your chats with any agent, projects, group chats, lessons, notes, calls and texts.
 - **Knowledge, High John's memory** shows what he may use, with a switch for each kind and a place to try it. Private items stay out unless you switch them on, and keys and passwords never go in.
 - **In texts and video calls too, if you want.** Switch on **Memory in texts and calls** and he remembers there. Tutor bot then also knows your classes and what you found hard before. It is off now, because it puts a copy in your own Cloudflare account.
 - **It works without Supermemory.** If you connect a key there, he also gets what it worked out about you.
 - **To use memory in texts and calls:** press **Set up again** in **Systems, Texting and calls** with a Cloudflare token. If you skipped that in 5.13, once is enough for both.
-
-Installing by hand: run `Golem-Setup-5.14.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 Tested with a pretend Gemini, Cloudflare and Supermemory. How well he picks the right memory in real talks is for you to judge.
 

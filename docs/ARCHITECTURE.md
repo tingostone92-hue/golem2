@@ -50,6 +50,7 @@ flowchart LR
 | `src/main/automation`, `proactive` | Workflows; background checks |
 | `src/main/recruiting` | Schools, Scorecard, research per school, coach drafts |
 | `src/main/phone`, `src/phone` | Pairing, sealed messages, links; the phone app |
+| `src/main/school/rubrics.cjs`, `grader.cjs`, `work.cjs` | RubricChaser keeps rubrics from what the Canvas reader gets anyway. GradeBot's check is one request with one JSON answer, cleaned by code: every line exactly once, only quotes that are in the work, no grades. `send` takes any AI |
 | `src/main/school`, `agents`, `usage` | School, grades and planner; the agent team and its projects; how much of each service is used |
 | `src/renderer/shell` | The window. `app.js` holds the four sections, `sky.js` the starry sky behind them |
 

@@ -22,7 +22,7 @@ const CHANNELS = new Set([
   'creations:download', 'creations:get', 'creations:list', 'creations:remove', 'creations:rename', 'creations:save',
   'command:add-task', 'command:done', 'command:get', 'command:layout',
   'computer:config', 'computer:end', 'computer:go', 'computer:pause', 'computer:picture', 'computer:plan-answer', 'computer:replan', 'computer:resume', 'computer:screens', 'computer:start', 'computer:state', 'computer:stop', 'computer:tell',
-  'john-memory:get', 'john-memory:set', 'john-memory:try', 'grades:add', 'grades:get', 'grades:remove',
+  'work:marks', 'work:get', 'work:stop', 'work:forget', 'work:rubric', 'work:file', 'work:check', 'john-memory:get', 'john-memory:set', 'john-memory:try', 'grades:add', 'grades:get', 'grades:remove',
   'planner:do', 'planner:event', 'planner:get', 'planner:save',
   'school:get', 'school:remove', 'school:save', 'school:tick', 'school:timer',
   'usage:get', 'usage:key', 'usage:refresh',

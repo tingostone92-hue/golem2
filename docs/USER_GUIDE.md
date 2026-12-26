@@ -376,6 +376,16 @@ Golem only reads. It cannot hand in work, post or message a teacher.
 - Golem has to be running. **School** offers to start it with Windows.
 - For work due before school ends it may speak during school. It never speaks in your sleep hours.
 
+## Check your work against the rubric
+
+1. Open **School** and press **Rubric** next to an assignment. With a Canvas access token, RubricChaser has kept the rubric since your teacher posted it.
+2. No rubric there? Press **Paste the rubric** and copy it from the handout or document, one part on each line.
+3. Paste your work, or press **File or photo** for Word, PDF, text or up to four photos. From a Google Doc, select everything, copy it and paste it.
+4. Press **Check it**. GradeBot goes through the rubric line by line and says **Meets**, **Not yet** or **Cannot tell**, with a reason and a hint.
+5. Fix something and press **Check again**.
+
+GradeBot never names a grade and never writes the work for you. It can be wrong, and your teacher decides. Try it once on something that is already graded, to see how close it comes. In its locker you can give it a stronger AI.
+
 ## Computer
 
 Open **Computer**, say what you want, and read the plan. Nothing is looked at or clicked before you press **Start**. A bar and a frame show when Golem is working. It stops when you press Stop, press Ctrl + Alt + S, or move the mouse yourself. Golem refuses terminals, password managers and Windows security windows. Pictures of the screen go to your chosen AI while a session runs, and are not saved.

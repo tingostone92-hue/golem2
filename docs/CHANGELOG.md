@@ -1,5 +1,18 @@
 # Change log
 
+## 5.15.0
+
+New
+- RubricChaser keeps the rubric and the instructions of every assignment on this PC as soon as the teacher posts it in Canvas, without AI. It tells the owner when a rubric changes later.
+- Every assignment has a page of its own under School: the rubric, what the teacher asks for, and Check my work.
+- GradeBot checks text, a file (Word, PDF, text) or up to four photos against the rubric, line by line: Meets, Not yet or Cannot tell, with a reason, the words it looked at and one hint. It never names a grade or points.
+- Lengths such as 500 to 700 words are counted by code.
+- A rubric that is only on paper can be pasted as lines or as a table.
+- The agents can read the rubric with Look at a rubric.
+
+Changed
+- GradeBot and RubricChaser know how to work with kept rubrics. Before, they only had general instructions.
+
 ## 5.14.0
 
 New

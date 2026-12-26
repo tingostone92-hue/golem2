@@ -52,6 +52,7 @@ Windows permissions: microphone only while the microphone light is on. Camera, l
 | Google, Canvas, College Scorecard | What the feature needs | After you connect or use it |
 | Sendblue, your own Cloudflare account and Google Gemini | Your texts with High John. Cloudflare also holds the Sendblue and Gemini keys as secrets, and a copy of your schoolwork, calendar and tasks | After you set up Systems, Texting and calls. Each part of the copy has a switch |
 | Your AI provider | In the browser's side chat: the text of the open tab, or a picture of it when it has no text | Only when you press Send there with Use this page on. Never a Google sign-in page, and never a picture of a page with a password or card field |
+| Your AI provider | Your work and the rubric, when you press Check it | Only then. The work itself is not kept in Golem, only what the check said |
 | Your own Cloudflare account and Google Gemini | In a video call: your voice, one picture a second while the camera is on, and the copy of your plans when you ask about it | Only during a call that you started |
 | Your Cloudflare relay, Apple or Google push | Sealed messages only | After you set up a phone |
 | AgentMail, to your own address only | Everything Golem emails you, from Eshu's inbox: work that is due, questions that need your yes, finished projects, answers, and what you ask an agent to email you | After you add Eshu's key, type your address and switch the inbox on. Each kind has its own switch |
