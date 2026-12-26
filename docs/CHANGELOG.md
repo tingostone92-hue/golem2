@@ -1,5 +1,17 @@
 # Change log
 
+## 5.14.0
+
+New
+- High John remembers everything Golem picks up: saved memories, facts waiting for review, chats with every agent, projects, group chats, Classroom lessons, Knowledge, school and lists, calls and texts. Each question gets at most four short pieces that fit, only in the owner's own words. With Look back he searches all of it.
+- Knowledge has a tab High John's memory: a switch and a count for each kind, a switch for private items (off), and a field to try it.
+- Memory in texts and calls, off until the owner switches it on. High John looks things up there too, and Tutor bot finds classes, lessons and what was hard before. It works without Supermemory; with it, a second switch lets the helper ask there.
+- A fact told to High John or Tutor bot by text or on a call waits for the same review as one from a chat.
+- Supermemory can learn from texts and calls too. Off until switched on.
+
+Changed
+- The helper online is version 4. Press Set up again, with a Cloudflare token, to use memory in texts and calls.
+
 ## 5.13.0
 
 New

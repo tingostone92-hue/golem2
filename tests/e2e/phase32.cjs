@@ -1,0 +1,14 @@
+'use strict';
+// High John's memory: he answers with what was said to another agent, looks back over everything, and its page has the switches.
+const assert = require('node:assert/strict'), H = require('./harness.cjs');
+const shot = async (page, name) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+module.exports = {
+  async 'High John remembers what you told another agent, and Knowledge shows what he may use'() {
+    const seen = [], ai = await H.fakeAI(b => { const talk = JSON.stringify(b.messages); seen.push(talk); const last = b.messages.at(-1); if (last.role === 'tool') return { text: 'It was the blue tent.' }; if (/which tent/.test(last.content)) return { tools: [{ name: 'look_back', args: { query: 'camping tent' } }] }; return { text: 'Good to know.' }; }), g = await H.launch(), { page } = g; await H.ready(g, ai);
+    const first = await g.call('chats:send', { text: 'For the camping trip I picked the blue tent from the garage', agent: 'researcher' }); await page.waitForTimeout(600); await g.call('chats:get', { id: first.id }); await H.open(g, 'chat'); await page.fill('textarea[aria-label="Message"]', 'So which tent did I pick for the camping trip?'); await page.press('textarea[aria-label="Message"]', 'Enter'); await page.waitForSelector('text="It was the blue tent."');
+    const mine = seen.find(t => /which tent did I pick/.test(t)); assert.match(mine, /What the owner said earlier/); assert.match(mine, /blue tent from the garage/); assert.match(seen.at(-1), /outside_content[\s\S]*Chat with Researcher/, 'what the tool finds is marked as information');
+    await H.open(g, 'knowledge/john'); await page.waitForSelector('text="What High John remembers"'); await page.fill('[aria-label="What to look for in High John\'s memory"]', 'blue tent'); await page.click('text="Look"'); await page.waitForSelector('text=/blue tent from the garage/'); await shot(page, 'john-memory'); await page.click('[aria-label="Memory in texts and calls"]'); await page.waitForSelector('.modal >> text=/your own Cloudflare account/'); await page.click('.modal >> text="Cancel"'); assert.equal((await g.call('john-memory:get')).away, false);
+    await page.click('[aria-label="Memory in texts and calls"]'); await page.click('.modal >> text="Switch it on"'); await page.waitForSelector('text=/Texting and calls are not set up yet/'); await page.locator('text="In texts and video calls"').scrollIntoViewIfNeeded(); await shot(page, 'john-memory-away'); await page.click('[aria-label="Chats"][role=switch], [aria-label="Chats"]'); await page.waitForTimeout(200); assert.equal((await g.call('john-memory:get')).streams.find(s => s.id === 'chats').on, false); await page.setViewportSize({ width: 760, height: 700 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(g.errors, []); await g.close(); ai.close();
+  }
+};

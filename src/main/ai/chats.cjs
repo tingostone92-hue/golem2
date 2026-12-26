@@ -10,12 +10,12 @@ const MAX_STEPS = 8, HISTORY = 24, ROUNDS = 2;
 const tokenEstimate = text => Math.ceil(String(text || '').length / 4);
 
 // Tools that open what is kept in Golem. An answer that leaves by email never uses them.
-const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks', 'ask_lead', 'search_group_chats']);
+const MAIL_NO = new Set(['search_memory', 'search_knowledge', 'read_creation', 'list_creations', 'search_crew_memory', 'look_at_college', 'ask_hermes', 'loop_in_agent', 'give_tasks', 'ask_lead', 'search_group_chats', 'look_back']);
 const topicOf = (...parts) => parts.filter(Boolean).join(' ').slice(0, 4000);
 class Chats {
   // context: async query => [{ kind, title, text, ref, untrusted }] extra material picked for this question
   constructor({ store, ai, actions, memory, audit, prefs, now = () => new Date() }) {
-    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.boost = null; this.fixes = null; this.tryOut = null; this.habits = null; this.lockers = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
+    Object.assign(this, { store, ai, actions, memory, audit, prefs, now }); this.context = null; this.plugins = null; this.packs = null; this.team = null; this.creations = null; this.boost = null; this.fixes = null; this.tryOut = null; this.habits = null; this.lockers = null; this.streams = null; this.live = new Map(); this.secret = new Map(); this.listeners = new Set();
   }
   emit(e) { for (const fn of this.listeners) fn(e); }
   index() { return this.store.get('chats', []); }
@@ -143,6 +143,8 @@ class Chats {
       // The owner's Supermemory, when connected. A private chat never asks it. When it does not answer in time, the copy on this PC is enough.
       const far = open && this.cloud && !this.secret.has(chat.id) && !chat.private ? await this.cloud(question.text, { signal, known: notes.map(m => m.text) }) : { facts: [], passages: [], about: [], habits: [] };
       for (const f of [...far.about, ...far.facts]) used.push({ kind: 'memory', title: f.text, ref: '' });
+      // High John also gets a few short pieces of what the owner said before, wherever that was. Only the owner's own words, so nobody else speaks here.
+      let back = []; if (open && !who && !chat.project) try { back = this.streams?.few(question.text, { chatId: chat.id, known: [...notes.map(m => m.text), ...far.facts.map(f => f.text)] }) || []; } catch { /* the answer matters more */ } for (const b of back) used.push({ kind: 'memory', title: `${b.title}${b.date ? `, ${b.date}` : ''}`, ref: '' });
       const extra = [...far.passages.map(p => ({ kind: 'document', title: p.title, text: p.text, ref: p.ref, untrusted: !p.own })), ...(this.context && !question.mail ? (await this.context(question.text, { signal, chat })).filter(x => !far.passages.some(p => p.ref && p.ref === x.ref)) : []), ...material.map(m => ({ kind: m.kind || 'agent', title: m.title, text: m.text, untrusted: true })), ...(this.team?.about(chat) || []).filter(x => !question.mail || !x.untrusted), ...(question.mail ? [] : this.creations?.about(chat) || [])];
       for (const x of extra) used.push({ kind: x.kind, title: x.title, ref: x.ref || '' });
       // Projects, and chats that make something, use the stronger AI. pick: what the owner chose for this one project.
@@ -161,6 +163,7 @@ class Chats {
         cmd && `The owner started "${cmd.title}" from a plugin they installed. Do what it says, within your rules:\n<plugin_instructions>\n${cmd.text}\n</plugin_instructions>${cmd.files.length ? `\nIts files, readable with use_skill (${cmd.full}): ${cmd.files.join(', ')}` : ''}`,
         notes.length && 'Things you remember about the owner that may matter here:\n' + notes.map(m => `- ${m.text}${m.confirmed ? '' : ' (not confirmed)'}`).join('\n'),
         (far.about.length > 0 || far.facts.length > 0) && 'What you learned about the owner over time (worked out from what they said, so not confirmed):\n' + [...far.about, ...far.facts].map(f => '- ' + f.text).join('\n'),
+        back.length && 'What the owner said earlier that may matter here. It can be out of date. For more, use look_back:\n' + back.map(b => `- [${b.title}${b.date ? ', ' + b.date : ''}] ${b.text}`).join('\n'),
         ...extra.filter(x => !x.untrusted).map(x => `${x.title}:\n${x.text}`), ...extra.filter(x => x.untrusted).map(x => fence(x.title, x.text))].filter(Boolean).join('\n\n');
       if (extra.some(x => x.untrusted)) tainted = true;
       const named = m => m.role === 'assistant' && m.agent && m.agent !== who && m.text ? `[${m.agent === 'golem' ? 'Golem' : this.team?.list().find(a => a.id === m.agent)?.name || 'A teammate'}] ` : '';

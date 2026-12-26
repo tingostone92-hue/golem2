@@ -1,0 +1,24 @@
+// High John's memory, a tab of Knowledge: which kinds of memory he may use, whether he has them in texts and calls too, and a place to try it.
+import { h, fill, icon, call, run, toast, confirmBox, toggle, row, badge, plural } from './lib.js';
+import { nav } from './state.js';
+import { addKnowledgeTab } from './knowledge.js';
+async function tab(root, sc) {
+  const top = h('div'), found = h('div', { 'aria-live': 'polite' }), box = h('input.input.grow', { maxLength: 200, placeholder: 'Try it: a few words, such as French test', 'aria-label': 'What to look for in High John\'s memory' }); let last = '';
+  const change = (v, done) => run(async () => { draw(await call('john-memory:set', v)); if (done) toast(done); })();
+  const draw = s => {
+    if (!root.isConnected) return; s = { ...draw.seen, ...s }; draw.seen = s; const now = JSON.stringify(s); if (now === last) return; last = now;
+    fill(top, h('section.group', h('h2', 'What High John remembers'), h('p.muted', 'He looks through all of this on your PC when you ask him something. Only the few pieces that fit your question go to your AI, so it stays quick and cheap. Keys, passwords and codes are always left out.'),
+      s.streams.map(x => row(x.label, x.about, h('div.row', h('span.muted.small', x.count.toLocaleString('en-US')), toggle(x.on, v => change({ on: { [x.id]: v } }), x.label)))),
+      row('Private items too', s.held ? `${plural(s.held, 'item')} in Knowledge ${s.held === 1 ? 'is' : 'are'} marked Private. Off keeps ${s.held === 1 ? 'it' : 'them'} away from High John` : 'Items in Knowledge that you mark Private stay away from High John while this is off', toggle(s.private, v => change({ private: v }), 'Private items too')),
+      row('Supermemory', s.supermemory ? 'Connected. He also finds what it worked out about you, and what your other apps put there' : 'Not connected. High John works without it. It adds facts worked out over time. Its terms say 18 or older', s.supermemory ? badge('Connected', 'ok') : h('button.btn.sm', { onclick: () => nav.go('knowledge/supermemory') }, 'Open Supermemory'))),
+    h('section.group', h('h2', 'In texts and video calls'), h('p.muted', 'Off until you switch it on, because this leaves your PC. High John then remembers there too, and Tutor bot can look up your classes, your lessons and what you found hard before.'),
+      row('Memory in texts and calls', s.away ? s.helper === 'old' ? 'Waits for the newest helper' : s.helper ? `${plural(s.copied, 'piece')} in your own Cloudflare account. It follows what changes here` : 'Waits until texting and calls are set up' : 'Puts a small copy of the above in your own Cloudflare account. School lists and group chats stay here', toggle(s.away, async v => { if (v && !await confirmBox('Give High John his memory in texts and calls?', 'Golem puts a copy of your saved facts, lessons, notes and what you wrote in chats into your own Cloudflare account. When you text or call, the pieces that fit go to Google Gemini. Private items stay out unless you switched them on above. Switching this off deletes the copy there.', 'Switch it on')) { last = ''; draw({}); return; } change({ away: v }, v ? 'High John remembers in texts and calls too.' : 'The copy is being deleted there.'); }, 'Memory in texts and calls')),
+      s.away && row('Ask Supermemory there too', s.supermemory ? 'Your Supermemory key goes to your own helper for this, and leaves it when you switch this off' : 'Connect Supermemory first. It is not needed: the copy works by itself', s.supermemory ? toggle(s.cloud, v => change({ cloud: v }), 'Ask Supermemory there too') : h('button.btn.sm', { onclick: () => nav.go('knowledge/supermemory') }, 'Open Supermemory')),
+      s.away && s.helper !== 'on' && h('div.callout', s.helper === 'old' ? 'The helper online is from an older Golem. Press Set up again, with a Cloudflare token. ' : 'Texting and calls are not set up yet. ', h('button.btn.sm', { onclick: () => nav.go('settings/texts') }, 'Open Texting and calls'))));
+  };
+  const look = run(async () => { if (box.value.trim().length < 2) return; const rows = await call('john-memory:try', { query: box.value.trim() }); fill(found, rows.length ? rows.map(r => h('div.item', h('div.grow', h('b', r.what), h('div', r.text), h('div.muted.small', [r.from, r.date, r.sure === 'no' && 'not confirmed'].filter(Boolean).join(' · '))))) : h('p.muted', 'Nothing about that in his memory.')); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') look(); });
+  root.append(top, h('section.group', h('h2', 'Try his memory'), h('div.row', box, h('button.btn', { onclick: look }, icon('search', 15), 'Look')), found));
+  const load = async () => draw(await call('john-memory:get')); sc.on('john-memory', () => { load().catch(() => {}); }); await load();
+}
+addKnowledgeTab('john', 'High John\'s memory', tab);

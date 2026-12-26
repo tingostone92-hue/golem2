@@ -69,6 +69,14 @@ The number can be written to by anybody. The helper takes a call only with Sendb
 
 Unlike the phone relay, this helper can read what passes, because it has to answer while the PC is off. Whoever can sign in to the owner's Cloudflare account can change it. To end it: Systems, Texting and calls, Stop. That deletes the helper with its copy and its secrets. Then make new keys at Sendblue if one got out.
 
+## High John's memory
+
+- On this PC nothing new is stored. The pieces that fit a question go to the AI provider with it, like the rest of the question.
+- By themselves only pieces in the owner's own words come along. What agents, pages or other people wrote is found only with the tool, comes back marked as outside content, and every change after that is asked about first.
+- Every value in the vault, and what looks like a password, key or code, is taken out. Items marked Private and private chats stay out.
+- Memory in texts and calls is off until the owner switches it on. Then up to 150,000 letters of saved facts, lessons, notes and the owner's own words lie in the owner's Cloudflare account. Whoever can sign in there can read them. The Supermemory key goes there only with a second switch. Switching off deletes both at the next contact.
+- Tutor bot gets only pieces about school and learning.
+
 ## Video calls
 
 - Only a call page that was opened with a link gets in. A link has 32 random bytes, works once and for ten minutes, and sits behind the # of the address, so it is in no log. After that a cookie that scripts cannot read stands for the device. The helper keeps only fingerprints of both. At most five devices, for 12 hours, or 90 days when the owner chooses it. Golem lists them and can sign each one out, also in the middle of a call.

@@ -114,6 +114,16 @@ Press the name of an agent in the Group Chat, or **Agents** there, to open its l
 - **Eshu** sends you every email from Golem and tells you when a project is done. Start a message with a name, such as "Titan: how far are you?", and it passes your words on.
 - **Gid Bot** follows each project. When a test fails, the work goes back, twice at most. When a step needs your yes, Gid Bot asks in the Group Chat.
 
+### What High John remembers
+
+High John can use everything Golem keeps on your PC: saved memories, chats with every agent, projects, group chats, Classroom lessons, Knowledge, school, calls and texts. Ask him the way you would ask a person: "What did I say about the robotics fair?"
+
+- **Knowledge, High John's memory** has a switch for each kind, and a field to try what he finds.
+- Items marked **Private** stay out until you switch on **Private items too**. Keys, passwords and codes never go in.
+- **Memory in texts and calls** is off at first. Switched on, a small copy goes to your own Cloudflare account, so he remembers with your computer off. Tutor bot then finds your classes, your lessons and what you found hard before. Switching it off deletes the copy.
+- **Supermemory** is not needed. With a key connected in the tab next to it, he also finds what it worked out about you. Its terms say 18 or older, so ask a parent first if you are not.
+- What you tell him to remember by text or on a call waits in **Knowledge, Memory** for your yes.
+
 ### Text High John
 
 You can text High John and get an answer while your computer is off.

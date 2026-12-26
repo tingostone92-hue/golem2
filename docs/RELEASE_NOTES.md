@@ -1,3 +1,14 @@
+## New in 5.14
+- **High John remembers everything.** Tell the Researcher something on Monday and ask High John on Friday. He finds it in your chats with any agent, projects, group chats, lessons, notes, calls and texts.
+- **Knowledge, High John's memory** shows what he may use, with a switch for each kind and a place to try it. Private items stay out unless you switch them on, and keys and passwords never go in.
+- **In texts and video calls too, if you want.** Switch on **Memory in texts and calls** and he remembers there. Tutor bot then also knows your classes and what you found hard before. It is off now, because it puts a copy in your own Cloudflare account.
+- **It works without Supermemory.** If you connect a key there, he also gets what it worked out about you.
+- **To use memory in texts and calls:** press **Set up again** in **Systems, Texting and calls** with a Cloudflare token. If you skipped that in 5.13, once is enough for both.
+
+Installing by hand: run `Golem-Setup-5.14.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Tested with a pretend Gemini, Cloudflare and Supermemory. How well he picks the right memory in real talks is for you to judge.
+
 ## New in 5.13
 - **Ask about the page you are on.** In **Browser**, press **Ask**. The **Researcher** answers with the open page in view, and **Chronos** and **Apollo** are there too. Nothing is read before you press Send.
 - **High John can point.** On a video call, ask "which button is it?" and he puts a ring around the thing. The ring follows it when the camera moves.
@@ -5,8 +16,6 @@
 - **A live token counter** shows during every call.
 - **Tutor bot has a calm voice.** Pick another one, and hear each first, in **Systems, Texting and calls**.
 - **One thing to do:** press **Set up again** in **Systems, Texting and calls** with a Cloudflare token. The ring, the new voice and the counter on video calls start after that.
-
-Installing by hand: run `Golem-Setup-5.13.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 The ring was tested with filmed pretend cameras, not on a real phone. Gemini was a pretend one, so how well it finds things and how the voices sound is for you to hear.
 
