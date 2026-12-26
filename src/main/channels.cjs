@@ -31,13 +31,24 @@ function register(ipc, core, ui) {
   on('browser:state', none, () => ui.browser.state());
   on('browser:logs', none, () => ui.browser.logs());
   on('browser:navigate', s.obj({ url: s.str({ max: 2500 }), id: id({ optional: true }) }), ({ url, id }) => ui.browser.navigate(url, id));
-  on('browser:tab-new', s.obj({ url: s.str({ max: 2500, optional: true }) }), ({ url }) => ({ id: ui.browser.addTab(url || 'https://www.google.com/'), ...ui.browser.state() }));
+  on('browser:tab-new', s.obj({ url: s.str({ max: 2500, optional: true }) }), ({ url }) => { ui.browser.addTab(url); return ui.browser.state(); });
   on('browser:tab-select', byId, ({ id }) => ui.browser.select(id));
   on('browser:tab-close', s.obj({ id: id({ optional: true }) }), ({ id }) => ui.browser.closeTab(id));
   on('browser:back', none, () => ui.browser.back());
   on('browser:forward', none, () => ui.browser.forward());
   on('browser:reload', none, () => ui.browser.reload());
-  on('browser:bounds', s.obj({ x: s.num({ min: 0, max: 10000 }), y: s.num({ min: 0, max: 10000 }), width: s.num({ min: 0, max: 10000 }), height: s.num({ min: 0, max: 10000 }) }), bounds => ui.browser.setBounds(bounds));
+  on('browser:stop', none, () => ui.browser.stop());
+  on('browser:next', s.obj({ back: s.bool({ optional: true }) }), ({ back }) => ui.browser.next(back ? -1 : 1));
+  on('browser:outside', none, () => ui.browser.outside());
+  on('browser:picture', none, () => ui.browser.picture());
+  on('browser:bounds', s.obj({ x: s.num({ min: 0, max: 10000 }), y: s.num({ min: 0, max: 10000 }), width: s.num({ min: 0, max: 10000 }), height: s.num({ min: 0, max: 10000 }), visible: s.bool({ optional: true }) }), bounds => ui.browser.place(bounds));
+  on('browser:accounts', none, () => ui.browser.accounts());
+  on('browser:account-add', s.obj({ name: s.str({ min: 1, max: 120 }) }), ({ name }) => ui.browser.addAccount(name));
+  on('browser:account-rename', s.obj({ id: id(), name: s.str({ min: 1, max: 120 }) }), ({ id, name }) => ui.browser.renameAccount(id, name));
+  on('browser:account-use', byId, ({ id }) => ui.browser.useAccount(id));
+  on('browser:account-sign-in', byId, ({ id }) => ui.browser.signIn(id));
+  on('browser:account-sign-out', byId, ({ id }) => ui.browser.signOut(id));
+  on('browser:account-remove', byId, ({ id }) => ui.browser.removeAccount(id));
   on('browser:ask', s.obj({ text: s.str({ min: 1, max: 20000 }), chatId: id({ optional: true }) }), ({ text, chatId }) => {
     const sessionId = ui.browser.sessionRow?.id;
     if (!sessionId) throw new Error('Start a browser session first.');
@@ -54,7 +65,7 @@ function register(ipc, core, ui) {
     ui.browser.linkChat(project.talkId);
     return { chatId: project.talkId, agentName: specialist.name, projectId: project.id };
   });
-  on('browser:end', none, () => { const win = ui.browser.window; ui.browser.end(); win?.close(); ui.show('browser'); });
+  on('browser:end', none, () => ui.browser.end());
   on('anansi:get', none, () => core.anansi.status());
   on('anansi:choose', none, () => core.anansi.choose());
   on('anansi:open', none, () => core.anansi.open());

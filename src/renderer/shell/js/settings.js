@@ -7,13 +7,13 @@ import { boostGroup } from './boost.js';
 export const SECTIONS = [['general', 'General', 'settings'], ['look', 'Look', 'eye'], ['ai', 'AI provider', 'orb'], ['permissions', 'Permissions', 'shield'], ['privacy', 'Privacy and lock', 'lock'], ['backups', 'Backups', 'download'], ['activity', 'Activity log', 'clock'], ['about', 'About', 'medal']];
 // The big groups. An entry with a slash in front is a page of its own instead of a settings page.
 export const SYSTEMS = [
-  { label: 'Connections', about: 'Keys, sign-ins, plugins and how much you use', icon: 'link', pages: ['keys', '/plugins', '/usage', 'accounts', 'ai', 'research'] },
+  { label: 'Connections', about: 'Keys, sign-ins, plugins and how much you use', icon: 'link', pages: ['keys', '/plugins', '/usage', 'accounts', 'browser', 'ai', 'research'] },
   { label: 'How Golem works', about: 'Name, look, voice, phone and this computer', icon: 'settings', pages: ['general', 'alerts', 'look', 'voice', 'phone', 'computer'] },
   { label: 'Safety', about: 'What Golem may do, and what it did', icon: 'shield', pages: ['permissions', 'privacy', 'activity'] },
   { label: 'Data and updates', about: 'Backups, new versions and details', icon: 'download', pages: ['backups', 'updates', 'about'] }
 ];
 const PAGES = { '/plugins': ['plugins', 'Plugins', 'plugin'], '/usage': ['usage', 'Usage', 'usage'] };
-const ABOUT = { keys: 'Every key and account in one list', '/plugins': 'Install, make and share plugins', '/usage': 'Gemini, Tavily and Steel', accounts: 'Email, calendars and Canvas', ai: 'Which AI answers, and its key', research: 'Web search and its limits', general: 'Name, window, shortcut', alerts: 'When Golem may speak up', look: 'Theme, colour, text size', voice: 'Microphone and reading aloud', phone: 'Golem on your phone', computer: 'Mouse and keyboard control', permissions: 'What needs your OK', privacy: 'PIN, memory, where data is', activity: 'Everything Golem did', backups: 'Copies of your data', updates: 'New versions', about: 'Version and details' };
+const ABOUT = { keys: 'Every key and account in one list', '/plugins': 'Install, make and share plugins', '/usage': 'Gemini, Tavily and Steel', accounts: 'Email, calendars and Canvas', browser: 'Which account web pages use', ai: 'Which AI answers, and its key', research: 'Web search and its limits', general: 'Name, window, shortcut', alerts: 'When Golem may speak up', look: 'Theme, colour, text size', voice: 'Microphone and reading aloud', phone: 'Golem on your phone', computer: 'Mouse and keyboard control', permissions: 'What needs your OK', privacy: 'PIN, memory, where data is', activity: 'Everything Golem did', backups: 'Copies of your data', updates: 'New versions', about: 'Version and details' };
 export const sectionOf = id => PAGES[id] || (([to, label, ic]) => ['settings/' + to, label, ic])(SECTIONS.find(x => x[0] === id) || [id, id, 'settings']);
 const DRAW = {};
 export const addSection = (id, label, ic, draw) => { SECTIONS.push([id, label, ic]); DRAW[id] = draw; };

@@ -39,7 +39,7 @@ async function fakeAI(reply, { briefing = false } = {}) {
   return { url: `http://127.0.0.1:${server.address().port}`, seen, close: () => server.close() };
 }
 async function launch({ dir = folder(), env = {}, app: entry = ROOT, exe } = {}) {
-  const app = await _electron.launch({ executablePath: exe || ELECTRON, args: [...extra, ...(exe ? [] : [entry]), `--user-data-dir=${dir}`], env: { ...process.env, GOLEM_TEST_KEY: 'e2e', ...env } }); current.getStore()?.push(app);
+  const app = await _electron.launch({ executablePath: exe || ELECTRON, args: [...extra, ...(exe ? [] : [entry]), `--user-data-dir=${dir}`], env: { ...process.env, GOLEM_TEST_KEY: 'e2e', GOLEM_TEST_BROWSER: 'http://127.0.0.1:9/', ...env } }); current.getStore()?.push(app);
   let page = null; for (let i = 0; i < 100 && !page; i++) { page = app.windows().find(w => w.url() === 'golem://app/shell/index.html'); if (!page) await new Promise(r => setTimeout(r, 100)); }
   if (!page) throw new Error('The Golem window did not open.');
   const errors = []; page.on('pageerror', e => errors.push('page: ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

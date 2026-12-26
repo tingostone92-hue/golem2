@@ -38,6 +38,7 @@ flowchart LR
 | `src/main/lockers` | What the owner allows each agent. `Permissions.decide` asks here before every step |
 | `src/main/crew` | Chronos, Eshu and Gid Bot. `rule.cjs` is the fixed approval rule, `results.cjs` reads the real test results, `gidbot.cjs` watches and asks, `post.cjs` holds the three inboxes, `memory.cjs` the shared memory, `briefing.cjs` the text for Anansi. `install.cjs` ends a project in a fixed order |
 | `src/main/habits` | Working and coding skills that ship with the app. How they are kept up to date: [HABITS.md](HABITS.md) |
+| `src/main/browser.cjs` | The browser: one view per tab, drawn on top of the window where `browser-page.js` says there is room. One storage partition per account. The views have no preload, no permissions, and only http and https |
 | `src/main/computer`, `helper/` | Computer sessions; the C# helper |
 | `src/main/voice` | Speech to text (Windows or the AI provider) |
 | `src/main/knowledge`, `research` | Library, search, web reading, research |

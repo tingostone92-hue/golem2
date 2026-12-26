@@ -43,15 +43,40 @@ The key cannot change code. For **Update Requests** it also needs **ChatGPT-Work
 
 ## The window
 
-Six buttons sit on the far left. What belongs to the open one is listed next to them.
+The sections sit on the far left. What belongs to the open one is listed next to them.
 
 - **Chats** shows the turning Golem ball, a moon for every open assignment (orange when it is due within a day) and the box for a new chat. On the left are **Compose**, which writes to an agent or gives the orchestrator a project, then all your chats, **Golem Main** and **Orchestrator** to write to, **Projects** with every project, and **Creations** with everything that was made.
 - **Group Chat** shows what your agents say to each other.
 - **Systems** holds the settings in four groups. **Keys and sign-ins**, **Plugins** and **Usage** are together at the top.
 - **Modules** holds School, Grades, Classroom, Planner, Automations and Knowledge.
 - **Email** has one inbox with all your email and every message from Golem and your agents. Read, search, write, star and archive, for all accounts together or one at a time. **Update Requests** is there too.
+- **Browser** opens web pages in tabs. See [The browser](#the-browser).
 
 Research, Computer and Recruiting have no button any more. Find them with the search bar. **Systems, Look** has the colours, light and dark, **Liquid glass** (Clear, Frosted or Off), the text size and the page Golem opens on.
+
+## The browser
+
+**Browser**, on the far left, works like Chrome: tabs on top, one field for an address or a search, and the page below. It all stays in Golem's window. The menu on the left tucks itself away; the button with three lines brings it back.
+
+| Keys | What happens |
+| --- | --- |
+| Ctrl + T, Ctrl + W | New tab, close tab |
+| Ctrl + L | Go to the address field |
+| Ctrl + Tab | Next tab |
+| Ctrl + R | Reload |
+
+**Choose the account to sign in with:** open **Systems, Browser**, or press the round button with a letter next to the address field.
+
+1. Press **Add**, type the email address, and sign in on Google's page. Golem never sees your password.
+2. Press an account to use it. New tabs then open with it. Tabs that are open keep the account they started with, and show its letter when more than one is in use.
+3. **Sign out** clears the sign-ins and cookies of that account in this browser. **Remove** also takes it off the list.
+
+Good to know:
+
+- It uses the same engine as Chrome, but it is not the Chrome on your PC. Your Chrome bookmarks, passwords and sign-ins are not in it.
+- Google may refuse to sign you in inside another app. Golem then shows **Open it there**, which opens the page in your usual browser. A sign-in made there does not come back to Golem's browser.
+- These accounts are only for web pages. The email and calendar accounts are in **Systems, Accounts**.
+- **Apollo**, next to the address field, opens a chat about your session and starts missions. The three dots hold the session history and **End session and close all tabs**. Golem notes when you used the browser, not which pages you opened.
 
 ## Agent team and projects
 

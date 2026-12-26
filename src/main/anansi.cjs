@@ -9,7 +9,7 @@ const RAIL = [
   'Modules: School, Grades, Classroom, Planner, Automations and Knowledge.',
   'Email: inbox, approvals and update requests.',
   'Call: start a spoken conversation with an agent; optional local camera preview.',
-  'Browser: isolated browser window, tabs, Apollo chat and missions, browser-session history.',
+  'Browser: web pages in tabs inside the Golem window, an account to sign in with, Apollo chat and missions, browser-session history.',
   'URC: update request center. Develop: group chat, projects and agent team.',
   'Productivity: Apollo-team assignment chats and missions.'
 ];

@@ -18,11 +18,11 @@ import { startGlass, setGlass, refreshGlass } from './glass.js';
 const VIEWS = { chat: chat.chatView, search: searchView, settings: settingsView, knowledge: knowledgeView };
 // Other parts of Golem add their own page with this.
 export const addView = (id, view) => { VIEWS[id] = view; };
-const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox'], ['call', 'Call', 'mic', 'call'], ['browser', 'Browser', 'search', 'browser'], ['urc', 'URC', 'branch', 'urc'], ['group', 'Develop', 'team', 'group'], ['productivity', 'Productivity', 'planner', 'productivity'], ['anansi', 'Anansi', 'eye', 'anansi']];
+const RAIL = [['chats', 'Chats', 'chats', 'chat'], ['systems', 'Systems', 'settings', 'settings'], ['modules', 'Modules', 'modules', ''], ['email', 'Email', 'mail', 'inbox'], ['call', 'Call', 'mic', 'call'], ['browser', 'Browser', 'research', 'browser'], ['urc', 'URC', 'branch', 'urc'], ['group', 'Develop', 'team', 'group'], ['productivity', 'Productivity', 'planner', 'productivity'], ['anansi', 'Anansi', 'eye', 'anansi']];
 const MODULES = [['school', 'School', 'school'], ['grades', 'Grades', 'grades'], ['classroom', 'Classroom', 'classroom'], ['planner', 'Planner', 'planner'], ['automations', 'Automations', 'automations'], ['knowledge', 'Knowledge', 'knowledge']];
 const HOME = { group: 'group', productivity: 'productivity', anansi: 'anansi', settings: 'systems', plugins: 'systems', usage: 'systems', school: 'modules', grades: 'modules', classroom: 'modules', planner: 'modules', automations: 'modules', background: 'modules', mind: 'modules', requests: 'email', urc: 'urc', knowledge: 'modules', computer: 'modules', research: 'modules', recruiting: 'modules', briefing: 'modules', email: 'email', inbox: 'email', approvals: 'email', call: 'call', browser: 'browser' };
 // Pages that are not in a menu but can be found with the search bar.
-const MORE = [['group', 'Develop', 'team', 'group'], ['productivity', 'Productivity', 'planner', 'productivity'], ['productivity-missions', 'Missions', 'planner', 'productivity/missions'], ['group-saved', 'Saved group chats', 'team', 'group/saved'], ['lockers', 'Lockers of the agents', 'shield', 'group/agents'], ['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['urc', 'Update Request Center', 'branch', 'urc'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
+const MORE = [['browser', 'Browser', 'research', 'browser'], ['browser-history', 'Browser session history', 'clock', 'browser/history'], ['group', 'Develop', 'team', 'group'], ['productivity', 'Productivity', 'planner', 'productivity'], ['productivity-missions', 'Missions', 'planner', 'productivity/missions'], ['group-saved', 'Saved group chats', 'team', 'group/saved'], ['lockers', 'Lockers of the agents', 'shield', 'group/agents'], ['projects', 'Projects', 'projects', 'projects'], ['creations', 'Creations', 'creations', 'creations'], ['approvals', 'Approvals', 'shield', 'approvals'], ['team', 'Agent team', 'team', 'team'], ['requests', 'Update Requests', 'branch', 'requests'], ['urc', 'Update Request Center', 'branch', 'urc'], ['briefing', 'Briefing', 'planner', 'briefing'], ['mind', 'What Golem noticed', 'eye', 'mind'], ['computer', 'Computer', 'computer', 'computer'], ['research', 'Research', 'research', 'research'], ['recruiting', 'Recruiting', 'recruiting', 'recruiting']];
 // Links saved by older versions still lead somewhere sensible.
 const OLD = { 'tab/school': 'school', 'tab/grades': 'grades', 'tab/planner': 'planner', 'tab/workspace': 'projects', 'tab/memory-tree': 'knowledge/map', command: 'inbox', notices: 'inbox', 'inbox/drafts': 'email/drafts', email: 'inbox', workshop: 'requests', 'email/all': 'inbox', 'email/all/inbox': 'inbox' };
 const current = to => OLD[to] || (/^inbox\/.+\/.+/.test(to) ? 'email/open/' + to.slice(6) : to.startsWith('tab/') ? 'chat' : to);
@@ -84,7 +84,7 @@ const LISTS = {
   group() { return groupList(route, link, heading); },
   productivity() { return productivityList(link, heading); },
   call() { return [heading('Call'), link('call', 'Start a call', 'mic')]; },
-  browser() { return [heading('Browser'), link('browser', 'Browser sessions', 'search')]; },
+  browser() { return [heading('Browser'), link('browser', 'Tabs', 'research', { on: route === 'browser' }), link('browser/history', 'Session history', 'clock'), link('settings/browser', 'Browser settings', 'settings')]; },
   anansi() { return [heading('Anansi'), link('anansi', 'Open Anansi and shared knowledge', 'eye')]; },
   systems() { return [link('settings', 'All systems', 'modules', { on: route === 'settings' }), SYSTEMS.map(g => [heading(g.label), g.pages.map(id => { const [to, label, ic] = sectionOf(id); return link(to, label, ic); })])]; },
   modules() { return [heading('Modules'), MODULES.map(([id, label, ic]) => link(id, label, ic, { n: id === 'knowledge' ? state.pendingMemories : 0, on: route.split('/')[0] === id || (id === 'automations' && ['background', 'mind'].includes(route)) }))]; },
@@ -124,7 +124,7 @@ addEventListener('keydown', keys);
 // ---- start ----
 window.golem.on((type, data) => {
   if (type === 'locked') { state.locked = true; lockScreen(); return; }
-  if (type === 'open') { nav.go(data); return; } if (type === 'toast') { toast(data, { bad: true }); return; }
+  if (type === 'open') { nav.go(data); return; } if (type === 'browser-key' && data === 'lock') { if (state.sentry.set) run(() => call('sentry:lock'))(); return; } if (type === 'toast') { toast(data, { bad: true }); return; }
   if (type === 'memory') state.pendingMemories = data; else if (type in state && type !== 'mail') state[type] = data;
   emit(type, data);
 });

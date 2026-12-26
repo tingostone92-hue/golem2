@@ -1,5 +1,21 @@
 # Change log
 
+## 5.6.0
+
+New
+- The browser is a section of Golem's own window, laid out like Chrome: tabs with the picture of the website, back, forward, reload, one field for addresses and searches, and the keys Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R and Ctrl+Tab. The menu on the left tucks itself away while it is open.
+- Browser accounts, in Systems, Browser and next to the address bar. Each one has its own sign-ins. Add, rename, sign out, remove. With an email address, Google's sign-in page fills it in. The first account keeps the sign-ins of 5.5.
+- When Google refuses a sign-in inside Golem, a button opens the same page in the usual browser. Golem does not pretend to be another browser.
+- A page that cannot be opened says why. Before, it stayed white.
+
+Changed
+- Apollo sits next to the page and opens with a button. The session history has a page of its own.
+- While a menu or question of Golem lies over a web page, a still picture of the page is shown. Messages go to the top bar.
+- The lock hides web pages and turns their sound off.
+
+Fixed
+- The browser window of 5.5.1 could not talk to Golem, because only the main window may. Its address bar, tabs and Apollo did nothing.
+
 ## 5.5.1
 
 Apollo productivity team, voice-call and local camera-preview view, isolated in-app browser and session history, approximate chat token and app/agent time tracking, and an Anansi launcher with a shared Supermemory navigation/tool guide. Calendar/Canvas monitoring, proactive scheduling, and remote camera transmission are not part of this release.

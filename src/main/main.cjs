@@ -21,8 +21,8 @@ function protector() {
   return { available: () => safeStorage.isEncryptionAvailable() && !weak, label: process.platform === 'win32' ? 'windows-dpapi' : 'os-keychain', wrap: t => safeStorage.encryptString(t), unwrap: b => safeStorage.decryptString(b) };
 }
 const send = (type, data) => { if (win && !win.isDestroyed() && !core?.sentry.locked) win.webContents.send('golem:event', type, data); };
-const signal = type => { if (win && !win.isDestroyed()) win.webContents.send('golem:event', type); };
-function openLink(url) { let u; try { u = new URL(url); } catch { return; } if (u.protocol === 'https:') { if (core?.browser) core.browser.start(u.href); else shell.openExternal(u.href); } }
+const signal = type => { if (type === 'locked') core?.browser?.hide(); if (win && !win.isDestroyed()) win.webContents.send('golem:event', type); };
+function openLink(url) { let u; try { u = new URL(url); } catch { return; } if (u.protocol === 'https:') { if (core?.browser) try { core.browser.start(u.href, { reveal: true }); } catch (e) { send('toast', e.message); } else shell.openExternal(u.href); } }
 function show(view) { if (!win) createWindow(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (view) send('open', view); }
 
 function guard(contents) {
@@ -55,7 +55,9 @@ function createWindow() {
     if (!win.isMinimized()) core.store.set('window', { ...win.getNormalBounds(), maximized: win.isMaximized() });
     if (!quitting && core.prefs.get().keepInTray && tray) { e.preventDefault(); win.hide(); }
   });
-  win.on('focus', () => core.mind?.breakpoint('You opened Golem')); win.on('closed', () => { win = null; });
+  win.on('focus', () => core.mind?.breakpoint('You opened Golem')); win.on('closed', () => { win = null; core?.browser?.end(); });
+  // When Golem's own page loads again, for example after the lock, the browser waits until its page is back.
+  win.webContents.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) core.browser?.hide(); });
   win.webContents.on('render-process-gone', (_e, d) => { core.audit.add({ action: 'The window stopped working and was reopened', outcome: 'failed', detail: d.reason }); if (!quitting && d.reason !== 'clean-exit') setTimeout(() => win?.reload(), 500); });
   win.loadURL(HOME);
 }
@@ -121,7 +123,8 @@ async function start() {
   protocol.handle('golem', handler({ blobs: id => { if (core.sentry.locked) throw new Error('locked'); const f = core.files.info(id); return { type: f.type, name: f.name, show: core.files.canShow(f.type), data: core.files.read(id) }; }, creation: (id, n) => { if (core.sentry.locked) throw new Error('locked'); return core.shownCreation(id, n); } }));
   try { await importOld(core); } catch (e) { core.audit.add({ action: 'Moving Golem 2.2 data failed', outcome: 'failed', detail: e.message }); core.store.set('meta', { ...core.store.get('meta', {}), importError: redact(e.message) }); }
   const ipc = new Ipc(ipcMain); core.ui = ui; core.show = show;
-  core.browser = ui.browser = new GolemBrowser({ BrowserWindow, WebContentsView, session, store: core.store, preload: path.join(__dirname, 'preload.cjs'), home: 'golem://app/shell/browser.html' });
+  const pretendWeb = !app.isPackaged && process.env.GOLEM_TEST_BROWSER; // tests use a small web server of their own in place of Google
+  core.browser = ui.browser = new GolemBrowser({ ...(pretendWeb ? { home: pretendWeb + 'home', signInAt: pretendWeb } : {}), WebContentsView, session, store: core.store, getWindow: () => win, send, show, openOutside: url => shell.openExternal(url), isLocked: () => core.sentry.locked, hasPin: () => core.sentry.describe().set });
   core.chats.tryOut = require('./creations/tryout.cjs').makeTryOut({ BrowserWindow, session }); core.showNotice = n => { if (!win?.isFocused() && core.prefs.get().notifications) showNotice(n); }; register(ipc, core, ui); require('./features.cjs').install({ core, ipc, ui, app, getWindow: () => win });
   core.anansi = new AnansiBridge({ store: core.store, library: core.library, supermemory: core.supermemory, actions: core.actions, fs, platform: process.platform, home: app.getPath('home'), localAppData: process.env.LOCALAPPDATA, selectPath: () => ui.chooseAnansi(), launch: executable => ui.launchAnansi(executable) });
   try {

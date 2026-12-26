@@ -1,3 +1,14 @@
+## New in 5.6
+- **The browser is a tab in Golem's own window**, laid out like Chrome: tabs on top, then the address bar, then the page. No second window opens any more. Links from other parts of Golem open there too.
+- **Choose the account to sign in with** in **Systems, Browser**, or with the round button next to the address bar. Each account has its own sign-ins, so your school account and your own can both stay signed in. Tabs that are open keep the account they started with.
+- The buttons of the browser work. In 5.5.1 Golem blocked its own browser window, so the address bar, the tabs and Apollo in it did nothing.
+- Golem's browser is built on the same engine as Chrome, but it is not the Chrome on your PC: your Chrome bookmarks, passwords and sign-ins are not in it.
+- Google may refuse to sign you in inside another app. Golem then offers to open that page in your usual browser.
+
+Tested with a small website of its own in place of the internet. A real sign-in to Google and Windows itself were not part of the tests.
+
+Installing by hand: run `Golem-Setup-5.6.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
 ## New in 5.5.1
 - Apollo and the productivity specialists are visible in the agent list. Productivity chats and missions are grouped separately.
 - Call view supports spoken agent conversations and a local-only camera preview.
