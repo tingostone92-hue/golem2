@@ -1,10 +1,18 @@
+## New in 5.17
+- **Grade as you work.** In the **Browser** tab, press **Ask**, then **GradeBot**, then **Grade this**. It checks the page you have open against the rubric, part by part, with a hint for what is missing.
+- **It takes only your work:** what you selected, your Google Doc, or the text in the editor. Menus and small fields stay out. Nothing is sent until you press the button.
+- **Rubric on a page or in a handout?** Select it and press **Use what I selected as the rubric**.
+- Your work goes to your AI when you press the button. Golem keeps only what the check said.
+
+Installing by hand: run `Golem-Setup-5.17.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+Tested with pretend pages and a pretend AI. To try it, open an assignment and a draft in the Browser tab and press Grade this.
+
 ## New in 5.16
 - **Before work is due, Golem now tells you what is missing.** Evening before and one hour before: not finished, which part of the rubric is not there yet, or ready to turn in. You always turn it in yourself.
 - **Tell it how far you are.** Open **School**, press **Rubric** or **Progress** next to an assignment, and pick a step. **Set targets** suggests when to be started, half done and finished, and asks you at each one.
 - **Link your Google Doc** and Golem sees how long it is, without AI. This needs Google Docs connected in **Plugins**. Some schools do not allow that.
 - **GradeBot can check that Doc by itself** right before it is due. This is off until you switch it on for an assignment, because the Doc goes to your AI then.
-
-Installing by hand: run `Golem-Setup-5.16.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 Tested with a pretend Canvas, a pretend Google and a pretend AI. To try it, add an assignment that is due in two hours and leave it half done.
 

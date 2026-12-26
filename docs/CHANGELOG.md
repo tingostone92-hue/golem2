@@ -1,5 +1,13 @@
 # Change log
 
+## 5.17.0
+
+New
+- GradeBot sits beside the page in the Browser tab. Press Ask, then GradeBot, then Grade this, and it checks the work that is open there against the rubric, line by line.
+- Golem guesses which assignment the page belongs to, from the Canvas address, a linked Google Doc or the title. The owner can pick another one.
+- For a Google Doc it takes the document as plain text, the way File, Download does, with the sign-in of that tab. When that is not allowed it takes a picture of what shows.
+- A rubric on a page can be selected and kept with one button.
+
 ## 5.16.0
 
 New

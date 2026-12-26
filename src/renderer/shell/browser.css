@@ -24,6 +24,7 @@
 .bx-me{margin:0 0 12px 26px;padding:7px 12px;border-radius:14px;background:var(--bubble);border:1px solid var(--line)}.bx-me .plain{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}.bx-it{margin:0 0 14px}.bx-it .md{font-size:.88rem;line-height:1.5;user-select:text}.bx-from{display:grid;gap:2px;font-size:.74rem;margin-top:4px}.bx-from a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bx-side .input{width:100%}.bx-side .field .row{flex-wrap:nowrap}.bx-side .field .btn{flex:none}
 .bx-talk{flex:1;min-height:0;overflow:auto;font-size:.82rem}.bx-talk p{margin:0 0 9px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}.bx-it>b{display:block;font-size:.75rem;color:var(--mute);margin-bottom:2px}.bx-it p{white-space:normal}.bx-it p.muted{display:flex;gap:7px;align-items:center}
+.bx-grade{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}.bx-grade[hidden]{display:none}.bx-found{flex:1;min-height:0;overflow:auto;font-size:.82rem;display:grid;gap:9px;align-content:start}.bx-found .item{padding-inline:0}.bx-grade p{margin:0}
 /* Messages would lie under the web page, so they go over Golem's top bar while the browser is open. */
 .browsing #toasts{top:6px;right:150px;bottom:auto}.browsing .toast{padding-block:4px}.browsing .toast:not(:last-child){display:none}.browsing #voice{top:4px;bottom:auto}
 .bx-accounts{display:grid;gap:9px;margin:14px 0}.bx-account{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px 8px 8px}.bx-account.on{border-color:var(--accent)}

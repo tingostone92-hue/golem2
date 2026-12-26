@@ -19,7 +19,7 @@ function install({ core, on, ui }) {
   const check = async (id, v) => { if (off()) throw new Error('GradeBot is switched off. Switch it on in its locker.'); if (core.permissions.settings().paused) throw new Error('Golem is paused.'); const a = find(id); return grader.check(a ? key(a) : id, v); };
   on('work:check', s.obj({ id: ID, text: s.str({ max: 200000 }), images: s.arr(PICTURE, { max: 4, optional: true }), from: s.str({ max: 80, optional: true }) }), async ({ id, ...v }) => { const r = await check(id, v); return { ...view(id), again: !!r.again }; }); core.checkWork = check;
 
-  progress.install({ core, on, s }); core.progress.listeners.add(tell);
+  progress.install({ core, on, s }); require('./beside.cjs').install({ core, on, s, ui }); core.progress.listeners.add(tell);
 
   // For the agents: the rubric as it was kept, and what the last check said. Reading only.
   const named = q => { const all = school.assignments(), rows = Object.values(rubrics.all()), list = [...all.map(a => ({ id: key(a), title: a.title, course: a.course, due: a.due, done: a.done })), ...rows.filter(r => !all.some(a => key(a) === r.id)).map(r => ({ id: r.id, title: r.title, course: r.course, due: '', done: true }))], t = q.trim().toLowerCase(); return list.map(a => ({ a, n: a.title.toLowerCase() === t ? 3 : a.title.toLowerCase().includes(t) || t.includes(a.title.toLowerCase()) ? 2 : similarity(`${a.title} ${a.course}`, q) })).filter(x => x.n > 0.2).sort((x, y) => y.n - x.n || (x.a.done - y.a.done)).slice(0, 3).map(x => x.a); }; core.namedWork = named;

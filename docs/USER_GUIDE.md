@@ -393,6 +393,8 @@ In the evening before and one hour before, Golem looks whether it is turned in. 
 4. Press **Check it**. GradeBot goes through the rubric line by line and says **Meets**, **Not yet** or **Cannot tell**, with a reason and a hint.
 5. Fix something and press **Check again**.
 
+**While you work:** in the **Browser** tab, open your draft, press **Ask** and pick **GradeBot**. Golem guesses the assignment; pick another one if it is wrong. Press **Grade this**. It looks at what you selected, or else your whole Google Doc or the text in the editor. If Google does not let it have the document, it gets a picture of what shows, so scroll to the part you want checked. A rubric on a page becomes the rubric when you select it and press **Use what I selected as the rubric**.
+
 GradeBot never names a grade and never writes the work for you. It can be wrong, and your teacher decides. Try it once on something that is already graded, to see how close it comes. In its locker you can give it a stronger AI.
 
 ## Computer

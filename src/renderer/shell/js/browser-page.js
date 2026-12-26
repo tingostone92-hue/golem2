@@ -1,10 +1,11 @@
 // The Browser section: tabs, address bar and web pages inside Golem's own window, laid out like Chrome. The web page itself is drawn by the
 // main process on top of the free space here, so it steps aside whenever a menu or question of Golem lies over it.
-import { h, fill, icon, iconBtn, call, run, page, toast, menu, dialog, confirmBox, promptBox, badge, row, markdown, safeLink, $ } from './lib.js';
+import { h, fill, icon, iconBtn, call, run, page, toast, menu, dialog, confirmBox, promptBox, badge, row, markdown, safeLink, ago, $ } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { addSection } from './settings.js';
 import { approvalCard } from './chat.js';
 import { loader } from './loaders.js';
+import { checkList, caution } from './work.js';
 
 const HELPERS = ['assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot'];
 const duration = ms => { const s = Math.floor(Math.max(0, ms) / 1000), hours = Math.floor(s / 3600), mins = Math.floor(s % 3600 / 60); return hours ? `${hours}h ${mins}m` : mins ? `${mins}m ${s % 60}s` : `${s}s`; };
@@ -18,7 +19,7 @@ export const urlFor = text => {
 const face = (account, list) => h('span.bx-face', { class: 'c' + Math.max(0, list.findIndex(a => a.id === account.id)) % 6, title: account.name }, (account.name[0] || '?').toUpperCase());
 const pretty = url => url.replace(/^https:\/\//, '').replace(/\/$/, '');
 // Who answers next to a page, and what for.
-const SIDE = [['researcher', 'Finds facts on the web, compares sources and explains the page.'], ['chronos', 'Knows your projects, and says what is possible and how.'], ['orchestrator', 'Schoolwork, grades and dates.']];
+const SIDE = [['researcher', 'Finds facts on the web, compares sources and explains the page.'], ['chronos', 'Knows your projects, and says what is possible and how.'], ['orchestrator', 'Schoolwork, grades and dates.'], ['gradebot', 'Checks the work on this page against its rubric.']];
 let beside = false, asking = 'researcher', usePage = true; // the side chat stays as it was left while Golem runs
 
 function browserPage(root, part) { return part === 'history' ? historyPage(root) : tabsPage(root); }
@@ -102,7 +103,8 @@ function sideChat(side, sc, now) {
   const agent = h('select.input', { 'aria-label': 'Agent for the mission' }, state.team.agents.filter(a => HELPERS.includes(a.id)).map(a => h('option', { value: a.id, title: a.role }, a.name))), deploy = h('button.btn.sm', { onclick: () => mission() }, 'Start mission'), team = h('label.field', h('span.muted.small', 'Or hand it to one of the team'), h('div.row', agent, deploy));
   let chatId = '', busy = false, over = false, timer = null; sc.add(() => { over = true; clearTimeout(timer); });
   const send = h('button.btn.primary.sm', { onclick: () => ask() }, 'Ask'), stop = h('button.btn.sm', { hidden: true, onclick: run(() => call('chats:stop', { id: chatId })) }, icon('stop', 14), 'Stop'), wait = v => { busy = v; send.disabled = deploy.disabled = v; stop.hidden = !v || !chatId; };
-  const pick = () => { fill(tabs, SIDE.map(([id]) => h('button', { 'aria-pressed': String(id === asking), onclick: () => { asking = id; pick(); text.focus(); } }, name(id)))); about.textContent = SIDE.find(([id]) => id === asking)[1]; text.placeholder = `Ask ${name(asking)} something`; text.setAttribute('aria-label', 'Ask ' + name(asking)); team.hidden = asking !== 'orchestrator'; };
+  const grade = gradePart(sc, now), talk = [out, pageLine, text];
+  const pick = () => { const g = asking === 'gradebot'; grade.el.hidden = !g; for (const e of [...talk, buttons]) e.hidden = g; if (g) grade.look(); fill(tabs, SIDE.map(([id]) => h('button', { 'aria-pressed': String(id === asking), onclick: () => { asking = id; pick(); text.focus(); } }, name(id)))); about.textContent = SIDE.find(([id]) => id === asking)[1]; text.placeholder = `Ask ${name(asking)} something`; text.setAttribute('aria-label', 'Ask ' + name(asking)); team.hidden = asking !== 'orchestrator'; };
   const page = () => { const t = now().tabs.find(x => x.id === now().active); title.textContent = t?.title || 'New tab'; };
   const refresh = run(async () => {
     const id = chatId || now().chatId; if (over || !id) return; chatId = id; const chat = await call('chats:get', { id }); if (over) return; const low = out.scrollHeight - out.scrollTop - out.clientHeight < 60, by = m => name(m.agent || chat.agent);
@@ -113,8 +115,25 @@ function sideChat(side, sc, now) {
   });
   const hand = async (channel, input) => { const words = text.value.trim(); if (!words || busy) return; text.value = ''; wait(true); try { const r = await call(channel, { text: words, ...input }); chatId = r.chatId; if (r.agentName) toast(`Mission started for ${r.agentName}.`); busy = false; await refresh(); } catch (e) { text.value = words; wait(false); toast(e.message, { bad: true }); } };
   const ask = () => hand('browser:ask', { agent: asking, page: usePage, ...(chatId ? { chatId } : {}) }), mission = () => hand('browser:deploy', { agent: agent.value });
-  side.append(h('div.bx-side-head', tabs), about, out, pageLine, text, h('div.row', send, stop), team); pick(); page();
-  sc.on('browser-state', s => { page(); if (s.chatId && !chatId) void refresh(); }); setTimeout(() => { page(); void refresh(); }, 0);
+  const buttons = h('div.row', send, stop); side.append(h('div.bx-side-head', tabs), about, grade.el, out, pageLine, text, buttons, team); pick(); page();
+  sc.on('browser-state', s => { page(); if (asking === 'gradebot') grade.look(); if (s.chatId && !chatId) void refresh(); }); setTimeout(() => { page(); void refresh(); }, 0);
+}
+
+// Grade this: GradeBot looks at the work in the open tab, against the rubric of the assignment that is picked.
+const SAYS = caution + ' What it looks at goes to your AI and is not kept in Golem.';
+function gradePart(sc, now) {
+  const el = h('div.bx-grade'), out = h('div.bx-found'), which = h('select.input', { 'aria-label': 'Which assignment is this?', onchange: () => { chosen = which.value; show(); } }), go = h('button.btn.primary.sm', { onclick: () => start() }, icon('check', 14), 'Grade this'), stop = h('button.btn.sm', { hidden: true, onclick: () => call('work:stop', { id: chosen }).catch(() => {}) }, icon('stop', 14), 'Stop'), note = h('p.muted.small');
+  let chosen = '', tab = '', busy = false, turn = 0, asked = '';
+  const HOW = { selected: 'the part you selected', document: 'your whole document', editor: 'the text in the editor', page: 'the text of the page', picture: 'a picture of what shows, so scroll to the part you want checked' };
+  const show = run(async () => {
+    const me = ++turn; go.disabled = busy || !chosen; if (!chosen) { fill(out, h('p.muted.small', which.options.length > 1 ? 'Pick the assignment that this work is for.' : 'There is no assignment on your School list yet.')); return; }
+    const w = await call('browser:work-get', { id: chosen }); if (me !== turn || !el.isConnected) return; const has = w.rubric && (w.rubric.criteria.length || w.rubric.instructions), last = w.checks[0]; go.disabled = busy || !has || w.off; go.lastChild.textContent = last ? 'Grade it again' : 'Grade this';
+    fill(out, w.off ? h('p.muted.small', 'GradeBot is switched off in its locker.') : !has ? [h('p.muted.small', 'This one has no rubric yet. Is it on this page? Select it and press the button.'), h('button.btn.sm', { onclick: run(async () => { await call('browser:rubric', { id: chosen }); toast('RubricChaser kept that rubric.'); show(); }) }, 'Use what I selected as the rubric')] : last ? [h('p.muted.small', `Checked ${ago(last.at)}${last.words ? `, ${last.words.toLocaleString('en-US')} words` : ''}${asked ? `. GradeBot looked at ${asked}` : ''}.`), checkList(last)] : h('p.muted.small', `${w.rubric.criteria.length ? `The rubric has ${w.rubric.criteria.length} parts` : 'GradeBot uses what your teacher asks for'}. Press Grade this whenever you like.`), h('button.link.small', { onclick: () => nav.go('school/' + encodeURIComponent(chosen)) }, 'Open the assignment'));
+  });
+  const start = run(async () => { if (busy || !chosen) return; busy = true; go.disabled = true; stop.hidden = false; const id = chosen; fill(note, loader('gradebot'), ' GradeBot is reading your work'); try { const r = await call('browser:grade', { id }); asked = HOW[r.how] || ''; if (r.again) toast('Nothing changed since that check, so this is the same answer.'); } finally { busy = false; stop.hidden = true; note.textContent = SAYS; show(); } });
+  // The assignment is guessed again only for another tab or another page.
+  const look = run(async () => { const at = now().active + ' ' + (now().tabs.find(t => t.id === now().active)?.url || ''); if (at === tab || busy) return; tab = at; const r = await call('browser:work'); asked = ''; chosen = r.guess; fill(which, h('option', { value: '' }, 'Which assignment is this?'), r.list.map(a => h('option', { value: a.id, selected: a.id === chosen }, [a.title, a.course].filter(Boolean).join(', ')))); show(); });
+  note.textContent = SAYS; el.append(which, h('div.row', go, stop), note, out); return { el, look };
 }
 
 function historyPage(root) {

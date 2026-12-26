@@ -26,6 +26,13 @@ const WORLD = 7301, READ = `(() => {
   const text = docs.map(words).join('\\n\\n').replace(/[ \\t\\u00a0]+/g, ' ').replace(/ ?\\n ?/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim(), high = Math.max(1, document.documentElement.scrollHeight);
   return { text: text.slice(0, 400000), picked: docs.map(d => String(d.getSelection?.() || '')).join('\\n').trim().slice(0, 20000), at: Math.min(1, scrollY / high), closed: docs.some(d => [...d.querySelectorAll('input[type=password],input[autocomplete^=cc-]')].some(shows)) };
 })()`;
+// The owner's own work on the page, for GradeBot: what is selected, or else the longest text in an editor, such as the answer box in Canvas.
+// Small fields are left out, and so is every page part from another website.
+const WORK = `(() => {
+  const docs = [document]; for (const f of document.querySelectorAll('iframe')) try { if (f.contentDocument?.body) docs.push(f.contentDocument); } catch { /* another website */ }
+  const picked = docs.map(d => String(d.getSelection?.() || '')).join('\\n').trim(), boxes = docs.flatMap(d => [...(d.body?.isContentEditable || d.designMode === 'on' ? [d.body] : []), ...d.querySelectorAll('textarea,[contenteditable=""],[contenteditable=true],[role=textbox]')]).filter(e => e.tagName !== 'INPUT');
+  const text = boxes.map(e => (e.value ?? e.innerText ?? '').trim()).sort((a, b) => b.length - a.length)[0] || ''; return { picked: picked.slice(0, 200000), text: text.slice(0, 200000) };
+})()`, FEW = 40, DOCUMENT = /^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([\w-]{20,120})(?:[/?#]|$)/;
 const MOST_TEXT = 12000, THIN = 250;
 // A long page is cut to the part around what the owner sees, because every word of it counts at the AI.
 const around = (text, at) => { if (text.length <= MOST_TEXT) return text; const from = Math.max(0, Math.min(text.length - MOST_TEXT, Math.round(text.length * at) - 2000)); return (from ? '[…] ' : '') + text.slice(from, from + MOST_TEXT) + (from + MOST_TEXT < text.length ? ' […]' : ''); };
@@ -225,6 +232,18 @@ class GolemBrowser {
     return out;
   }
 
+  page() { const t = this.tabs.find(x => x.id === this.active); return t && !t.error ? { tab: t.id, url: t.url, title: t.title } : null; }
+  // The owner's work in the open tab, when they press Grade this. Google Docs draws its text as a picture, so the document comes as plain text
+  // the way File, Download gives it, with the sign-in of that tab. When that is not allowed, GradeBot gets a picture of what shows.
+  async work() {
+    const t = this.tabs.find(x => x.id === this.active); if (!t || t.error || this.isLocked()) return null; const base = { tab: t.id, url: t.url, title: t.title }, page = t.view.webContents; if (hostOf(t.url) === hostOf(SIGN_IN)) return { ...base, private: true };
+    let got = null; try { got = await Promise.race([page.executeJavaScriptInIsolatedWorld(WORLD, [{ code: WORK }]), new Promise(r => { setTimeout(r, 4000, null).unref?.(); })]); } catch { /* the page does not answer */ }
+    if (got?.picked?.length >= FEW) return { ...base, text: got.picked, how: 'selected' }; const doc = DOCUMENT.exec(t.url)?.[1];
+    if (doc) try { const r = await page.session.fetch(`https://docs.google.com/document/d/${doc}/export?format=txt`, { signal: AbortSignal.timeout(15000) }); if (r.ok && /^text\/plain/.test(r.headers.get('content-type') || '')) { const text = (await r.text()).replace(/^\uFEFF/, '').trim().slice(0, 200000); if (text) return { ...base, text, how: 'document' }; } } catch { /* then a picture */ }
+    if (!doc && got?.text?.length >= FEW) return { ...base, text: got.text, how: 'editor' }; const seen = await this.read(); if (!seen) return null; if (!doc && seen.text.length >= THIN) return { ...base, text: seen.text, how: 'page' };
+    return { ...base, text: '', picture: seen.picture || (doc && !seen.private ? await this.picture() : ''), closed: !seen.picture, how: 'picture' };
+  }
+
   linkChat(id) {
     if (!this.sessionRow) throw new Error('There is no active browser session.');
     this.sessionRow.chatId = id;
@@ -242,4 +261,4 @@ class GolemBrowser {
   dispose() { this.end(); }
 }
 
-module.exports = { GolemBrowser, around, READ, safeURL, signInPage, refusedPage, partition };
+module.exports = { GolemBrowser, around, READ, WORK, safeURL, signInPage, refusedPage, partition };
