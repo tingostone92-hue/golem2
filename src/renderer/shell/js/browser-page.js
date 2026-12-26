@@ -1,8 +1,10 @@
 // The Browser section: tabs, address bar and web pages inside Golem's own window, laid out like Chrome. The web page itself is drawn by the
 // main process on top of the free space here, so it steps aside whenever a menu or question of Golem lies over it.
-import { h, fill, icon, iconBtn, call, run, page, toast, menu, dialog, confirmBox, promptBox, badge, row, $ } from './lib.js';
+import { h, fill, icon, iconBtn, call, run, page, toast, menu, dialog, confirmBox, promptBox, badge, row, markdown, safeLink, $ } from './lib.js';
 import { state, nav, scope } from './state.js';
 import { addSection } from './settings.js';
+import { approvalCard } from './chat.js';
+import { loader } from './loaders.js';
 
 const HELPERS = ['assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot'];
 const duration = ms => { const s = Math.floor(Math.max(0, ms) / 1000), hours = Math.floor(s / 3600), mins = Math.floor(s % 3600 / 60); return hours ? `${hours}h ${mins}m` : mins ? `${mins}m ${s % 60}s` : `${s}s`; };
@@ -15,23 +17,25 @@ export const urlFor = text => {
 };
 const face = (account, list) => h('span.bx-face', { class: 'c' + Math.max(0, list.findIndex(a => a.id === account.id)) % 6, title: account.name }, (account.name[0] || '?').toUpperCase());
 const pretty = url => url.replace(/^https:\/\//, '').replace(/\/$/, '');
-let apollo = false; // the Apollo side stays open or closed while Golem runs
+// Who answers next to a page, and what for.
+const SIDE = [['researcher', 'Finds facts on the web, compares sources and explains the page.'], ['chronos', 'Knows your projects, and says what is possible and how.'], ['orchestrator', 'Schoolwork, grades and dates.']];
+let beside = false, asking = 'researcher', usePage = true; // the side chat stays as it was left while Golem runs
 
 function browserPage(root, part) { return part === 'history' ? historyPage(root) : tabsPage(root); }
 
 function tabsPage(root) {
   const sc = scope(), app = $('#app'), hidMenu = !app.classList.contains('side-off'), made = new Map();
   let now = { tabs: [], active: '', accounts: [], account: '' }, gone = false, covered = false, turn = 0, last = '';
-  const strip = h('div.bx-tabs', { role: 'tablist', 'aria-label': 'Browser tabs' }), plus = iconBtn('plus', 'New tab (Ctrl+T)', () => newTab()), area = h('div.bx-area'), note = h('div.bx-note', { hidden: true }), side = h('aside.bx-side', { 'aria-label': 'Apollo', hidden: !apollo });
+  const strip = h('div.bx-tabs', { role: 'tablist', 'aria-label': 'Browser tabs' }), plus = iconBtn('plus', 'New tab (Ctrl+T)', () => newTab()), area = h('div.bx-area'), note = h('div.bx-note', { hidden: true }), side = h('aside.bx-side', { 'aria-label': 'Side chat', hidden: !beside });
   const back = iconBtn('back', 'Back in this tab', run(() => call('browser:back'))), ahead = iconBtn('forward', 'Forward in this tab', run(() => call('browser:forward'))), again = iconBtn('retry', 'Reload (Ctrl+R)', run(() => call(active()?.loading ? 'browser:stop' : 'browser:reload')));
   const lock = h('span.bx-lock'), address = h('input.bx-address', { type: 'text', spellcheck: false, autocomplete: 'off', 'aria-label': 'Website address', placeholder: 'Search or type an address', onfocus: () => { address.value = active()?.url || address.value; address.select(); }, onblur: () => showAddress(), onkeydown: e => { if (e.key === 'Escape') { address.value = active()?.url || ''; address.blur(); } } });
-  const who = h('button.bx-who', { 'aria-label': 'Account', onclick: () => accountMenu() }), ask = h('button.bx-apollo', { 'aria-pressed': String(apollo), onclick: () => { apollo = !apollo; side.hidden = !apollo; ask.setAttribute('aria-pressed', String(apollo)); if (apollo) $('textarea', side)?.focus(); } }, icon('orb', 17), 'Apollo');
+  const who = h('button.bx-who', { 'aria-label': 'Account', onclick: () => accountMenu() }), ask = h('button.bx-apollo', { 'aria-pressed': String(beside), title: 'Ask an agent about this page', onclick: () => { beside = !beside; side.hidden = !beside; ask.setAttribute('aria-pressed', String(beside)); if (beside) $('textarea', side)?.focus(); } }, icon('chats', 17), 'Ask');
   const more = iconBtn('more', 'More of the browser', () => menu(more, [{ label: 'New tab', icon: 'plus', run: () => newTab() }, { label: 'Open in my usual browser', icon: 'external', run: run(() => call('browser:outside')) }, '-', { label: 'Session history', icon: 'clock', run: () => nav.go('browser/history') }, { label: 'Browser settings', icon: 'settings', run: () => nav.go('settings/browser') }, '-', { label: 'End session and close all tabs', icon: 'close', run: endSession }]));
   const active = () => now.tabs.find(t => t.id === now.active), endSession = run(async () => { await call('browser:end'); nav.go('browser/history'); });
   const newTab = run(async ({ quiet } = {}) => { take(await call('browser:tab-new', {})); if (!quiet) address.focus(); });
   const go = run(async () => { const url = urlFor(address.value); if (!url) return; address.blur(); take(await call('browser:navigate', { url })); });
   root.append(h('div.bx', h('div.bx-strip', strip, plus), h('div.bx-bar', back, ahead, again, h('form.bx-pill', { onsubmit: e => { e.preventDefault(); void go(); } }, lock, address), ask, who, more), note, h('div.bx-body', area, side)));
-  apolloSide(side, sc, () => now);
+  sideChat(side, sc, () => now);
 
   function showAddress() { if (document.activeElement !== address) address.value = pretty(active()?.url || ''); }
   function tabEl(t) {
@@ -90,25 +94,32 @@ function tabsPage(root) {
   };
 }
 
-// Apollo next to the page: questions about this session, and missions for its team.
-function apolloSide(side, sc, now) {
-  const text = h('textarea.input', { rows: 3, placeholder: 'Ask Apollo about this browser session', 'aria-label': 'Ask Apollo', onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(); } } }), out = h('div.bx-talk', { role: 'log', 'aria-live': 'polite' }), agent = h('select.input', { 'aria-label': 'Agent for the mission' }, state.team.agents.filter(a => HELPERS.includes(a.id)).map(a => h('option', { value: a.id, title: a.role }, a.name)));
+// The chat next to the page. The owner picks who answers, and whether that agent may look at the open tab for this question.
+function sideChat(side, sc, now) {
+  const name = id => [...state.team.agents, ...(state.team.staff || [])].find(a => a.id === id)?.name || 'Agent';
+  const text = h('textarea.input', { rows: 3, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(); } } }), out = h('div.bx-talk', { role: 'log', 'aria-live': 'polite' }), about = h('p.muted.small'), tabs = h('div.bx-pick-who', { role: 'group', 'aria-label': 'Who answers' });
+  const box = h('input', { type: 'checkbox', checked: usePage, onchange: () => { usePage = box.checked; } }), title = h('b'), pageLine = h('label.bx-sees', { title: 'Only the tab you have open, and only when you ask. What you typed into fields is left out.' }, box, h('span', 'Use this page: ', title));
+  const agent = h('select.input', { 'aria-label': 'Agent for the mission' }, state.team.agents.filter(a => HELPERS.includes(a.id)).map(a => h('option', { value: a.id, title: a.role }, a.name))), deploy = h('button.btn.sm', { onclick: () => mission() }, 'Start mission'), team = h('label.field', h('span.muted.small', 'Or hand it to one of the team'), h('div.row', agent, deploy));
   let chatId = '', busy = false, over = false, timer = null; sc.add(() => { over = true; clearTimeout(timer); });
-  const send = h('button.btn.primary.sm', { onclick: () => ask() }, 'Ask Apollo'), deploy = h('button.btn.sm', { onclick: () => mission() }, 'Start mission'), wait = v => { busy = v; send.disabled = deploy.disabled = v; };
+  const send = h('button.btn.primary.sm', { onclick: () => ask() }, 'Ask'), stop = h('button.btn.sm', { hidden: true, onclick: run(() => call('chats:stop', { id: chatId })) }, icon('stop', 14), 'Stop'), wait = v => { busy = v; send.disabled = deploy.disabled = v; stop.hidden = !v || !chatId; };
+  const pick = () => { fill(tabs, SIDE.map(([id]) => h('button', { 'aria-pressed': String(id === asking), onclick: () => { asking = id; pick(); text.focus(); } }, name(id)))); about.textContent = SIDE.find(([id]) => id === asking)[1]; text.placeholder = `Ask ${name(asking)} something`; text.setAttribute('aria-label', 'Ask ' + name(asking)); team.hidden = asking !== 'orchestrator'; };
+  const page = () => { const t = now().tabs.find(x => x.id === now().active); title.textContent = t?.title || 'New tab'; };
   const refresh = run(async () => {
-    const id = chatId || now().chatId; if (over || !id) return; chatId = id; const chat = await call('chats:get', { id }); if (over) return;
-    const rows = chat.messages.slice(-12).map(m => [m.role === 'user' ? 'You' : m.agent === 'orchestrator' ? 'Apollo' : 'Agent', m.text || (m.running ? 'Working…' : '')]); if (chat.partial?.text) rows.push(['Apollo', chat.partial.text]);
-    fill(out, rows.map(([who, what]) => h('p', h('b', who), what)), h('button.link.small', { onclick: () => nav.go('chat/' + id) }, 'Open the whole chat')); out.scrollTop = out.scrollHeight; wait(!!chat.running); if (chat.running) timer = setTimeout(refresh, 750);
+    const id = chatId || now().chatId; if (over || !id) return; chatId = id; const chat = await call('chats:get', { id }); if (over) return; const low = out.scrollHeight - out.scrollTop - out.clientHeight < 60, by = m => name(m.agent || chat.agent);
+    const saw = m => [...new Set((m.steps || []).flatMap(s => s.sources || []).map(s => s.url))].length > 0 && h('div.bx-from', (m.steps || []).flatMap(s => s.sources || []).filter((s, i, all) => all.findIndex(x => x.url === s.url) === i).slice(0, 5).map(s => safeLink(s.url, s.title || s.url)));
+    const rows = chat.messages.slice(-12).map(m => m.role === 'user' ? h('div.bx-me', h('div.plain', m.text), m.beside && h('span.muted.small', 'With the page of ' + m.beside)) : h('div.bx-it', h('b', by(m)), m.text ? markdown(m.text) : null, m.error && h('p.badtext.small', m.error), saw(m)));
+    const p = chat.partial, asks = p ? state.approvals.filter(a => p.steps?.some(s => s.approvalId === a.id)) : []; if (chat.running) rows.push(h('div.bx-it', h('b', by(p || {})), p?.text ? markdown(p.text) : null, asks.map(a => approvalCard(a, true)), h('p.muted.small', loader(p?.agent || chat.agent, { label: by(p || {}) + ' is working' }), ' ' + (p?.steps?.at(-1)?.title || 'Working'))));
+    fill(out, rows, h('button.link.small', { onclick: () => nav.go('chat/' + id) }, 'Open the whole chat')); if (low || !busy) out.scrollTop = out.scrollHeight; wait(!!chat.running); if (chat.running) timer = setTimeout(refresh, 750);
   });
-  const hand = async (channel, input) => { const words = text.value.trim(); if (!words || busy) return; text.value = ''; wait(true); try { const r = await call(channel, { text: words, ...input }); chatId = r.chatId; if (r.agentName) toast(`Mission started for ${r.agentName}.`); wait(false); await refresh(); } catch (e) { text.value = words; wait(false); toast(e.message, { bad: true }); } };
-  const ask = () => hand('browser:ask', chatId ? { chatId } : {}), mission = () => hand('browser:deploy', { agent: agent.value });
-  side.append(h('div.bx-side-head', icon('orb', 17), h('b', 'Apollo')), out, text, h('div.row', send), h('label.field', h('span.muted.small', 'Or hand it to one of the team'), h('div.row', agent, deploy)));
-  sc.on('browser-state', s => { if (s.chatId && !chatId) void refresh(); }); setTimeout(refresh, 0);
+  const hand = async (channel, input) => { const words = text.value.trim(); if (!words || busy) return; text.value = ''; wait(true); try { const r = await call(channel, { text: words, ...input }); chatId = r.chatId; if (r.agentName) toast(`Mission started for ${r.agentName}.`); busy = false; await refresh(); } catch (e) { text.value = words; wait(false); toast(e.message, { bad: true }); } };
+  const ask = () => hand('browser:ask', { agent: asking, page: usePage, ...(chatId ? { chatId } : {}) }), mission = () => hand('browser:deploy', { agent: agent.value });
+  side.append(h('div.bx-side-head', tabs), about, out, pageLine, text, h('div.row', send, stop), team); pick(); page();
+  sc.on('browser-state', s => { page(); if (s.chatId && !chatId) void refresh(); }); setTimeout(() => { page(); void refresh(); }, 0);
 }
 
 function historyPage(root) {
-  const out = h('div.cards'), draw = run(async () => { const rows = await call('browser:logs'); fill(out, rows.length ? rows.map(r => h('section.card', h('div.row', h('b.grow', new Date(r.startedAt).toLocaleString()), badge(r.active ? 'Active' : 'Ended', r.active ? 'ok' : '')), h('p.muted.small', `${r.active ? 'Time elapsed' : 'Session length'}: ${duration(r.lengthMs)}`), r.chatId && h('button.btn.sm', { onclick: () => nav.go('chat/' + r.chatId) }, 'Open Apollo chat'))) : h('p.none', 'Browser sessions will be recorded here.')); });
-  root.append(page('Session history', 'When you used the browser, and the chats with Apollo from there. Golem does not note which pages you opened.', h('div.row', h('button.btn.primary', { onclick: () => nav.go('browser') }, icon('plus', 16), 'Open the browser')), out));
+  const out = h('div.cards'), draw = run(async () => { const rows = await call('browser:logs'); fill(out, rows.length ? rows.map(r => h('section.card', h('div.row', h('b.grow', new Date(r.startedAt).toLocaleString()), badge(r.active ? 'Active' : 'Ended', r.active ? 'ok' : '')), h('p.muted.small', `${r.active ? 'Time elapsed' : 'Session length'}: ${duration(r.lengthMs)}`), r.chatId && h('button.btn.sm', { onclick: () => nav.go('chat/' + r.chatId) }, 'Open the chat'))) : h('p.none', 'Browser sessions will be recorded here.')); });
+  root.append(page('Session history', 'When you used the browser, and the chats from there. Golem does not note which pages you opened.', h('div.row', h('button.btn.primary', { onclick: () => nav.go('browser') }, icon('plus', 16), 'Open the browser')), out));
   void draw(); const timer = setInterval(draw, 1000); return () => clearInterval(timer);
 }
 
@@ -130,7 +141,7 @@ function settings(root, sc) {
         a.id !== 'main' && h('button.btn.sm', { onclick: run(async () => { if (await confirmBox('Remove ' + a.name + '?', 'Its tabs close, and its sign-ins and cookies are deleted from Golem\'s browser. The account itself stays as it is.', 'Remove', true)) { await call('browser:account-remove', { id: a.id }); await draw(); } }) }, 'Remove'))); }));
   });
   root.append(h('section.group', h('h2', 'Account to sign in with'), h('p.muted', 'Pick the account that new tabs use. Each one has its own sign-ins, so you can stay signed in to several. Tabs that are open keep the account they started with.'), list, row('Add an account', 'For example your school account next to your own', h('button.btn', { onclick: () => addAccount() }, icon('plus', 16), 'Add'))),
-    h('section.group', h('h2', 'More'), row('Session history', 'When you used the browser, and its Apollo chats', h('button.btn.sm', { onclick: () => nav.go('browser/history') }, 'Open')), h('p.muted.small', 'Google may refuse to sign you in inside another app. Golem then offers to open the page in your usual browser.')));
+    h('section.group', h('h2', 'More'), row('Session history', 'When you used the browser, and its chats', h('button.btn.sm', { onclick: () => nav.go('browser/history') }, 'Open')), h('p.muted.small', 'Google may refuse to sign you in inside another app. Golem then offers to open the page in your usual browser.')));
   void draw(); let soon = 0; sc.on('browser-state', () => { clearTimeout(soon); soon = setTimeout(draw, 400); }); sc.add(() => clearTimeout(soon));
 }
 export function installBrowserPage(addView) { addView('browser', browserPage); addSection('browser', 'Browser', 'research', settings); }

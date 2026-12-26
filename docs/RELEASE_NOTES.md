@@ -1,8 +1,18 @@
+## New in 5.13
+- **Ask about the page you are on.** In **Browser**, press **Ask**. The **Researcher** answers with the open page in view, and **Chronos** and **Apollo** are there too. Nothing is read before you press Send.
+- **High John can point.** On a video call, ask "which button is it?" and he puts a ring around the thing. The ring follows it when the camera moves.
+- **Your calls** are now on the **Call** page: who, when, how long, how many tokens and what was said. Never sound or pictures.
+- **A live token counter** shows during every call.
+- **Tutor bot has a calm voice.** Pick another one, and hear each first, in **Systems, Texting and calls**.
+- **One thing to do:** press **Set up again** in **Systems, Texting and calls** with a Cloudflare token. The ring, the new voice and the counter on video calls start after that.
+
+Installing by hand: run `Golem-Setup-5.13.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
+
+The ring was tested with filmed pretend cameras, not on a real phone. Gemini was a pretend one, so how well it finds things and how the voices sound is for you to hear.
+
 ## New in 5.12
 - **You can see who is working.** Each team and each of the staff has its own loading animation: a checklist that ticks itself for **Productivity**, code blocks that stack up for **Development**, a gold ring for **High John**, a clock for **Chronos**, a hopping envelope for **Eshu** and a radar for **Gid Bot**.
 - With **Reduce motion** on, they stand still.
-
-Installing by hand: run `Golem-Setup-5.12.0.exe`. Windows warns because it is not signed: choose More info, then Run anyway. Your data stays.
 
 ## New in 5.11
 - **Two teams with a lead each.** Apollo leads **Productivity** (school, grades, calendar). **Titan** is new and leads **Development** (research, writing, planning, code). Chronos, Eshu and Gid Bot work around them.

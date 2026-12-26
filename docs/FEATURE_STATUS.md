@@ -14,7 +14,8 @@
 | Shared memory of Chronos and Gid Bot | Needs you | Your Supermemory key and the switch in Chronos' locker. Tested against a pretend Supermemory. |
 | Eshu and Gid Bot | Works | Inside Golem. Scripts, no AI needed. |
 | Texting with High John | Needs you | Two Sendblue keys, a Cloudflare token and a Gemini key. Tested against a pretend Sendblue and Gemini, and in Cloudflare's local runtime. **No real text was sent.** Phone calls are not possible yet. |
-| Video calls with High John and Tutor bot | Needs you | A Cloudflare token and a Gemini key. Tested against a pretend Gemini Live with a pretend camera and microphone, and in Cloudflare's local runtime. **No real call was made.** Not Apple FaceTime. |
+| Video calls with High John and Tutor bot | Needs you | A Cloudflare token and a Gemini key. Tested against a pretend Gemini Live with a pretend camera and microphone, and in Cloudflare's local runtime. **No real call was made.** Not Apple FaceTime. High John's ring follows things in filmed tests; it was not tried on a real phone. |
+| List of calls and token counter | Works | Voice calls in Golem and video calls. The tokens are what the AI provider reports. Only the words are kept. |
 | Email from Eshu | Needs you | The key of the AgentMail account that has Eshu's inbox, your address and the switch, all in Eshu's locker. Tested against two pretend AgentMail accounts. No real email was sent. |
 | Writing to Chronos, approving by email | Needs you | Their inboxes in your AgentMail, and a password for Gid Bot. Eshu has to be set up. Tested against a pretend AgentMail, with faked, old, repeated and wrong answers. No real email was sent. |
 | Gid Bot approves alone | Works, off | Six kinds of changes to your own lists. |
@@ -28,6 +29,7 @@
 | Testing what it made | Works, needs an AI key | Runs up to ten checks written by the AI from your request, and finds errors, empty pages, endless loops, wrong widths, UTC dates and missing labels. A check can be wrong or miss something. Tested with a pretend AI and a real answer of CodeBot. |
 | Fix with Claude | Works | You copy and paste; Golem does not talk to Claude itself. Tested with a pretend answer. The notes help the AI, they do not retrain it. |
 | Browser in tabs | Works | Inside Golem's window. Tested with a small website of its own, not on real websites. Downloads and pop-up sign-ins were not tested. |
+| Side chat with the open page | Works, needs an AI key | Researcher, Chronos and Apollo. Tested with small pages and a pretend AI. A page drawn as a picture needs an AI that can see. |
 | Browser accounts | Works, one check open | Separate sign-ins were tested with a pretend website. Google's own page opened with the address filled in; signing in to a real account was not tried, and Google may refuse it. |
 | Email | Needs you | Your Google sign-in for each account. Reading, searching, folders, star, archive, drafts and sending were tested against a pretend Google with three accounts. A list shows the newest 200 emails; search reaches the rest. A school can block its account. |
 | School, Grades, Planner | Works | Rebuilt from Golem 2 with the same data. |

@@ -76,7 +76,7 @@ Good to know:
 - It uses the same engine as Chrome, but it is not the Chrome on your PC. Your Chrome bookmarks, passwords and sign-ins are not in it.
 - Google may refuse to sign you in inside another app. Golem then shows **Open it there**, which opens the page in your usual browser. A sign-in made there does not come back to Golem's browser.
 - These accounts are only for web pages. The email and calendar accounts are in **Systems, Accounts**.
-- **Apollo**, next to the address field, opens a chat about your session and starts missions. The three dots hold the session history and **End session and close all tabs**. Golem notes when you used the browser, not which pages you opened.
+- **Ask**, next to the address field, opens a chat beside the page. The **Researcher** answers with the open page in view; **Chronos** and **Apollo** are there too, and Apollo starts missions. It reads the page only when you press Send, and only the open tab. Take the tick off **Use this page** to ask without it. Mark some text first to ask only about that. The three dots hold the session history and **End session and close all tabs**. Golem notes when you used the browser, not which pages you opened.
 
 ## Agent team and projects
 
@@ -133,6 +133,14 @@ They hear you, see what your camera sees, and answer out loud. It is a private w
 2. On your computer: open **Call** and press **High John** or **Tutor bot**. The page opens in your web browser and uses your webcam.
 3. On your phone: scan the code from **Call from your phone**, or text High John "video call" and open the link. To call again without a new link, press **Keep this device signed in** and save the page as a bookmark.
 4. Allow the microphone and the camera when the browser asks.
+
+Ask High John to point at something, such as "Which cable goes here?". He puts a ring around it, and the ring follows it. When it leaves the picture the ring goes away, and it comes back with the thing.
+
+The number above the buttons is what Gemini counted for this call so far. It goes up after each answer.
+
+**Tutor bot's voice:** open **Systems, Texting and calls**, press **Play** to hear a voice and press its name to choose it. It counts from the next call on.
+
+**Your calls** are on the **Call** page, with their length, tokens and words. Press one to read it or to delete it. A video call shows up there once Golem on your computer is open.
 
 Hold a page still and press **Look closely** for small print or handwriting. Tutor bot reads the problem back first, so tell it when it read something wrong. For French, ask Tutor bot to speak French with you.
 

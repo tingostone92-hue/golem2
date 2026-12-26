@@ -2,27 +2,30 @@
 // Texting with High John, and live video calls with High John or Tutor bot. Both come from a small worker in the owner's own Cloudflare account
 // (john-worker.js and live-worker.js, with the call page in live/), so they also work while this PC is off. Golem sets it up, tells it what is due and planned, and fetches the conversation. The keys are kept in the vault.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { upload, undeploy } = require('../phone/link.cjs'), { nowIso, clip, localDate, addDays, newId } = require('../core/util.cjs'), { scrub } = require('../core/redact.cjs'), { openTasks } = require('../core/golem-actions.cjs');
-const SENDBLUE = 'https://api.sendblue.com', GEMINI = 'https://generativelanguage.googleapis.com/v1beta', SECRET = 'high-john-texts', BOOK = 'texts', MODEL = 'gemini-3.5-flash-lite', LIVE = 'gemini-3.8-live', HELPER = 2, KEEP = 300, FRESH = 36e5, MOST = 20;
+const SENDBLUE = 'https://api.sendblue.com', GEMINI = 'https://generativelanguage.googleapis.com/v1beta', SECRET = 'high-john-texts', BOOK = 'texts', MODEL = 'gemini-3.5-flash-lite', LIVE = 'gemini-3.8-live', HELPER = 3, KEEP = 300, FRESH = 36e5, MOST = 20;
 const SHARES = { school: ['Schoolwork', 'What is due in the next two weeks and whether it is turned in. No grades'], calendar: ['Calendar', 'The next seven days: title, time and place'], tasks: ['Tasks', 'What is open in your planner for the next two weeks'] };
+// The male voices that Gemini has, for Tutor bot, the calm ones first. Google gives each a word; the rest says the same in plain words.
+const VOICES = [['Schedar', 'Calm and even'], ['Umbriel', 'Easy-going'], ['Algieba', 'Smooth'], ['Enceladus', 'Soft and breathy'], ['Iapetus', 'Clear'], ['Achird', 'Friendly'], ['Zubenelgenubi', 'Casual'], ['Sadaltager', 'Knowing'], ['Rasalgethi', 'Informative'], ['Charon', 'Informative, the voice of High John'], ['Alnilam', 'Firm'], ['Orus', 'Firm'], ['Algenib', 'Gravelly'], ['Puck', 'Upbeat'], ['Sadachbia', 'Lively'], ['Fenrir', 'Excitable']];
+const SAMPLE = 'Hi, I am Tutor bot. Show me the problem, and we will take it one step at a time. Et si tu veux, on peut aussi parler français ensemble.', SPEECH = 'gemini-3.8-flash-lite-tts';
 // American numbers may be typed any way. Everything else needs the + and the country.
 function number(text, what) { const t = String(text || '').trim(), d = t.replace(/\D/g, ''), n = t.startsWith('+') ? '+' + d : d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : ''; if (!/^\+[1-9]\d{9,14}$/.test(n)) throw new Error(`${what} does not look right. Write it like (555) 123-4567, or with + and the country.`); return n; }
 // What Google asks for a million tokens on its paid plan (aistudio.google.com/docs/pricing, December 2026). Only for the estimate that Golem shows.
 const PRICE = { 'in:audio': 3, 'in:video': 1, 'in:text': 0.75, 'out:audio': 12, 'out:text': 4.5 }, dollars = use => Object.entries(PRICE).reduce((n, [k, p]) => n + (use?.[k] || 0) / 1e6 * p, 0);
 // The helper as one file: the texts, the calls, and the call page with its files inside.
 function helper() {
-  const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), js = 'text/javascript; charset=utf-8', page = { '/live': ['text/html; charset=utf-8', read('live/index.html')], '/live/live.css': ['text/css; charset=utf-8', read('live/live.css')], '/live/live.js': [js, read('live/live.js')], '/live/mic.js': [js, read('../../renderer/shell/js/recorder.js')] };
+  const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), js = 'text/javascript; charset=utf-8', page = { '/live': ['text/html; charset=utf-8', read('live/index.html')], '/live/live.css': ['text/css; charset=utf-8', read('live/live.css')], '/live/live.js': [js, read('live/live.js')], '/live/track.js': [js, read('live/track.js')], '/live/mic.js': [js, read('../../renderer/shell/js/recorder.js')] };
   return read('john-worker.js').replace(/^\/\/ LIVE: .*$/m, () => read('live-worker.js').replace('PAGE = {};', () => `PAGE = ${JSON.stringify(page)};`));
 }
 const hosts = rows => [...new Set(rows.map(x => { try { return new URL(x).host; } catch { return ''; } }).filter(Boolean))];
 
 class Texts {
-  constructor({ store, vault, audit, notices, records, prefs, permissions, school, calendar, fetcher = (...a) => fetch(...a), base = {}, now = () => new Date(), wait = ms => new Promise(r => setTimeout(r, ms)) }) { Object.assign(this, { store, vault, audit, notices, records, prefs, permissions, school, calendar, fetcher, base: { sendblue: SENDBLUE, gemini: GEMINI, ...base }, now, wait }); this.listeners = new Set(); this.busy = null; }
+  constructor({ store, vault, audit, notices, records, prefs, permissions, school, calendar, calls = null, fetcher = (...a) => fetch(...a), base = {}, now = () => new Date(), wait = ms => new Promise(r => setTimeout(r, ms)) }) { Object.assign(this, { store, vault, audit, notices, records, prefs, permissions, school, calendar, calls, fetcher, base: { sendblue: SENDBLUE, gemini: GEMINI, ...base }, now, wait }); this.listeners = new Set(); this.busy = null; }
   emit() { for (const fn of this.listeners) fn(); }
-  book() { return { shares: { school: true, calendar: true, tasks: true }, log: [], got: 0, checked: '', sent: '', error: '', bad: '', others: { n: 0 }, ...this.store.get(BOOK, {}) }; }
+  book() { return { shares: { school: true, calendar: true, tasks: true }, log: [], got: 0, checked: '', sent: '', error: '', bad: '', others: { n: 0 }, voice: VOICES[0][0], ...this.store.get(BOOK, {}) }; }
   save(v) { this.store.set(BOOK, { ...this.book(), ...v }); this.emit(); }
   secret() { try { return JSON.parse(this.vault.get(SECRET)); } catch { return null; } }
   get on() { return this.vault.has(SECRET); }
-  describe() { const b = this.book(), s = this.secret(), l = b.live; return { on: !!s, texting: !!s?.sbId, calls: s && l ? { phones: l.phones || [], left: Math.floor((l.left || 0) / 60), busy: !!l.busy, minutes: Math.round((l.use?.sec || 0) / 60), cost: dollars(l.use), month: l.month || '' } : null, old: !!s && !!b.helper && b.helper < HELPER, line: s?.line || '', owner: s?.owner || '', hasKeys: !!s?.sbId, gemini: this.vault.has('gemini'), live: !!b.checked && !b.error, checked: b.checked, sent: b.sent, error: b.error, bad: b.bad, others: b.others, elsewhere: b.elsewhere || [], shares: Object.entries(SHARES).map(([id, [label, about]]) => ({ id, label, about, on: b.shares[id] !== false })), log: b.log.slice(-100) }; }
+  describe() { const b = this.book(), s = this.secret(), l = b.live; return { on: !!s, texting: !!s?.sbId, calls: s && l ? { phones: l.phones || [], left: Math.floor((l.left || 0) / 60), busy: !!l.busy, minutes: Math.round((l.use?.sec || 0) / 60), cost: dollars(l.use), month: l.month || '' } : null, old: !!s && !!b.helper && b.helper < HELPER, line: s?.line || '', owner: s?.owner || '', hasKeys: !!s?.sbId, gemini: this.vault.has('gemini'), live: !!b.checked && !b.error, checked: b.checked, sent: b.sent, error: b.error, bad: b.bad, others: b.others, elsewhere: b.elsewhere || [], shares: Object.entries(SHARES).map(([id, [label, about]]) => ({ id, label, about, on: b.shares[id] !== false })), log: b.log.slice(-100), voice: b.voice, voices: VOICES.map(([id, about]) => ({ id, about })) }; }
 
   // ---- Sendblue ----
   async blue(what, { method = 'GET', body, keys = this.secret() } = {}) {
@@ -52,6 +55,16 @@ class Texts {
   }
   share(id, on) { if (!Object.hasOwn(SHARES, id)) throw new Error('There is no such choice.'); this.save({ shares: { ...this.book().shares, [id]: on }, stamp: '' }); this.audit.add({ actor: 'owner', action: 'What High John knows by text changed', target: SHARES[id][0], detail: on ? 'On' : 'Off' }); }
 
+  // ---- how Tutor bot sounds ----
+  setVoice(name) { if (!VOICES.some(v => v[0] === name)) throw new Error('There is no such voice.'); this.save({ voice: name, stamp: '' }); this.audit.add({ actor: 'owner', action: 'Voice of Tutor bot chosen', target: name }); }
+  // A few seconds of a voice, in English and French. Gemini says it once; after that it is played from this PC.
+  async sample(name) {
+    const kept = this.store.get('voice-' + name.toLowerCase()); if (kept) return kept; const key = this.vault.get('gemini'); if (!key) throw new Error('Add your Gemini key in Systems, AI first.');
+    let r, d; try { r = await this.fetcher(`${this.base.gemini}/interactions`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(40000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ model: SPEECH, input: [{ type: 'user_input', content: [{ type: 'text', text: SAMPLE }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: name }] } }) }); d = await r.json().catch(() => ({})); } catch { throw new Error('Gemini could not be reached.'); }
+    if (!r.ok) throw new Error(r.status === 429 ? 'Gemini has reached its limit for voices for now. Try again later.' : 'Gemini could not say this sample: ' + clip(String(d.error?.message || r.status).split(key).join('[key]'), 160)); const wav = (d.steps || d.outputs || []).flatMap(x => x.content || [x]).filter(c => c.type === 'audio' && typeof c.data === 'string').at(-1)?.data || '';
+    if (!wav.startsWith('UklGR') || wav.length > 3_000_000) throw new Error('Gemini sent no sound.'); this.store.set('voice-' + name.toLowerCase(), wav); return wav;
+  }
+
   // ---- what High John knows while the PC is off ----
   plans() {
     const { shares } = this.book(), now = this.now(), today = localDate(now), end = localDate(addDays(now, 14)), week = localDate(addDays(now, 7)), out = [], add = (title, rows) => out.push(`${title}:\n${rows.length ? rows.map(r => '- ' + clip(r.filter(Boolean).join(', ').replace(/\s+/g, ' '), 300)).join('\n') : '- Nothing'}`), from = localDate(addDays(now, -7)), how = a => ({ in: 'turned in', graded: 'turned in and graded', excused: 'excused', said: 'ticked off by the owner, but Canvas does not say that it is turned in' })[a.turned?.state] || (a.done ? 'done' : a.turned?.by === 'Canvas' ? 'Canvas shows nothing turned in' : 'not ticked off') + (a.late ? ', past due' : '');
@@ -62,9 +75,10 @@ class Texts {
   // Sends what changed and fetches what was said. True when the worker answered.
   sync() { return this.busy ||= this.talk().finally(() => { this.busy = null; }); }
   async talk() {
-    const s = this.secret(); if (!s || this.permissions.settings().paused) return false; const b = this.book(), text = this.plans(), name = this.prefs.get().nick || '', tz = Intl.DateTimeFormat().resolvedOptions().timeZone, stamp = crypto.createHash('sha256').update(JSON.stringify([text, name, tz])).digest('hex'), fresh = stamp !== b.stamp || +this.now() - Date.parse(b.sent || 0) > FRESH;
+    const s = this.secret(); if (!s || this.permissions.settings().paused) return false; const b = this.book(), text = this.plans(), name = this.prefs.get().nick || '', tz = Intl.DateTimeFormat().resolvedOptions().timeZone, stamp = crypto.createHash('sha256').update(JSON.stringify([text, name, tz, b.voice])).digest('hex'), fresh = stamp !== b.stamp || +this.now() - Date.parse(b.sent || 0) > FRESH;
     let d; const ask = body => this.pc(s, body);
-    try { d = await ask({ got: b.got, ...(fresh ? { state: { text, name, tz } } : {}) }); } catch (e) { if (this.on) this.save({ error: e.message }); throw e; } if (!this.on) return false;
+    try { d = await ask({ got: b.got, ...(fresh ? { state: { text, name, tz, voice: b.voice } } : {}) }); } catch (e) { if (this.on) this.save({ error: e.message }); throw e; } if (!this.on) return false;
+    this.calls?.merge(d.live?.calls || [], d.log.filter(m => m.call).map(m => ({ t: new Date(m.t).toISOString(), who: m.who, call: m.call, cid: m.cid, text: clip(String(m.text || ''), 6000) })));
     const log = [...b.log, ...d.log.map(m => ({ t: new Date(m.t).toISOString(), who: ['owner', 'tutor'].includes(m.who) ? m.who : 'john', ...(['john', 'tutor'].includes(m.call) ? { call: m.call } : {}), text: clip(String(m.text || ''), 6000), ...(m.failed ? { failed: clip(String(m.failed), 200) } : {}) }))].sort((x, y) => x.t.localeCompare(y.t)).slice(-KEEP); this.save({ log, got: d.log.at(-1)?.n ?? b.got, checked: nowIso(), error: '', bad: d.bad || '', others: d.others || { n: 0 }, live: d.live || null, helper: Number(d.version) || 1, ...(fresh ? { sent: nowIso(), stamp } : {}) });
     // What the owner wanted saved. It came by text or in a call, so it is offered here with a button and nothing is added by itself.
     for (const x of d.saved || []) this.notices.add({ key: 'john-' + x.id, title: 'You asked High John: ' + clip(x.title, 120), body: [x.date, x.time].filter(Boolean).join(' at ') || 'You asked High John to keep this.', open: 'planner', source: 'High John', why: 'You asked for it by text or on a call', proposal: { action: 'add_task', input: { title: clip(x.title, 200), date: /^\d{4}-\d\d-\d\d$/.test(x.date) && !isNaN(new Date(x.date)) ? x.date : localDate(this.now()), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? { time: x.time, remind: 'at time' } : {}) }, label: 'Add to planner' } });
@@ -89,4 +103,4 @@ class Texts {
     await this.blue('send-message', { method: 'POST', body: { number: s.owner, from_number: s.line, content: t } }); this.save({ day, texts: n + 1, log: [...this.book().log, { t: nowIso(), who: 'john', text: t, id: newId('tx') }].slice(-KEEP) }); this.audit.add({ actor: 'golem', action: 'Text sent to you', target: clip(t, 80), who: 'golem' });
   }
 }
-module.exports = { Texts, SHARES, number, helper, dollars };
+module.exports = { Texts, SHARES, VOICES, number, helper, dollars };

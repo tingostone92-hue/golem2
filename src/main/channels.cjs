@@ -49,13 +49,15 @@ function register(ipc, core, ui) {
   on('browser:account-sign-in', byId, ({ id }) => ui.browser.signIn(id));
   on('browser:account-sign-out', byId, ({ id }) => ui.browser.signOut(id));
   on('browser:account-remove', byId, ({ id }) => ui.browser.removeAccount(id));
-  on('browser:ask', s.obj({ text: s.str({ min: 1, max: 20000 }), chatId: id({ optional: true }) }), ({ text, chatId }) => {
-    const sessionId = ui.browser.sessionRow?.id;
-    if (!sessionId) throw new Error('Start a browser session first.');
-    const result = chats.send({ chatId: chatId || ui.browser.sessionRow.chatId || undefined, text, agent: 'orchestrator', source: 'browser', browserSessionId: sessionId });
-    ui.browser.linkChat(result.chat.id);
-    result.done.catch(() => {});
-    return { chatId: result.chat.id };
+  // A question next to the page. page: the agent also gets what is in the open tab, for this one answer. It counts as text from outside, so it
+  // can never give orders and every change asks first. It is not kept in the chat.
+  on('browser:ask', s.obj({ text: s.str({ min: 1, max: 20000 }), chatId: id({ optional: true }), agent: s.str({ enum: ['researcher', 'chronos', 'orchestrator'], optional: true }), page: s.bool({ optional: true }) }), async ({ text, chatId, agent = 'orchestrator', page }) => {
+    if (!ui.browser.sessionRow) throw new Error('Start a browser session first.');
+    const seen = page ? await ui.browser.read() : null, sessionId = ui.browser.sessionRow?.id; if (!sessionId) throw new Error('Start a browser session first.');
+    const name = seen && `The page open in the browser, ${seen.title} (${seen.url.slice(0, 300)})${seen.picked ? ', the part the owner selected' : seen.part ? ', the part around what the owner sees' : ''}`, material = seen ? [{ kind: 'web', title: name, text: seen.private ? 'This is a sign-in page, so Golem does not read it.' : seen.text || (seen.picture ? 'The page has no text that can be read. The picture shows what the owner sees of it.' : 'Nothing on this page could be read.') }] : [];
+    const result = chats.send({ chatId: chatId || ui.browser.sessionRow.chatId || undefined, text, agent, to: agent, source: 'browser', browserSessionId: sessionId, material, glance: seen?.picture ? [seen.picture] : [], beside: seen?.host || '' });
+    ui.browser.linkChat(result.chat.id); result.done.catch(() => {});
+    return { chatId: result.chat.id, saw: seen && !seen.private && (seen.text || seen.picture) ? seen.title : '' };
   });
   on('browser:deploy', s.obj({ text: s.str({ min: 3, max: 5000 }), agent: s.str({ enum: ['assignment-bot', 'calendar-bot', 'gradebot', 'rubric-chaser', 'progress-report-bot'] }) }), ({ text, agent }) => {
     if (!ui.browser.sessionRow) throw new Error('Start a browser session first.');

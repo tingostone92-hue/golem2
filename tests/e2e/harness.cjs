@@ -33,7 +33,7 @@ async function fakeAI(reply, { briefing = false } = {}) {
     if (r.status) { res.writeHead(r.status); res.end(JSON.stringify({ error: r.text })); return; }
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
     for (const word of (r.text || '').split(/(?<= )/)) { if (res.destroyed) return; res.write(JSON.stringify({ message: { role: 'assistant', content: word }, done: false }) + '\n'); if (r.delay) await new Promise(k => setTimeout(k, r.delay)); }
-    res.end(JSON.stringify({ message: { role: 'assistant', content: '', ...(r.tools ? { tool_calls: r.tools.map(t => ({ function: { name: t.name, arguments: t.args } })) } : {}) }, done: true, done_reason: 'stop' }) + '\n');
+    res.end(JSON.stringify({ message: { role: 'assistant', content: '', ...(r.tools ? { tool_calls: r.tools.map(t => ({ function: { name: t.name, arguments: t.args } })) } : {}) }, done: true, done_reason: 'stop', ...(r.use || {}) }) + '\n');
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}`, seen, close: () => server.close() };

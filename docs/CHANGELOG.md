@@ -1,5 +1,21 @@
 # Change log
 
+## 5.13.0
+
+New
+- The Researcher answers in the Browser tab's side chat, with the open page as context. Chronos and Apollo are there too. The page is read only when you press Send, only the open tab, and Use this page switches it off.
+- High John can point on a video call: he puts a ring with a label around a thing in the camera picture, and the ring follows it. Finding the thing takes one question to Gemini. Following it happens on your own device.
+- Your calls: the Call page lists every voice and video call with its length, its tokens and what was said. A press opens it, and each one can be deleted.
+- A live token counter during a video call and during a voice call in Golem.
+- Tutor bot has a calm male voice, Schedar. Systems, Texting and calls has all 16 male voices of Gemini, each with a sample in English and French.
+
+Changed
+- The helper online is version 3. Press Set up again, with a Cloudflare token, to get the ring, the voice and the counter on a call.
+- During a voice call a bar shows who you talk to, the time, the tokens and End call.
+
+Fixed
+- The End call button of a voice call was never on the screen.
+
 ## 5.12.0
 
 New

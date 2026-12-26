@@ -2,7 +2,7 @@
 // It answers one phone only, the owner's, and only what Sendblue really sent. Golem on the PC tells it what is due and what is planned,
 // and fetches the conversation. It can change nothing: what the owner wants saved waits here until Golem is open.
 import { DurableObject } from 'cloudflare:workers';
-const VERSION = 2, MAX = 200_000, KEEP = 400, DAYS = 30 * 864e5, TALK = 24, MOST = 200, LONG = 1500, OLD = 300;
+const VERSION = 3, MAX = 200_000, KEEP = 400, DAYS = 30 * 864e5, TALK = 24, MOST = 200, LONG = 1500, OLD = 300;
 const say = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }), bytes = t => new TextEncoder().encode(t);
 // Sendblue signs the time and the exact text of each call with a secret that only it and this worker have.
 async function signed(req, raw, secret) {
@@ -91,7 +91,7 @@ PLANS>>>`;
   // state: what High John may know. got: the last message the PC has. done: what it has taken over. link: the PC wants a link for a call. forget: a device to sign out.
   async sync({ state, got = 0, done = [], link = false, forget = '' } = {}, base = '') {
     if (base && base !== await this.db.get('base')) await this.db.put('base', base); if (forget) await this.door.forget(String(forget));
-    if (state) await this.db.put('state', { at: Date.now(), name: String(state.name || '').slice(0, 60), tz: String(state.tz || '').slice(0, 60), text: String(state.text || '').slice(0, 60000) }); let saved = await this.db.get('saved') || []; if (done.length) { saved = saved.filter(x => !done.includes(x.id)); await this.db.put('saved', saved); }
+    if (state) await this.db.put('state', { at: Date.now(), name: String(state.name || '').slice(0, 60), tz: String(state.tz || '').slice(0, 60), text: String(state.text || '').slice(0, 60000), voice: String(state.voice || '').slice(0, 20) }); let saved = await this.db.get('saved') || []; if (done.length) { saved = saved.filter(x => !done.includes(x.id)); await this.db.put('saved', saved); }
     const log = await this.db.get('log') || []; return { version: VERSION, log: log.filter(r => r.n > got).slice(0, 100), more: log.filter(r => r.n > got).length > 100, saved, bad: await this.db.get('bad') || '', others: await this.db.get('others') || { n: 0 }, at: (await this.db.get('state'))?.at || 0, live: { ...await this.door.state(), ...(link ? { code: await this.door.link() } : {}) } };
   }
 }

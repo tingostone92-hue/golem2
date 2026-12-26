@@ -17,6 +17,18 @@ const signInPage = (email, at = SIGN_IN, home = HOME) => email ? `${at}AccountCh
 const refusedPage = url => { try { const u = new URL(url); return u.hostname === 'accounts.google.com' && (/\/signin\/rejected/.test(u.pathname) || (/\/oauth\/error/.test(u.pathname) && /disallowed_useragent/.test(u.search + Buffer.from(u.searchParams.get('authError') || '', 'base64url').toString('latin1')))); } catch { return false; } };
 // The first account keeps the storage of earlier versions, so sign-ins made there still count.
 const partition = id => 'persist:golem-browser' + (id === MAIN ? '' : '-' + id);
+// Reads the page the way it looks: the text in its main part, what is selected, and how far down the owner is. It runs in a world of its own,
+// so the page's scripts can neither see nor change it. What is typed into a field is never taken. `closed`: a password or card field shows.
+const WORLD = 7301, READ = `(() => {
+  const shows = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; }, docs = [document];
+  for (const f of document.querySelectorAll('iframe')) try { if (f.contentDocument?.body && shows(f)) docs.push(f.contentDocument); } catch { /* another website */ }
+  const words = d => { const all = d.body?.innerText || '', main = [...d.querySelectorAll('main,[role=main],article')].map(e => e.innerText || '').sort((a, b) => b.length - a.length)[0] || ''; return main.length > 400 && main.length > all.length * 0.3 ? main : all; };
+  const text = docs.map(words).join('\\n\\n').replace(/[ \\t\\u00a0]+/g, ' ').replace(/ ?\\n ?/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim(), high = Math.max(1, document.documentElement.scrollHeight);
+  return { text: text.slice(0, 400000), picked: docs.map(d => String(d.getSelection?.() || '')).join('\\n').trim().slice(0, 20000), at: Math.min(1, scrollY / high), closed: docs.some(d => [...d.querySelectorAll('input[type=password],input[autocomplete^=cc-]')].some(shows)) };
+})()`;
+const MOST_TEXT = 12000, THIN = 250;
+// A long page is cut to the part around what the owner sees, because every word of it counts at the AI.
+const around = (text, at) => { if (text.length <= MOST_TEXT) return text; const from = Math.max(0, Math.min(text.length - MOST_TEXT, Math.round(text.length * at) - 2000)); return (from ? '[…] ' : '') + text.slice(from, from + MOST_TEXT) + (from + MOST_TEXT < text.length ? ' […]' : ''); };
 
 class GolemBrowser {
   constructor({ WebContentsView, session, store, getWindow, send = () => {}, show = () => {}, openOutside = () => {}, isLocked = () => false, hasPin = () => false, home = HOME, signInAt = SIGN_IN }) {
@@ -202,6 +214,17 @@ class GolemBrowser {
   // A still picture of the page, shown while a menu or question of Golem lies over it.
   async picture() { const t = this.tabs.find(x => x.id === this.active); if (!t || !this.shown || t.error) return ''; const img = await t.view.webContents.capturePage(); return img.isEmpty() ? '' : 'data:image/jpeg;base64,' + img.toJPEG(80).toString('base64'); }
 
+  // The page in the open tab, for an agent the owner asks something. Only that tab, and only at that moment. A page that shows no text of
+  // its own, such as a Google Doc or a PDF, comes as a picture, unless it has a field for a password or a card.
+  async read() {
+    const t = this.tabs.find(x => x.id === this.active); if (!t || t.error || this.isLocked()) return null; const page = t.view.webContents, host = hostOf(t.url), base = { url: t.url, host, title: t.title };
+    if (host === hostOf(SIGN_IN)) return { ...base, private: true, text: '' };
+    let got = null; try { got = await Promise.race([page.executeJavaScriptInIsolatedWorld(WORLD, [{ code: READ }]), new Promise(r => { setTimeout(r, 4000, null).unref?.(); })]); } catch { /* the page does not answer */ }
+    const text = String(got?.text || ''), picked = clip(String(got?.picked || ''), MOST_TEXT), out = { ...base, text: picked || around(text, Number(got?.at) || 0), picked: !!picked, part: !picked && text.length > MOST_TEXT };
+    if (out.text.length < THIN && !picked && !got?.closed) try { let img = await page.capturePage(); if (!img.isEmpty()) { if (img.getSize().width > 1280) img = img.resize({ width: 1280 }); out.picture = 'data:image/jpeg;base64,' + img.toJPEG(75).toString('base64'); } } catch { /* then there is only the text */ }
+    return out;
+  }
+
   linkChat(id) {
     if (!this.sessionRow) throw new Error('There is no active browser session.');
     this.sessionRow.chatId = id;
@@ -219,4 +242,4 @@ class GolemBrowser {
   dispose() { this.end(); }
 }
 
-module.exports = { GolemBrowser, safeURL, signInPage, refusedPage, partition };
+module.exports = { GolemBrowser, around, READ, safeURL, signInPage, refusedPage, partition };

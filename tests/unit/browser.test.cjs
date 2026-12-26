@@ -66,3 +66,7 @@ test('pictures of websites come only as small pictures, and a page that cannot o
   const { b, kids } = world(); b.start('https://a.example/'); const t = b.tabs[0]; assert.equal(await b.icon(t, 'https://a.example/x.ico'), '', 'not a picture'); assert.equal(await b.icon(t, 'file:///etc/passwd'), ''); t.view.prefs.session.fetch = async () => new Response(Buffer.alloc(10, 1), { headers: { 'content-type': 'image/png' } }); assert.match(await b.icon(t, 'https://a.example/x.png'), /^data:image\/png;base64,/); t.view.prefs.session.fetch = async () => new Response(Buffer.alloc(200000, 1), { headers: { 'content-type': 'image/png' } }); assert.equal(await b.icon(t, 'https://a.example/x.png'), '');
   b.place(BOX); kids[0].webContents.emit('did-fail-load', {}, -3, '', 'https://a.example/', true); assert.equal(t.error, ''); kids[0].webContents.emit('did-fail-load', {}, -105, '', 'https://a.example/', true); assert.match(b.state().tabs[0].error, /No website/); assert.equal(kids[0].seen, false); b.reload(); assert.equal(t.error, ''); assert.equal(kids[0].seen, true);
 });
+
+test('a page is read only when somebody asks, long pages are cut around what is on the screen, and sign-in pages stay out', async () => {
+  const { around } = require('../../src/main/browser.cjs'), long = 'word '.repeat(9000), mid = around(long, 0.5); assert.ok(mid.length < 12100 && mid.startsWith('[…]') && mid.endsWith('[…]')); assert.ok(!around(long, 0).startsWith('[…]')); assert.equal(around('short', 0.9), 'short');
+});

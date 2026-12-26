@@ -29,8 +29,8 @@ function stepRow(s, who = 'golem') {
 }
 function messageEl(m, live = false) {
   if (m.role === 'user') return h('div.msg.user', { data: { id: m.id } }, h('div.bubble', m.images?.length && h('div.shots', m.images.map(src => h('img', { src, alt: 'Attached picture' }))), m.text && h('div.plain', m.text)), h('div.msg-tools', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.text); toast('Copied.'); }), h('span.muted.small', tokenLabel(tokenCount(m.text))), h('span.muted.small', stamp(m.t))));
-  const el = h('div.msg.golem', { data: { id: m.id } }), who = current.chat?.talk ? m.agent || current.chat.agent || 'orchestrator' : current.chat?.agent || 'golem';
-  if (current.chat?.talk) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent && m.agent !== 'golem' ? 'An agent that was removed' : 'High John', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
+  const el = h('div.msg.golem', { data: { id: m.id } }), who = current.chat?.talk ? m.agent || current.chat.agent || 'orchestrator' : m.agent || current.chat?.agent || 'golem';
+  if (current.chat?.talk || m.agent) { const a = agentBy(m.agent || current.chat.agent || 'orchestrator') || { name: m.agent && m.agent !== 'golem' ? 'An agent that was removed' : 'High John', icon: 'orb' }; el.append(h('div.byline', icon(a.icon, 15), a.name)); }
   if (m.steps?.length) el.append(h('div.steps', m.steps.map(s => stepRow(s, who))));
   if (m.text) el.append(markdown(m.text));
   if (m.creations?.length) el.append(h('div.madecards', m.creations.map(state.features.madeCard)));
