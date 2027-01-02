@@ -1,10 +1,13 @@
 'use strict';
 // The Apollo agents' browsers for Canvas: what the window may ask for, the tool of the agents, and the word to the owner when Canvas signs out.
 const { s, id } = require('../core/schema.cjs'), { localDate, clip } = require('../core/util.cjs'), { CanvasWeb, CREW, PAGES } = require('./canvas-web.cjs');
+const { syncCanvasReminders } = require('./canvas-reminders.cjs');
 const HALF = 30 * 6e4;
 function install({ core, on, ui, app }) {
   const { canvas, mind } = core; let pretend = ''; try { pretend = !app?.isPackaged && process.env.GOLEM_TEST_CANVAS ? new URL(process.env.GOLEM_TEST_CANVAS).origin : ''; } catch { /* only for tests */ }
   const web = core.canvasWeb = new CanvasWeb({ core, pretend }); canvas.pages = o => web.read(o); canvas.whyPages = () => web.state().why; canvas.offPages = () => web.state().on ? web.remove() : undefined; if (core.browser) core.browser.onpage = p => web.arrived(p); web.report();
+  // High John's Cloudflare alarm delivers these through Sendblue even while this computer is asleep.
+  core.addJob('Canvas assignment texts', 1, () => core.texts?.on ? syncCanvasReminders({ canvas, texts: core.texts, store: canvas.store, now: () => core.now() }).catch(() => {}) : undefined);
   // Whoever needs a due date gets one from the browser. What was read in the last half hour is good enough. After that the agents open the pages with
   // due dates first, one look for everybody who asks, and the answer waits for them a moment. A look that failed is not tried again right away.
   let tried = 0, look = null; canvas.fresh = async ({ signal, wait = 45000 } = {}) => {
